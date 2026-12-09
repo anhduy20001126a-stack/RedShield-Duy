@@ -100,6 +100,54 @@ jobs:
           if ($manifestText -notmatch 'SMI/2016/WindowsSettings') { throw 'Could not apply PerMonitorV2 DPI manifest fix.' }
           Set-Content -Path $manifestPath -Value $manifestText -Encoding utf8
 
+          # Fit the initial WPF window to the current Windows work area so it
+          # cannot open larger than a high-DPI laptop display.
+          $mainXamlPath = '.\\Wpf\\MainWindow.xaml'
+          $mainXaml = Get-Content -Raw $mainXamlPath
+          $oldWindowSpec = 'Title="RED SHIELD 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
+          $newWindowSpec = 'Title="RED SHIELD 2.0" Width="1200" Height="780" MinWidth="780" MinHeight="520" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
+          if (-not $mainXaml.Contains($oldWindowSpec)) { throw 'Unexpected MainWindow.xaml window declaration; refusing to patch.' }
+          $mainXaml = $mainXaml.Replace($oldWindowSpec, $newWindowSpec)
+          Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
+          $mainCodePath = '.\\Wpf\\MainWindow.xaml.cs'
+          $mainCode = Get-Content -Raw $mainCodePath
+          $initializeLine = '        InitializeComponent();'
+          if (([regex]::Matches($mainCode, [regex]::Escape($initializeLine))).Count -ne 1) {
+            throw 'Expected exactly one MainWindow InitializeComponent call.'
+          }
+          $mainCode = $mainCode.Replace($initializeLine, $initializeLine + [Environment]::NewLine + '        ConfigureWindowForDisplay();')
+          $loadedMarker = '    private async void Window_Loaded(object sender, RoutedEventArgs e)'
+          if (-not $mainCode.Contains($loadedMarker)) { throw 'Could not find Window_Loaded insertion point.' }
+          $windowSizingMethod = @'
+              private void ConfigureWindowForDisplay()
+              {
+                  var workArea = SystemParameters.WorkArea;
+                  var availableWidth = Math.Max(640, workArea.Width - 48);
+                  var availableHeight = Math.Max(480, workArea.Height - 48);
+
+                  MinWidth = Math.Min(780, availableWidth);
+                  MinHeight = Math.Min(520, availableHeight);
+                  Width = Math.Min(1280, availableWidth);
+                  Height = Math.Min(820, availableHeight);
+
+                  WindowStyle = WindowStyle.SingleBorderWindow;
+                  ResizeMode = ResizeMode.CanResize;
+                  ShowInTaskbar = true;
+                  WindowStartupLocation = WindowStartupLocation.Manual;
+                  Left = workArea.Left + Math.Max(0, (workArea.Width - Width) / 2);
+                  Top = workArea.Top + Math.Max(0, (workArea.Height - Height) / 2);
+
+                  // On laptop/high-DPI work areas, maximize initially so all
+                  // native title-bar controls remain visible and reachable.
+                  if (workArea.Width < 1240 || workArea.Height < 860)
+                      WindowState = WindowState.Maximized;
+              }
+
+          '@
+          $mainCode = $mainCode.Replace($loadedMarker, $windowSizingMethod + $loadedMarker)
+          Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
           # The hosted Inno Setup image does not include Vietnamese.isl.
           # Keep the application UI in Vietnamese and use built-in installer messages.
           $installerScript = Join-Path $PWD 'Installer/RedShield.iss'
@@ -203,7 +251,39 @@ jobs:
             Get-ChildItem -Path $dumpDir -Force -ErrorAction SilentlyContinue | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
             throw 'RED SHIELD did not remain running after launch. See application error events and dump files above.'
           }
-          Write-Host 'Startup smoke test passed: RedShield.exe remained running for 12 seconds.'
+          $app.Refresh()
+          if ($app.MainWindowHandle -eq [IntPtr]::Zero) {
+            throw 'RED SHIELD process is alive but its main window handle was not created.'
+          }
+          Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class RedShieldWindowProbe {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [DllImport("user32.dll", SetLastError=true)]
+            public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+            [DllImport("user32.dll", EntryPoint="GetWindowLongW", SetLastError=true)]
+            public static extern int GetWindowLong(IntPtr hWnd, int index);
+          }
+          '@
+          $rect = New-Object RedShieldWindowProbe+RECT
+          if (-not [RedShieldWindowProbe]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
+            throw 'Could not query RED SHIELD window bounds.'
+          }
+          $style = [RedShieldWindowProbe]::GetWindowLong($app.MainWindowHandle, -16)
+          $hasCaption = (($style -band 0x00C00000) -ne 0)
+          $hasMinimize = (($style -band 0x00020000) -ne 0)
+          $hasMaximize = (($style -band 0x00010000) -ne 0)
+          if (-not ($hasCaption -and $hasMinimize -and $hasMaximize)) {
+            throw "Window title bar or minimize/maximize controls are missing. Style=0x$('{0:X8}' -f $style)"
+          }
+          Write-Host ("Window bounds: L={0}, T={1}, R={2}, B={3}" -f $rect.Left,$rect.Top,$rect.Right,$rect.Bottom)
+          if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
+            throw 'RED SHIELD window has invalid dimensions.'
+          }
+          Write-Host 'Startup smoke test passed: window is visible with native title-bar controls.'
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
