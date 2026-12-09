@@ -197,7 +197,7 @@ jobs:
                 </StackPanel>
                </ScrollViewer>
               </Grid>
-'@
+          '@
           if (-not $mainXaml.Contains($securityPageMarker)) { throw 'Could not find the security page insertion point.' }
           if (-not $mainXaml.Contains('x:Name="SecurityPage"')) {
             $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
@@ -431,8 +431,14 @@ jobs:
               private static System.Windows.Media.Brush StatusBrush(bool enabled) =>
                   new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(180, 83, 9));
 
-'@
+          '@
           if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point.' }
+          $legacyStatusBlock = '        ProtectionStatusText.Text = engine is null ? "Chưa tìm thấy Defender" : "Có công cụ Defender";' + [Environment]::NewLine +
+            '        ProtectionStatusText.Foreground = engine is null' + [Environment]::NewLine +
+            '            ? new SolidColorBrush(Color.FromRgb(180, 83, 9))' + [Environment]::NewLine +
+            '            : new SolidColorBrush(Color.FromRgb(22, 134, 91));'
+          if (-not $mainCode.Contains($legacyStatusBlock)) { throw 'Could not find the old file-existence-only dashboard status check.' }
+          $mainCode = $mainCode.Replace($legacyStatusBlock, '')
           if (-not $mainCode.Contains('private async Task RefreshSecurityAsync()')) {
             $mainCode = $mainCode.Replace($methodMarker, $securityMethods + $methodMarker)
           }
