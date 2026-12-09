@@ -94,9 +94,9 @@ jobs:
           # Keep the application UI in Vietnamese and use the built-in installer messages.
           $installerScript = '.\\Installer\\RedShield.iss'
           $installerText = Get-Content -Raw $installerScript
-          $languageLine = '(?m)^Name:\s*"vietnamese";\s*MessagesFile:\s*"[^"]*Vietnamese\\.isl"\s*\r?\n'
-          $installerText = [regex]::Replace($installerText, $languageLine, '')
-          if ($installerText -notmatch '(?m)^Name:\s*"english";\s*MessagesFile:\s*"compiler:Default\\.isl"') {
+          $vietnameseLine = 'Name: "vietnamese"; MessagesFile: "compiler:Languages\\Vietnamese.isl"'
+          $installerText = $installerText.Replace($vietnameseLine, '')
+          if (-not $installerText.Contains('Name: "english"; MessagesFile: "compiler:Default.isl"')) {
             throw 'Installer language fallback is missing; refusing to compile with an unknown language file.'
           }
           Set-Content -Path $installerScript -Value $installerText -Encoding utf8
