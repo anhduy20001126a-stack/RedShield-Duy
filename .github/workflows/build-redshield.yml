@@ -433,12 +433,18 @@ jobs:
 
           '@
           if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point.' }
-          $legacyStatusBlock = '        ProtectionStatusText.Text = engine is null ? "Chưa tìm thấy Defender" : "Có công cụ Defender";' + [Environment]::NewLine +
-            '        ProtectionStatusText.Foreground = engine is null' + [Environment]::NewLine +
-            '            ? new SolidColorBrush(Color.FromRgb(180, 83, 9))' + [Environment]::NewLine +
-            '            : new SolidColorBrush(Color.FromRgb(22, 134, 91));'
-          if (-not $mainCode.Contains($legacyStatusBlock)) { throw 'Could not find the old file-existence-only dashboard status check.' }
-          $mainCode = $mainCode.Replace($legacyStatusBlock, '')
+          # Remove the old file-existence-only status assignment. A discovered MpCmdRun.exe
+          # does not prove that Defender is the active antivirus or that real-time protection is on.
+          $mainCode = [regex]::Replace($mainCode, '(?m)^\s*ProtectionStatusText\.Text = engine is null[^\r\n]*\r?\n', '')
+          $mainCode = [regex]::Replace($mainCode, '(?ms)^\s*ProtectionStatusText\.Foreground = engine is null\s*\r?\n\s*\? new SolidColorBrush\(Color\.FromRgb\(180, 83, 9\)\)\s*\r?\n\s*: new SolidColorBrush\(Color\.FromRgb\(22, 134, 91\)\);\s*', '')
+          if ($mainCode -match 'ProtectionStatusText\.Text = engine is null') { throw 'The obsolete Defender file-existence status is still present.' }
+
+          # Refresh the real security posture after the main window has loaded.
+          $mainCode = [regex]::Replace($mainCode, '(?m)^\s*_ = RefreshSecurityAsync\(\);\s*\r?\n', '')
+          $loadedPattern = '(?s)(private async void Window_Loaded\(object sender, RoutedEventArgs e\)\s*\{.*?AddLog\("Office Engine chưa sẵn sàng: " \+ ex\.Message\);\s*\}\s*)(\})'
+          $loadedMatches = [regex]::Matches($mainCode, $loadedPattern)
+          if ($loadedMatches.Count -ne 1) { throw 'Could not safely locate the end of Window_Loaded for the initial security refresh.' }
+          $mainCode = [regex]::Replace($mainCode, $loadedPattern, '$1        await RefreshSecurityAsync();' + [Environment]::NewLine + '$2', 1)
           if (-not $mainCode.Contains('private async Task RefreshSecurityAsync()')) {
             $mainCode = $mainCode.Replace($methodMarker, $securityMethods + $methodMarker)
           }
