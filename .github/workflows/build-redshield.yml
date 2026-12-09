@@ -91,15 +91,13 @@ jobs:
           Set-Content -Path $defender -Value $defenderText -Encoding utf8
 
           # The hosted Inno Setup image does not include Vietnamese.isl.
-          # Keep the application UI in Vietnamese and use the built-in installer messages.
-          $installerScript = '.\\Installer\\RedShield.iss'
-          $installerText = Get-Content -Raw $installerScript
-          $vietnameseLine = 'Name: "vietnamese"; MessagesFile: "compiler:Languages\\Vietnamese.isl"'
-          $installerText = $installerText.Replace($vietnameseLine, '')
-          if (-not $installerText.Contains('Name: "english"; MessagesFile: "compiler:Default.isl"')) {
-            throw 'Installer language fallback is missing; refusing to compile with an unknown language file.'
+          # Keep the application UI in Vietnamese and use built-in installer messages.
+          $installerScript = Join-Path $PWD 'Installer/RedShield.iss'
+          $installerLines = @(Get-Content -Path $installerScript | Where-Object { $_ -notlike '*Vietnamese.isl*' })
+          if (-not ($installerLines | Where-Object { $_ -like '*Name: "english"; MessagesFile: "compiler:Default.isl"*' })) {
+            throw 'Built-in English installer fallback is missing.'
           }
-          Set-Content -Path $installerScript -Value $installerText -Encoding utf8
+          Set-Content -Path $installerScript -Value ($installerLines -join [Environment]::NewLine) -Encoding utf8
 
           Write-Host "Source archive verified: $actual"
 
