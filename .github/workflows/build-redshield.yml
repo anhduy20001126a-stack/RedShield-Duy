@@ -90,6 +90,16 @@ jobs:
           $defenderText = $defenderText.Replace('new[] { result }', 'new DefenderItemResult[] { result }')
           Set-Content -Path $defender -Value $defenderText -Encoding utf8
 
+          # Use the documented DPI-awareness manifest elements. "PerMonitorV2"
+          # belongs to dpiAwareness (2016 namespace), not the legacy dpiAware element.
+          $manifestPath = '.\\Wpf\\app.manifest'
+          $manifestText = Get-Content -Raw $manifestPath
+          $legacyDpi = '<dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">true/PM</dpiAware>'
+          $modernDpi = '<dpiAwareness xmlns="http://schemas.microsoft.com/SMI/2016/WindowsSettings">PerMonitorV2</dpiAwareness>'
+          $manifestText = [regex]::Replace($manifestText, '<dpiAware xmlns="http://schemas.microsoft.com/SMI/2005/WindowsSettings">.*?</dpiAware>', $legacyDpi + $modernDpi)
+          if ($manifestText -notmatch 'SMI/2016/WindowsSettings') { throw 'Could not apply PerMonitorV2 DPI manifest fix.' }
+          Set-Content -Path $manifestPath -Value $manifestText -Encoding utf8
+
           # The hosted Inno Setup image does not include Vietnamese.isl.
           # Keep the application UI in Vietnamese and use built-in installer messages.
           $installerScript = Join-Path $PWD 'Installer/RedShield.iss'
@@ -131,6 +141,27 @@ jobs:
           $ErrorActionPreference = 'Stop'
           ./build.ps1
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
+
+      - name: Check WPF runtime on hosted Windows runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $probe = Join-Path $env:RUNNER_TEMP 'MinimalWpfProbe'
+          if (Test-Path $probe) { Remove-Item $probe -Recurse -Force }
+          dotnet new wpf --framework net10.0 --name MinimalWpfProbe --output $probe --no-restore
+          if ($LASTEXITCODE -ne 0) { throw "Could not create minimal WPF probe: $LASTEXITCODE" }
+          dotnet publish (Join-Path $probe 'MinimalWpfProbe.csproj') -c Release -r win-x64 --self-contained true -o (Join-Path $probe 'publish')
+          if ($LASTEXITCODE -ne 0) { throw "Could not publish minimal WPF probe: $LASTEXITCODE" }
+          $probeExe = Join-Path $probe 'publish\\MinimalWpfProbe.exe'
+          $probeApp = Start-Process -FilePath $probeExe -PassThru
+          Start-Sleep -Seconds 6
+          $probeApp.Refresh()
+          if ($probeApp.HasExited) {
+            Write-Warning "A minimal WPF application also exited. Exit code: $($probeApp.ExitCode). The hosted runner may not support GUI smoke-testing in this session."
+          } else {
+            Write-Host 'Minimal WPF application remained running for 6 seconds.'
+            Stop-Process -Id $probeApp.Id -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Smoke-test installed RED SHIELD startup
         shell: pwsh
