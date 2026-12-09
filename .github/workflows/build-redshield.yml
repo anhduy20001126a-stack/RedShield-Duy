@@ -507,8 +507,9 @@ jobs:
 
           # Replace the previous scan handlers with a shared workflow that records completion,
           # cancellation and failures, and supports quick, full and selected-path scans.
-          $scanMethodsPattern = '(?s)    private async Task RunQuickScanAsync\(\)\s*\{.*?^\s{4}\}\s*\r?\n\s*\r?\n    private async void SelectedScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?^\s{4}\}'
-          $scanMethodsMatches = [regex]::Matches($mainCode, $scanMethodsPattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $scanMethodsPattern = '(?ms)^ {4}private async Task RunQuickScanAsync\(\)\r?\n {4}\{.*?^ {4}\}\r?\n\r?\n^ {4}private async void SelectedScan_Click\(object sender, RoutedEventArgs e\)\r?\n {4}\{.*?^ {4}\}'
+          $scanRegex = [regex]::new($scanMethodsPattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $scanMethodsMatches = $scanRegex.Matches($mainCode)
           if ($scanMethodsMatches.Count -ne 1) { throw "Expected one quick/custom scan handler block; found $($scanMethodsMatches.Count)." }
           $replacementScanMethods = @'
               private async Task RunQuickScanAsync()
@@ -544,7 +545,7 @@ jobs:
                       targets);
               }
           '@
-          $mainCode = [regex]::Replace($mainCode, $scanMethodsPattern, $replacementScanMethods, 1, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $mainCode = $scanRegex.Replace($mainCode, $replacementScanMethods, 1)
 
           $finishSignature = '    private void FinishScan()'
           if ($mainCode.Contains($finishSignature)) {
@@ -627,7 +628,7 @@ jobs:
                   }
               }
 
-              private async void CancelScan_Click(object sender, RoutedEventArgs e)
+              private void CancelScan_Click(object sender, RoutedEventArgs e)
               {
                   if (_scanCts is null) return;
                   CancelScanButton.IsEnabled = false;
