@@ -209,6 +209,36 @@ jobs:
             $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
           }
           $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
+          # Add scan controls, detailed result rows and a local scan-history panel.
+          $quickScanButton = '<Button Style="{StaticResource PrimaryButton}" Click="QuickScan_Click">Quét nhanh</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="SelectFiles_Click">Chọn nhiều tệp</Button>'
+          $quickScanWithFull = '<Button Style="{StaticResource PrimaryButton}" Click="QuickScan_Click">Quét nhanh</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="FullScan_Click">Quét toàn bộ</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="SelectFiles_Click">Chọn nhiều tệp</Button>'
+          if (-not $mainXaml.Contains('Click="FullScan_Click"')) {
+            if (-not $mainXaml.Contains($quickScanButton)) { throw 'Could not find the scan-mode buttons in ScanPage.' }
+            $mainXaml = $mainXaml.Replace($quickScanButton, $quickScanWithFull)
+          }
+
+          $scanProgressMarker = '<TextBlock x:Name="ScanProgressText" Text="Sẵn sàng" Foreground="#9299A7" FontSize="10" Margin="0,8,0,20"/>'
+          $scanProgressExtras = @'
+          <TextBlock x:Name="ScanProgressText" Text="Sẵn sàng" Foreground="#9299A7" FontSize="10" Margin="0,8,0,8"/>
+          <Button x:Name="CancelScanButton" Style="{StaticResource SecondaryButton}" Click="CancelScan_Click" IsEnabled="False" HorizontalAlignment="Left" Margin="0,0,0,12">Hủy tác vụ đang chạy</Button>
+          <TextBlock Text="KẾT QUẢ LẦN QUÉT GẦN NHẤT" FontSize="10" Foreground="#858D9C" FontWeight="Bold" Margin="0,2,0,6"/>
+          <ListBox x:Name="ScanResultsList" Height="105" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+           <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="4,3"/></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+           <TextBlock Text="LỊCH SỬ QUÉT GẦN ĐÂY" FontSize="10" Foreground="#858D9C" FontWeight="Bold" VerticalAlignment="Center"/>
+           <Button Style="{StaticResource SecondaryButton}" Click="RefreshScanHistory_Click" Margin="8,0,0,0" Padding="8,4">↻ Làm mới</Button>
+          </StackPanel>
+          <ListBox x:Name="ScanHistoryList" Height="92" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+           <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="4,3"/></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          '@
+          if (-not $mainXaml.Contains('x:Name="ScanHistoryList"')) {
+            if (-not $mainXaml.Contains($scanProgressMarker)) { throw 'Could not find the scan progress text insertion point.' }
+            $mainXaml = $mainXaml.Replace($scanProgressMarker, $scanProgressExtras)
+          }
+          Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
           Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
           $mainCodePath = '.\\Wpf\\MainWindow.xaml.cs'
@@ -455,6 +485,235 @@ jobs:
           if (-not $mainCode.Contains('private async Task RefreshSecurityAsync()')) {
             $mainCode = $mainCode.Replace($methodMarker, $securityMethods + $methodMarker)
           }
+          # Wire local scan history and the scan result collections.
+          $mainCode = Get-Content -Raw $mainCodePath
+          $quarantineField = '    private readonly QuarantineService _quarantine = new();'
+          if (-not $mainCode.Contains($quarantineField)) { throw 'Could not find the quarantine service field for scan-history wiring.' }
+          if (-not $mainCode.Contains('private readonly ScanHistoryService _scanHistory')) {
+            $mainCode = $mainCode.Replace($quarantineField, $quarantineField + [Environment]::NewLine +
+              '    private readonly ScanHistoryService _scanHistory = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<string> _scanResultRows = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<string> _scanHistoryRows = new();')
+          }
+
+          $quarantineItemsWire = '        QuarantineItems.ItemsSource = _quarantineEntries;'
+          if (-not $mainCode.Contains($quarantineItemsWire)) { throw 'Could not find the QuarantineItems data binding.' }
+          if (-not $mainCode.Contains('ScanResultsList.ItemsSource = _scanResultRows;')) {
+            $mainCode = $mainCode.Replace($quarantineItemsWire, $quarantineItemsWire + [Environment]::NewLine +
+              '        ScanResultsList.ItemsSource = _scanResultRows;' + [Environment]::NewLine +
+              '        ScanHistoryList.ItemsSource = _scanHistoryRows;' + [Environment]::NewLine +
+              '        _ = RefreshScanHistoryAsync();')
+          }
+
+          # Replace the previous scan handlers with a shared workflow that records completion,
+          # cancellation and failures, and supports quick, full and selected-path scans.
+          $scanMethodsPattern = '(?s)    private async Task RunQuickScanAsync\(\)\s*\{.*?^\s{4}\}\s*\r?\n\s*\r?\n    private async void SelectedScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?^\s{4}\}'
+          $scanMethodsMatches = [regex]::Matches($mainCode, $scanMethodsPattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          if ($scanMethodsMatches.Count -ne 1) { throw "Expected one quick/custom scan handler block; found $($scanMethodsMatches.Count)." }
+          $replacementScanMethods = @'
+              private async Task RunQuickScanAsync()
+              {
+                  await RunScanWithHistoryAsync(
+                      "Quét nhanh",
+                      "Microsoft Defender sẽ thực hiện quét nhanh hệ thống. Defender sẽ áp dụng chính sách bảo vệ hiện tại của Windows. Tiếp tục?",
+                      (progress, token) => _defender.RunQuickScanAsync(progress, token));
+              }
+
+              private async void FullScan_Click(object sender, RoutedEventArgs e)
+              {
+                  ShowPage("Scan");
+                  await RunScanWithHistoryAsync(
+                      "Quét toàn bộ",
+                      "Microsoft Defender sẽ quét toàn bộ hệ thống. Tác vụ có thể mất nhiều thời gian và làm tăng mức sử dụng CPU/ổ đĩa. Tiếp tục?",
+                      (progress, token) => _defender.RunFullScanAsync(progress, token));
+              }
+
+              private async void SelectedScan_Click(object sender, RoutedEventArgs e)
+              {
+                  if (_scanTargets.Count == 0)
+                  {
+                      MessageBox.Show(this, "Hãy chọn ít nhất một tệp hoặc thư mục.", "Chưa có mục để quét", MessageBoxButton.OK, MessageBoxImage.Information);
+                      return;
+                  }
+
+                  var targets = _scanTargets.ToArray();
+                  await RunScanWithHistoryAsync(
+                      "Quét tùy chọn",
+                      $"Microsoft Defender sẽ quét {targets.Length} đường dẫn đã chọn. Defender tự áp dụng chính sách xử lý đang cấu hình trong Windows. Tiếp tục?",
+                      (progress, token) => _defender.RunCustomScanAsync(targets, progress, token),
+                      targets);
+              }
+          '@
+          $mainCode = [regex]::Replace($mainCode, $scanMethodsPattern, $replacementScanMethods, 1, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+
+          $finishSignature = '    private void FinishScan()'
+          if ($mainCode.Contains($finishSignature)) {
+            $mainCode = $mainCode.Replace($finishSignature, '    private void FinishScan(string finalStatus = "Sẵn sàng")')
+            $mainCode = $mainCode.Replace('        SetBusy(false, "Sẵn sàng", false);', '        SetBusy(false, finalStatus, false);')
+          } else {
+            throw 'Could not locate FinishScan for final status wiring.'
+          }
+
+          $busyLoop = '        foreach (var button in FindVisualChildren<Button>(ScanPage)) button.IsEnabled = !busy;'
+          if (-not $mainCode.Contains($busyLoop)) { throw 'Could not locate scan busy-state button handling.' }
+          if (-not $mainCode.Contains('CancelScanButton.IsEnabled = busy;')) {
+            $mainCode = $mainCode.Replace($busyLoop, $busyLoop + [Environment]::NewLine + '        CancelScanButton.IsEnabled = busy;')
+          }
+
+          $scanHistoryMethods = @'
+              private async Task RunScanWithHistoryAsync(
+                  string scanType,
+                  string confirmationText,
+                  Func<IProgress<ScanUpdate>, CancellationToken, Task<DefenderScanReport>> scanOperation,
+                  IReadOnlyList<string>? targets = null)
+              {
+                  if (_scanCts is not null) return;
+                  if (!await ConfirmScanAsync(confirmationText)) return;
+
+                  SetBusy(true, scanType + " đang chạy…", indeterminate: true);
+                  _scanCts = new CancellationTokenSource();
+                  var scanToken = _scanCts.Token;
+                  var startedAt = DateTimeOffset.UtcNow;
+                  var targetSnapshot = targets?.ToArray() ?? Array.Empty<string>();
+                  var finalStatus = "Sẵn sàng";
+                  var progress = new Progress<ScanUpdate>(UpdateProgress);
+                  _scanResultRows.Clear();
+
+                  AddLog("Bắt đầu tác vụ " + scanType + " bằng Microsoft Defender.");
+                  try
+                  {
+                      var report = await scanOperation(progress, scanToken);
+                      foreach (var item in report.Items)
+                      {
+                          var output = string.IsNullOrWhiteSpace(item.Output) ? string.Empty : Environment.NewLine + TrimHistoryOutput(item.Output);
+                          _scanResultRows.Add($"{item.Target} · Mã {item.ExitCode}{Environment.NewLine}{item.Verdict}{output}");
+                      }
+
+                      var summary = $"Đã kết thúc {scanType}: {report.Items.Count} mục/lệnh · {report.SuccessLike} mã 0 · {report.NeedsReview} cần xem lại · {report.Duration:mm\\:ss}.";
+                      finalStatus = report.NeedsReview == 0 ? "Hoàn tất · kiểm tra Protection History" : "Hoàn tất · có mục cần xem lại";
+                      ScanStatus.Text = DashboardStatus.Text = finalStatus;
+                      ScanProgressText.Text = DashboardProgressText.Text = summary;
+                      AddLog(summary);
+                      await SaveScanHistoryAsync(startedAt, scanType, "Hoàn tất", report.Duration, report.Items, targetSnapshot, summary);
+                  }
+                  catch (OperationCanceledException)
+                  {
+                      finalStatus = "Đã hủy tác vụ";
+                      const string summary = "Đã gửi yêu cầu hủy. RED SHIELD đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";
+                      _scanResultRows.Add(summary);
+                      ScanStatus.Text = DashboardStatus.Text = finalStatus;
+                      ScanProgressText.Text = DashboardProgressText.Text = summary;
+                      AddLog("Đã hủy " + scanType + ".");
+                      await SaveScanHistoryAsync(startedAt, scanType, "Đã hủy", DateTimeOffset.UtcNow - startedAt,
+                          Array.Empty<DefenderItemResult>(), targetSnapshot, summary);
+                  }
+                  catch (Exception ex)
+                  {
+                      finalStatus = "Tác vụ thất bại";
+                      var summary = scanType + " thất bại: " + ex.Message;
+                      _scanResultRows.Add(summary);
+                      ScanStatus.Text = DashboardStatus.Text = finalStatus;
+                      ScanProgressText.Text = DashboardProgressText.Text = ex.Message;
+                      AddLog(summary);
+                      await SaveScanHistoryAsync(startedAt, scanType, "Lỗi", DateTimeOffset.UtcNow - startedAt,
+                          Array.Empty<DefenderItemResult>(), targetSnapshot, summary);
+                      MessageBox.Show(this, ex.Message + "\n\nHãy kiểm tra Microsoft Defender và quyền truy cập.",
+                          "Không thể quét", MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      FinishScan(finalStatus);
+                      await RefreshScanHistoryAsync();
+                  }
+              }
+
+              private async void CancelScan_Click(object sender, RoutedEventArgs e)
+              {
+                  if (_scanCts is null) return;
+                  CancelScanButton.IsEnabled = false;
+                  ScanStatus.Text = DashboardStatus.Text = "Đang yêu cầu hủy…";
+                  ScanProgressText.Text = DashboardProgressText.Text = "Đang dừng tiến trình Microsoft Defender một cách an toàn.";
+                  _scanCts.Cancel();
+              }
+
+              private async void RefreshScanHistory_Click(object sender, RoutedEventArgs e) =>
+                  await RefreshScanHistoryAsync();
+
+              private async Task RefreshScanHistoryAsync()
+              {
+                  try
+                  {
+                      var entries = await _scanHistory.GetRecentAsync(8);
+                      _scanHistoryRows.Clear();
+                      foreach (var entry in entries)
+                      {
+                          var time = entry.StartedAtUtc.ToLocalTime().ToString("dd/MM HH:mm");
+                          var duration = TimeSpan.FromSeconds(Math.Max(0, entry.DurationSeconds)).ToString(@"mm\:ss");
+                          _scanHistoryRows.Add($"{time} · {entry.ScanType} · {entry.Status} · {entry.ItemCount} mục · {duration}");
+                      }
+                      if (_scanHistoryRows.Count == 0) _scanHistoryRows.Add("Chưa có lịch sử quét trên thiết bị này.");
+                  }
+                  catch (Exception ex)
+                  {
+                      _scanHistoryRows.Clear();
+                      _scanHistoryRows.Add("Không đọc được lịch sử quét: " + ex.Message);
+                      AddLog("Không đọc được lịch sử quét: " + ex.Message);
+                  }
+              }
+
+              private async Task SaveScanHistoryAsync(
+                  DateTimeOffset startedAt,
+                  string scanType,
+                  string status,
+                  TimeSpan duration,
+                  IReadOnlyList<DefenderItemResult> items,
+                  IReadOnlyList<string> targets,
+                  string summary)
+              {
+                  try
+                  {
+                      var finishedAt = DateTimeOffset.UtcNow;
+                      var historyItems = items.Select(x => new ScanHistoryItem(
+                          x.Target, x.ExitCode, x.Verdict, TrimHistoryOutput(x.Output))).ToArray();
+                      var storedTargets = targets.Count > 0
+                          ? targets.ToArray()
+                          : items.Select(x => x.Target).ToArray();
+
+                      await _scanHistory.AddAsync(new ScanHistoryEntry(
+                          Guid.NewGuid().ToString("N"),
+                          startedAt,
+                          finishedAt,
+                          scanType,
+                          status,
+                          Math.Max(0, duration.TotalSeconds),
+                          items.Count,
+                          items.Count(x => x.ExitCode == 0),
+                          items.Count(x => x.ExitCode != 0),
+                          storedTargets,
+                          historyItems,
+                          summary));
+                  }
+                  catch (Exception ex)
+                  {
+                      AddLog("Không lưu được lịch sử quét cục bộ: " + ex.Message);
+                  }
+              }
+
+              private static string TrimHistoryOutput(string? output)
+              {
+                  if (string.IsNullOrWhiteSpace(output)) return "Không có stdout/stderr.";
+                  var normalized = output.Trim();
+                  return normalized.Length > 900 ? normalized[..900] + "… (đã rút gọn)" : normalized;
+              }
+
+          '@
+          $methodMarker = '    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject'
+          if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point for scan history.' }
+          if (-not $mainCode.Contains('private async Task RunScanWithHistoryAsync(')) {
+            $mainCode = $mainCode.Replace($methodMarker, $scanHistoryMethods + $methodMarker)
+          }
+          Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
           Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
           # The hosted Inno Setup image does not include Vietnamese.isl.
