@@ -27,14 +27,15 @@ jobs:
             $path = Join-Path $PWD ('source-parts\' + $name)
             if (-not (Test-Path $path)) { throw "Missing source chunk: $name" }
             $chunks.Add((Get-Content -Raw -Path $path).Trim())
-            if ($i -eq 1) {
-              $tail = Join-Path $PWD 'source-parts\part-01-tail.b64'
-              if (-not (Test-Path $tail)) { throw 'Missing part-01-tail.b64' }
+
+            if ($i -in @(1, 4, 16)) {
+              $tail = Join-Path $PWD ('source-parts\part-{0:D2}-tail.b64' -f $i)
+              if (-not (Test-Path $tail)) { throw "Missing source tail: part-$('{0:D2}' -f $i)-tail.b64" }
               $chunks.Add((Get-Content -Raw -Path $tail).Trim())
             }
           }
-          if ((Get-ChildItem '.\source-parts\*.b64').Count -ne 18) {
-            throw 'Expected exactly 18 source chunks.'
+          if ((Get-ChildItem '.\source-parts\*.b64').Count -ne 20) {
+            throw 'Expected exactly 20 source chunk files.'
           }
 
           $encoded = [string]::Concat($chunks)
@@ -42,9 +43,11 @@ jobs:
           $archive = Join-Path $PWD 'redshield-source.tar.gz'
           [System.IO.File]::WriteAllBytes($archive, $archiveBytes)
           $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          Write-Host "Reconstructed archive SHA-256: $actual"
+          $expected = 'b4795b6b3298650f0296ea9d269a5f2bb2396846142330d8b3337be5195a3ee6'
+          if ($actual -ne $expected) {
+            throw "Source archive SHA-256 mismatch. Expected $expected; got $actual."
+          }
 
-          # tar validates the gzip stream and the tar member checksums while extracting.
           tar -xzf $archive
           if ($LASTEXITCODE -ne 0) { throw "Source archive extraction failed: $LASTEXITCODE" }
 
@@ -61,12 +64,11 @@ jobs:
             if (-not (Test-Path $file)) { throw "Required source file is missing: $file" }
           }
 
-          # Correct the WPF icon path to the actual filename in Assets.
           $project = '.\Wpf\RedShield.Desktop.csproj'
           $xml = Get-Content -Raw $project
           $xml = $xml.Replace('RedShield.2.0.ico', 'RedShield_2.0.ico')
           Set-Content -Path $project -Value $xml -Encoding utf8
-          Write-Host 'All required source files were extracted and validated.'
+          Write-Host "Source archive verified: $actual"
 
       - name: Install Go
         uses: actions/setup-go@v5
