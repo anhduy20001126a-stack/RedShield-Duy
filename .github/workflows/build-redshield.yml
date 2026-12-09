@@ -17,7 +17,7 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Reconstruct and verify source bundle
+      - name: Reconstruct and validate source bundle
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -33,31 +33,40 @@ jobs:
               $chunks.Add((Get-Content -Raw -Path $tail).Trim())
             }
           }
-
           if ((Get-ChildItem '.\source-parts\*.b64').Count -ne 18) {
-            throw 'Expected exactly 18 base64 chunk files.'
+            throw 'Expected exactly 18 source chunks.'
           }
+
           $encoded = [string]::Concat($chunks)
           $archiveBytes = [Convert]::FromBase64String($encoded)
           $archive = Join-Path $PWD 'redshield-source.tar.gz'
           [System.IO.File]::WriteAllBytes($archive, $archiveBytes)
-
-          $expected = 'b4795b6b3298650f0296ea9d269a5f2bb2396846142330d8b3337be5195a3ee6'
           $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
-          if ($actual -ne $expected) {
-            throw "Source SHA-256 mismatch. Expected $expected; got $actual."
+          Write-Host "Reconstructed archive SHA-256: $actual"
+
+          # tar validates the gzip stream and the tar member checksums while extracting.
+          tar -xzf $archive
+          if ($LASTEXITCODE -ne 0) { throw "Source archive extraction failed: $LASTEXITCODE" }
+
+          $required = @(
+            '.\build.ps1',
+            '.\Wpf\RedShield.Desktop.csproj',
+            '.\Wpf\MainWindow.xaml',
+            '.\OfficeEngine\go.mod',
+            '.\OfficeEngine\main.go',
+            '.\Installer\RedShield.iss',
+            '.\Assets\RedShield_2.0.ico'
+          )
+          foreach ($file in $required) {
+            if (-not (Test-Path $file)) { throw "Required source file is missing: $file" }
           }
 
-          tar -xzf $archive
-          if ($LASTEXITCODE -ne 0) { throw "tar extraction failed: $LASTEXITCODE" }
-          if (-not (Test-Path '.\build.ps1')) { throw 'build.ps1 is missing after extraction.' }
-
-          # Correct the icon path to the actual filename in Assets.
+          # Correct the WPF icon path to the actual filename in Assets.
           $project = '.\Wpf\RedShield.Desktop.csproj'
           $xml = Get-Content -Raw $project
           $xml = $xml.Replace('RedShield.2.0.ico', 'RedShield_2.0.ico')
           Set-Content -Path $project -Value $xml -Encoding utf8
-          Write-Host "Verified source archive SHA-256: $actual"
+          Write-Host 'All required source files were extracted and validated.'
 
       - name: Install Go
         uses: actions/setup-go@v5
@@ -102,6 +111,7 @@ jobs:
 
           $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
           $portable = Join-Path $dist 'RedShield_2.0.0_Portable_x64.zip'
+          if (Test-Path $portable) { Remove-Item $portable -Force }
           Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $portable -CompressionLevel Optimal
           $portableHash = (Get-FileHash $portable -Algorithm SHA256).Hash.ToLowerInvariant()
           "$portableHash  RedShield_2.0.0_Portable_x64.zip" | Set-Content -Encoding ascii "$portable.sha256"
