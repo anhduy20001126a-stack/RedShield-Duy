@@ -1,0 +1,113 @@
+name: Build RED SHIELD 2.0 Windows x64
+
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows-x64:
+    name: Build installer on Windows
+    runs-on: windows-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Reconstruct and verify source bundle
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $parts = @(Get-ChildItem -Path .\source-parts -Filter 'part-*.b64' | Sort-Object Name)
+          if ($parts.Count -ne 17) {
+            throw "Expected 17 source chunks, found $($parts.Count)."
+          }
+
+          $encoded = ($parts | ForEach-Object { (Get-Content -Raw -Path $_.FullName).Trim() }) -join ''
+          $bytes = [Convert]::FromBase64String($encoded)
+          $archive = Join-Path $PWD 'redshield-source.tar.gz'
+          [System.IO.File]::WriteAllBytes($archive, $bytes)
+
+          $expected = 'b4795b6b3298650f0296ea9d269a5f2bb2396846142330d8b3337be5195a3ee6'
+          $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) {
+            throw "Source archive SHA-256 mismatch. Expected $expected; got $actual."
+          }
+
+          tar -xzf $archive
+          if ($LASTEXITCODE -ne 0) { throw "tar extraction failed: $LASTEXITCODE" }
+          if (-not (Test-Path '.\build.ps1')) { throw 'The extracted source does not contain build.ps1.' }
+          Write-Host "Source archive verified: $actual"
+
+      - name: Install Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: OfficeEngine/go.mod
+          cache-dependency-path: OfficeEngine/go.mod
+
+      - name: Install .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Install Inno Setup 6
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $pf86 = [Environment]::GetFolderPath('ProgramFilesX86')
+          $candidate = Join-Path $pf86 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $candidate)) {
+            choco install innosetup --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { throw "Chocolatey failed installing Inno Setup: $LASTEXITCODE" }
+          }
+          if (-not (Test-Path $candidate)) {
+            $found = Get-Command ISCC.exe -ErrorAction SilentlyContinue
+            if (-not $found) { throw 'ISCC.exe was not found after installing Inno Setup.' }
+          } else {
+            $env:PATH = (Split-Path $candidate -Parent) + ';' + $env:PATH
+          }
+          Write-Host "Inno Setup ready."
+
+      - name: Run tests and build Setup EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          ./build.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
+
+      - name: Prepare installer, portable package and checksums
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $dist = Join-Path $PWD 'dist'
+          $setup = Join-Path $dist 'RedShield_2.0.0_Setup_x64.exe'
+          if (-not (Test-Path $setup)) { throw "Installer missing: $setup" }
+
+          $setupHash = (Get-FileHash -Path $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$setupHash  RedShield_2.0.0_Setup_x64.exe" | Set-Content -Encoding ascii -Path "$setup.sha256"
+
+          $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
+          $portable = Join-Path $dist 'RedShield_2.0.0_Portable_x64.zip'
+          if (Test-Path $portable) { Remove-Item $portable -Force }
+          Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $portable -CompressionLevel Optimal
+          $portableHash = (Get-FileHash -Path $portable -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$portableHash  RedShield_2.0.0_Portable_x64.zip" | Set-Content -Encoding ascii -Path "$portable.sha256"
+
+          Get-ChildItem $dist | Select-Object Name,Length | Format-Table -AutoSize
+
+      - name: Upload downloadable Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: RED-SHIELD-2.0.0-Windows-x64
+          path: |
+            dist/RedShield_2.0.0_Setup_x64.exe
+            dist/RedShield_2.0.0_Setup_x64.exe.sha256
+            dist/RedShield_2.0.0_Portable_x64.zip
+            dist/RedShield_2.0.0_Portable_x64.zip.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 30
