@@ -69,10 +69,26 @@ jobs:
             if (-not (Test-Path $file)) { throw "Required source file is missing: $file" }
           }
 
+          # Add explicit global namespaces for the WPF project.
+          @'
+          global using System;
+          global using System.Collections.Generic;
+          global using System.IO;
+          global using System.Linq;
+          global using System.Threading;
+          global using System.Threading.Tasks;
+          '@ | Set-Content -Path '.\Wpf\GlobalUsings.cs' -Encoding utf8
+
+          # Correct application icon resource name and explicit array type.
           $project = '.\Wpf\RedShield.Desktop.csproj'
           $xml = Get-Content -Raw $project
           $xml = $xml.Replace('RedShield.2.0.ico', 'RedShield_2.0.ico')
           Set-Content -Path $project -Value $xml -Encoding utf8
+
+          $defender = '.\Wpf\Services\DefenderService.cs'
+          $defenderText = Get-Content -Raw $defender
+          $defenderText = $defenderText.Replace('new[] { result }', 'new DefenderItemResult[] { result }')
+          Set-Content -Path $defender -Value $defenderText -Encoding utf8
           Write-Host "Source archive verified: $actual"
 
       - name: Install Go
