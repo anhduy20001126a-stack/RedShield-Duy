@@ -113,6 +113,12 @@ jobs:
           if (([regex]::Matches($mainXaml, 'WindowStartupLocation="Manual"')).Count -ne 1) {
             throw 'MainWindow.xaml must contain exactly one manual startup-location declaration.'
           }
+          # Use product-focused labels; Controlled Folder Access is one ransomware-defense layer,
+          # not a complete ransomware protection engine.
+          if ($mainXaml.Contains('Text="BẢN THỬ 2.0"')) {
+            $mainXaml = $mainXaml.Replace('Text="BẢN THỬ 2.0"', 'Text="BẢO MẬT WINDOWS"')
+          }
+          $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
           Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
           # Add a dedicated Windows Security Center page without changing existing pages.
