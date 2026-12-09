@@ -33,7 +33,6 @@ jobs:
               if (-not (Test-Path $tail)) { throw "Missing source tail: $tail" }
               $chunks.Add((Get-Content -Raw -Path $tail).Trim())
             }
-
             if ($i -eq 16) {
               foreach ($segment in @('part-16-b.b64','part-16-c.b64','part-16-d.b64','part-16-mid.b64','part-16-tail.b64')) {
                 $segmentPath = Join-Path $PWD ('source-parts\' + $segment)
@@ -52,9 +51,7 @@ jobs:
           [System.IO.File]::WriteAllBytes($archive, $archiveBytes)
           $actual = (Get-FileHash -Path $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           $expected = 'b4795b6b3298650f0296ea9d269a5f2bb2396846142330d8b3337be5195a3ee6'
-          if ($actual -ne $expected) {
-            throw "Source archive SHA-256 mismatch. Expected $expected; got $actual."
-          }
+          if ($actual -ne $expected) { throw "Source archive SHA-256 mismatch. Expected $expected; got $actual." }
 
           tar -xzf $archive
           if ($LASTEXITCODE -ne 0) { throw "Source archive extraction failed: $LASTEXITCODE" }
@@ -64,7 +61,7 @@ jobs:
             '.\Wpf\RedShield.Desktop.csproj',
             '.\Wpf\MainWindow.xaml',
             '.\OfficeEngine\go.mod',
-            '.\OfficeEngine\main.go',
+            '.\OfficeEngine\cmd\redshield-office\main.go',
             '.\Installer\RedShield.iss',
             '.\Assets\RedShield_2.0.ico'
           )
