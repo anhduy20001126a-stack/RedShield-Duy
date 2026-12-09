@@ -486,7 +486,7 @@ jobs:
             $mainCode = $mainCode.Replace($methodMarker, $securityMethods + $methodMarker)
           }
           # Wire local scan history and the scan result collections.
-          $mainCode = Get-Content -Raw $mainCodePath
+          # Keep the in-memory security-center patch; do not reload the pre-patched file here.
           $quarantineField = '    private readonly QuarantineService _quarantine = new();'
           if (-not $mainCode.Contains($quarantineField)) { throw 'Could not find the quarantine service field for scan-history wiring.' }
           if (-not $mainCode.Contains('private readonly ScanHistoryService _scanHistory')) {
