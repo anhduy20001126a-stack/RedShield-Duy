@@ -132,6 +132,41 @@ jobs:
           ./build.ps1
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
 
+      - name: Smoke-test installed RED SHIELD startup
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'dist\\RedShield_2.0.0_Setup_x64.exe'
+          $temp = Join-Path $env:RUNNER_TEMP 'RedShield-Smoke-Install'
+          if (Test-Path $temp) { Remove-Item $temp -Recurse -Force }
+          New-Item -ItemType Directory -Path $temp -Force | Out-Null
+          $args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $temp + '"'
+          $installer = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
+          $exe = Join-Path $temp 'RedShield.exe'
+          if (-not (Test-Path $exe)) {
+            $candidate = Get-ChildItem -Path $temp -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            if ($null -ne $candidate) { $exe = $candidate.FullName }
+          }
+          if (-not (Test-Path $exe)) {
+            Get-ChildItem -Path $temp -Recurse -File | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
+            throw 'Installer completed but RedShield.exe was not found in the install directory.'
+          }
+          Write-Host "Launching installed application: $exe"
+          $app = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe -Parent) -PassThru
+          Start-Sleep -Seconds 12
+          $app.Refresh()
+          if ($app.HasExited) {
+            Write-Host "RedShield.exe exited during startup. Exit code: $($app.ExitCode)"
+            $since = (Get-Date).AddMinutes(-10)
+            Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue |
+              Where-Object { $_.ProviderName -match 'Application Error|.NET Runtime|Windows Error Reporting' -or $_.Message -match 'RedShield' } |
+              Select-Object -First 15 TimeCreated,ProviderName,Id,Message | Format-List | Out-String | Write-Host
+            throw 'RED SHIELD did not remain running after launch. See application error events above.'
+          }
+          Write-Host 'Startup smoke test passed: RedShield.exe remained running for 12 seconds.'
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+
       - name: Prepare packages and SHA-256 files
         shell: pwsh
         run: |
