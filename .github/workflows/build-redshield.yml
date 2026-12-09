@@ -115,6 +115,95 @@ jobs:
           }
           Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
+          # Add a dedicated Windows Security Center page without changing existing pages.
+          $mainXaml = Get-Content -Raw $mainXamlPath
+          $navMarker = '      <Button x:Name="NavScan"'
+          $navButton = '      <Button x:Name="NavSecurity" Style="{StaticResource NavButton}" Tag="Security" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="◈" FontSize="17" Width="28"/><TextBlock Text="Bảo mật Windows" VerticalAlignment="Center"/></StackPanel></Button>' + [Environment]::NewLine
+          if (-not $mainXaml.Contains($navMarker)) { throw 'Could not find the navigation insertion point.' }
+          if (-not $mainXaml.Contains('x:Name="NavSecurity"')) {
+            $mainXaml = $mainXaml.Replace($navMarker, $navButton + $navMarker)
+          }
+
+          $securityPageMarker = '    <Grid x:Name="ActivityPage"'
+          $securityPage = @'
+              <Grid x:Name="SecurityPage" Visibility="Collapsed">
+               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+               <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                <TextBlock Text="WINDOWS SECURITY CENTER" Style="{StaticResource Eyebrow}"/>
+                <TextBlock Text="Tình trạng bảo mật Windows" FontSize="28" FontWeight="Bold" Margin="0,3,0,4"/>
+                <TextBlock Text="Thông tin được đọc trực tiếp từ Microsoft Defender và Windows Firewall. RED SHIELD không tự thay đổi chính sách bảo vệ của hệ thống." Foreground="#7A8293" TextWrapping="Wrap"/>
+                <WrapPanel Margin="0,14,0,0">
+                 <Button x:Name="RefreshSecurityButton" Style="{StaticResource PrimaryButton}" Click="RefreshSecurity_Click" Margin="0,0,8,8">↻  Kiểm tra ngay</Button>
+                 <Button x:Name="UpdateSignaturesButton" Style="{StaticResource SecondaryButton}" Click="UpdateSignatures_Click" Margin="0,0,8,8">↓  Cập nhật dữ liệu virus</Button>
+                 <Button Style="{StaticResource SecondaryButton}" Click="OpenWindowsSecurity_Click" Margin="0,0,0,8">Mở Windows Security</Button>
+                </WrapPanel>
+                <TextBlock x:Name="SecurityActionStatus" Text="Chưa kiểm tra trạng thái." FontSize="10" Foreground="#9299A7" Margin="0,2,0,0"/>
+               </StackPanel>
+               <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                 <UniformGrid Columns="3" Margin="0,0,0,10">
+                  <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                   <StackPanel>
+                    <TextBlock Text="MICROSOFT DEFENDER" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="DefenderHealthText" Text="Đang kiểm tra…" FontSize="18" FontWeight="Bold" Foreground="#B9852A" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="DefenderModeDetails" Text="Chưa có dữ liệu" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="4,0,4,8">
+                   <StackPanel>
+                    <TextBlock Text="BẢO VỆ THỜI GIAN THỰC" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="RealTimeHealthText" Text="Đang kiểm tra…" FontSize="18" FontWeight="Bold" Foreground="#B9852A" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="RealTimeDetails" Text="Theo dõi truy cập tệp và tiến trình" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="8,0,0,8">
+                   <StackPanel>
+                    <TextBlock Text="TƯỜNG LỬA WINDOWS" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="FirewallHealthText" Text="Đang kiểm tra…" FontSize="18" FontWeight="Bold" Foreground="#B9852A" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="FirewallDetails" Text="Hồ sơ Domain, Private và Public" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                   <StackPanel>
+                    <TextBlock Text="DỮ LIỆU NHẬN DIỆN" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="SignatureVersionText" Text="Chưa có dữ liệu" FontSize="17" FontWeight="Bold" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="SignatureUpdatedText" Text="Chưa xác định thời điểm cập nhật" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="4,0,4,8">
+                   <StackPanel>
+                    <TextBlock Text="CHỐNG RANSOMWARE" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="RansomwareHealthText" Text="Đang kiểm tra…" FontSize="17" FontWeight="Bold" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="RansomwareDetails" Text="Controlled Folder Access" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="8,0,0,8">
+                   <StackPanel>
+                    <TextBlock Text="TAMPER PROTECTION" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="TamperProtectionText" Text="Đang kiểm tra…" FontSize="17" FontWeight="Bold" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="TamperProtectionDetails" Text="Chống thay đổi trái phép thiết lập bảo vệ" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                 </UniformGrid>
+                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                  <StackPanel>
+                   <TextBlock Text="TỔNG HỢP KIỂM TRA" FontSize="11" FontWeight="Bold" Foreground="#596273"/>
+                   <TextBlock x:Name="SecurityHealthSummary" Text="Đang đọc trạng thái từ Windows…" TextWrapping="Wrap" Foreground="#687284" FontSize="12" Margin="0,9,0,12"/>
+                   <TextBlock Text="TRẠNG THÁI CÁC HỒ SƠ TƯỜNG LỬA" FontSize="10" FontWeight="Bold" Foreground="#858D9C" Margin="0,0,0,7"/>
+                   <ItemsControl x:Name="SecurityFirewallProfiles"/>
+                   <TextBlock Text="Lưu ý: các trạng thái không đọc được sẽ hiển thị là Không xác định, không được coi là Đang bật. Việc bật/tắt bảo vệ vẫn do Windows Security và quản trị viên thiết bị kiểm soát." FontSize="10" Foreground="#8A6A37" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                  </StackPanel>
+                 </Border>
+                </StackPanel>
+               </ScrollViewer>
+              </Grid>
+'@
+          if (-not $mainXaml.Contains($securityPageMarker)) { throw 'Could not find the security page insertion point.' }
+          if (-not $mainXaml.Contains('x:Name="SecurityPage"')) {
+            $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
+          }
+          Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
           $mainCodePath = '.\\Wpf\\MainWindow.xaml.cs'
           $mainCode = Get-Content -Raw $mainCodePath
           $initializeLine = '        InitializeComponent();'
@@ -153,6 +242,202 @@ jobs:
           $mainCode = $mainCode.Replace($loadedMarker, $windowSizingMethod + $loadedMarker)
           Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
+          # Wire the security-center services and page into MainWindow.
+          $mainCode = Get-Content -Raw $mainCodePath
+          $defenderField = '    private readonly DefenderService _defender = new();'
+          if (-not $mainCode.Contains($defenderField)) { throw 'Could not find DefenderService field.' }
+          if (-not $mainCode.Contains('SecurityHealthService _securityHealth')) {
+            $mainCode = $mainCode.Replace($defenderField, $defenderField + [Environment]::NewLine +
+              '    private readonly SecurityHealthService _securityHealth = new();' + [Environment]::NewLine +
+              '    private readonly DefenderMaintenanceService _defenderMaintenance = new();')
+          }
+
+          $dashboardMarker = '        ShowPage("Dashboard");'
+          if (-not $mainCode.Contains($dashboardMarker)) { throw 'Could not find initial dashboard selection.' }
+          if (-not $mainCode.Contains('_ = RefreshSecurityAsync();')) {
+            $mainCode = $mainCode.Replace($dashboardMarker, $dashboardMarker + [Environment]::NewLine + '        _ = RefreshSecurityAsync();')
+          }
+
+          $activityVisibility = '        ActivityPage.Visibility = page == "Activity" ? Visibility.Visible : Visibility.Collapsed;'
+          if (-not $mainCode.Contains($activityVisibility)) { throw 'Could not find page visibility declarations.' }
+          if (-not $mainCode.Contains('SecurityPage.Visibility = page == "Security"')) {
+            $mainCode = $mainCode.Replace($activityVisibility, $activityVisibility + [Environment]::NewLine +
+              '        SecurityPage.Visibility = page == "Security" ? Visibility.Visible : Visibility.Collapsed;')
+          }
+
+          $pageRefresh = '        if (page == "Quarantine") _ = RefreshQuarantineAsync();'
+          if (-not $mainCode.Contains($pageRefresh)) { throw 'Could not find page refresh dispatch.' }
+          if (-not $mainCode.Contains('if (page == "Security") _ = RefreshSecurityAsync();')) {
+            $mainCode = $mainCode.Replace($pageRefresh, $pageRefresh + [Environment]::NewLine +
+              '        if (page == "Security") _ = RefreshSecurityAsync();')
+          }
+
+          $methodMarker = '    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject'
+          $securityMethods = @'
+              private async void RefreshSecurity_Click(object sender, RoutedEventArgs e) => await RefreshSecurityAsync();
+
+              private async Task RefreshSecurityAsync()
+              {
+                  RefreshSecurityButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang đọc trạng thái bảo mật từ Windows...";
+                  try
+                  {
+                      var snapshot = await _securityHealth.GetSnapshotAsync();
+                      DefenderHealthText.Text = !snapshot.DefenderAvailable
+                          ? "Không khả dụng"
+                          : snapshot.DefenderActive ? "Đang hoạt động" : "Không bảo vệ chủ động";
+                      DefenderHealthText.Foreground = StatusBrush(snapshot.DefenderActive);
+                      DefenderModeDetails.Text = string.IsNullOrWhiteSpace(snapshot.RunningMode)
+                          ? "Không xác định chế độ hoạt động"
+                          : "Chế độ: " + snapshot.RunningMode;
+
+                      RealTimeHealthText.Text = StatusLabel(snapshot.RealTimeProtectionEnabled);
+                      RealTimeHealthText.Foreground = StatusBrush(snapshot.RealTimeProtectionEnabled == true);
+                      RealTimeDetails.Text = "Bảo vệ thời gian thực của Microsoft Defender";
+
+                      FirewallHealthText.Text = snapshot.FirewallEnabled switch
+                      {
+                          true => "Đang bật",
+                          false => "Cần kiểm tra",
+                          _ => "Không xác định"
+                      };
+                      FirewallHealthText.Foreground = StatusBrush(snapshot.FirewallEnabled == true);
+                      FirewallDetails.Text = snapshot.FirewallProfiles.Count == 0
+                          ? "Không đọc được hồ sơ tường lửa"
+                          : string.Join(" · ", snapshot.FirewallProfiles.Select(x => x.DisplayText));
+
+                      SignatureVersionText.Text = string.IsNullOrWhiteSpace(snapshot.SignatureVersion)
+                          ? "Không có dữ liệu"
+                          : snapshot.SignatureVersion;
+                      SignatureUpdatedText.Text = snapshot.SignatureLastUpdatedUtc is { } updated
+                          ? "Cập nhật: " + updated.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                          : "Chưa xác định thời điểm cập nhật";
+
+                      RansomwareHealthText.Text = snapshot.ControlledFolderAccessMode switch
+                      {
+                          1 => "Đang bật",
+                          2 => "Chế độ Audit",
+                          0 => "Đang tắt",
+                          _ => "Không xác định"
+                      };
+                      RansomwareHealthText.Foreground = StatusBrush(snapshot.ControlledFolderAccessMode == 1);
+                      RansomwareDetails.Text = snapshot.RansomwareProtectionSummary;
+
+                      TamperProtectionText.Text = StatusLabel(snapshot.TamperProtectionEnabled);
+                      TamperProtectionText.Foreground = StatusBrush(snapshot.TamperProtectionEnabled == true);
+                      TamperProtectionDetails.Text = "Bảo vệ thiết lập Defender khỏi thay đổi trái phép";
+
+                      SecurityFirewallProfiles.ItemsSource = snapshot.FirewallProfiles
+                          .Select(x => x.DisplayText).ToArray();
+
+                      var alerts = new List<string>();
+                      if (!snapshot.DefenderActive)
+                          alerts.Add("• Microsoft Defender không ở chế độ bảo vệ chủ động. Có thể một antivirus khác đang là sản phẩm bảo vệ chính.");
+                      else if (snapshot.RealTimeProtectionEnabled != true)
+                          alerts.Add("• Bảo vệ thời gian thực đang tắt hoặc không đọc được trạng thái.");
+                      if (snapshot.FirewallEnabled == false)
+                          alerts.Add("• Có ít nhất một hồ sơ Windows Firewall đang tắt.");
+                      if (snapshot.TamperProtectionEnabled == false)
+                          alerts.Add("• Tamper Protection đang tắt.");
+                      if (snapshot.ControlledFolderAccessMode == 0)
+                          alerts.Add("• Controlled Folder Access đang tắt; hãy cân nhắc cấu hình trong Windows Security nếu phù hợp.");
+                      SecurityHealthSummary.Text = alerts.Count == 0
+                          ? snapshot.ProtectionSummary + Environment.NewLine + snapshot.FirewallSummary
+                          : string.Join(Environment.NewLine + Environment.NewLine, alerts);
+
+                      var overallHealthy = snapshot.DefenderActive &&
+                          snapshot.RealTimeProtectionEnabled == true &&
+                          snapshot.FirewallEnabled == true;
+                      ProtectionStatusText.Text = overallHealthy ? "Đang được bảo vệ" : "Cần kiểm tra";
+                      ProtectionStatusText.Foreground = StatusBrush(overallHealthy);
+                      SecurityActionStatus.Text = "Đã kiểm tra lúc " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                      AddLog("Đã cập nhật tình trạng bảo mật Windows.");
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Không thể đọc trạng thái: " + ex.Message;
+                      DefenderHealthText.Text = "Không xác định";
+                      RealTimeHealthText.Text = "Không xác định";
+                      FirewallHealthText.Text = "Không xác định";
+                      SecurityHealthSummary.Text = "Không thể xác minh trạng thái bảo mật. Hãy mở Windows Security để kiểm tra trực tiếp.";
+                      ProtectionStatusText.Text = "Không xác định";
+                      ProtectionStatusText.Foreground = StatusBrush(false);
+                      AddLog("Đọc trạng thái bảo mật thất bại: " + ex.Message);
+                  }
+                  finally
+                  {
+                      RefreshSecurityButton.IsEnabled = true;
+                  }
+              }
+
+              private async void UpdateSignatures_Click(object sender, RoutedEventArgs e)
+              {
+                  var answer = MessageBox.Show(this,
+                      "RED SHIELD sẽ yêu cầu Microsoft Defender cập nhật dữ liệu nhận diện qua dịch vụ của Microsoft. Tiếp tục?",
+                      "Cập nhật dữ liệu bảo vệ", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                  if (answer != MessageBoxResult.Yes) return;
+
+                  UpdateSignaturesButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang yêu cầu Microsoft Defender cập nhật dữ liệu...";
+                  try
+                  {
+                      var result = await _defenderMaintenance.UpdateSignaturesAsync();
+                      AddLog(result.Verdict);
+                      if (!string.IsNullOrWhiteSpace(result.Output)) AddLog(TrimOutput(result.Output));
+                      MessageBox.Show(this,
+                          result.ExitCode == 0
+                              ? "Lệnh cập nhật dữ liệu Microsoft Defender đã hoàn tất. RED SHIELD sẽ đọc lại phiên bản nhận diện."
+                              : "Microsoft Defender trả về mã " + result.ExitCode + ". Hãy xem nhật ký và kiểm tra trong Windows Security.",
+                          "Kết quả cập nhật dữ liệu", MessageBoxButton.OK,
+                          result.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                      await RefreshSecurityAsync();
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Cập nhật không thành công: " + ex.Message;
+                      AddLog("Cập nhật dữ liệu Defender thất bại: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể cập nhật dữ liệu Defender",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      UpdateSignaturesButton.IsEnabled = true;
+                  }
+              }
+
+              private void OpenWindowsSecurity_Click(object sender, RoutedEventArgs e)
+              {
+                  try
+                  {
+                      System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("windowsdefender:")
+                      {
+                          UseShellExecute = true
+                      });
+                  }
+                  catch (Exception ex)
+                  {
+                      MessageBox.Show(this, "Không thể mở Windows Security: " + ex.Message,
+                          "Windows Security", MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+              }
+
+              private static string StatusLabel(bool? enabled) => enabled switch
+              {
+                  true => "Đang bật",
+                  false => "Đang tắt",
+                  _ => "Không xác định"
+              };
+
+              private static System.Windows.Media.Brush StatusBrush(bool enabled) =>
+                  new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(180, 83, 9));
+
+'@
+          if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point.' }
+          if (-not $mainCode.Contains('private async Task RefreshSecurityAsync()')) {
+            $mainCode = $mainCode.Replace($methodMarker, $securityMethods + $methodMarker)
+          }
+          Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
           # The hosted Inno Setup image does not include Vietnamese.isl.
           # Keep the application UI in Vietnamese and use built-in installer messages.
           $installerScript = Join-Path $PWD 'Installer/RedShield.iss'
@@ -164,26 +449,10 @@ jobs:
 
           Write-Host "Source archive verified: $actual"
 
-      - name: Inspect reconstructed WPF source for security-center integration
-        shell: pwsh
-        run: |
-          $ErrorActionPreference = 'Stop'
-          Write-Host '=== WPF SOURCE TREE ==='
-          Get-ChildItem '.\Wpf' -Recurse -File | ForEach-Object { Write-Host $_.FullName }
-          $inspect = @(
-            '.\Wpf\RedShield.Desktop.csproj',
-            '.\Wpf\App.xaml',
-            '.\Wpf\MainWindow.xaml',
-            '.\Wpf\MainWindow.xaml.cs',
-            '.\Wpf\Services\DefenderService.cs'
-          )
-          foreach ($file in $inspect) {
-            if (Test-Path $file) {
-              Write-Host ("=== BEGIN " + $file + " ===")
-              Get-Content -Raw $file
-              Write-Host ("=== END " + $file + " ===")
-            }
-          }
+          # Copy maintained security-center services into the reconstructed WPF project.
+          $serviceOverlay = Join-Path $PWD 'src-overrides\\Wpf\\Services'
+          if (-not (Test-Path $serviceOverlay)) { throw 'Security-center source overlay is missing.' }
+          Copy-Item (Join-Path $serviceOverlay '*.cs') '.\\Wpf\\Services\\' -Force
 
       - name: Install Go
         uses: actions/setup-go@v5
