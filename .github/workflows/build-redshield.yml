@@ -108,6 +108,11 @@ jobs:
           $newWindowSpec = 'Title="RED SHIELD 2.0" Width="1200" Height="780" MinWidth="780" MinHeight="520" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
           if (-not $mainXaml.Contains($oldWindowSpec)) { throw 'Unexpected MainWindow.xaml window declaration; refusing to patch.' }
           $mainXaml = $mainXaml.Replace($oldWindowSpec, $newWindowSpec)
+          # Remove the former CenterScreen declaration; Manual is set exactly once above.
+          $mainXaml = $mainXaml.Replace('WindowStartupLocation="CenterScreen" ', '')
+          if (([regex]::Matches($mainXaml, 'WindowStartupLocation="Manual"')).Count -ne 1) {
+            throw 'MainWindow.xaml must contain exactly one manual startup-location declaration.'
+          }
           Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
           $mainCodePath = '.\\Wpf\\MainWindow.xaml.cs'
@@ -283,7 +288,6 @@ jobs:
             throw 'RED SHIELD window has invalid dimensions.'
           }
           Write-Host 'Startup smoke test passed: window is visible with native title-bar controls.'
-          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
