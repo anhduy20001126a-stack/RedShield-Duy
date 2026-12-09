@@ -208,6 +208,7 @@ jobs:
           if (-not $mainXaml.Contains('x:Name="SecurityPage"')) {
             $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
           }
+          $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
           Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
           $mainCodePath = '.\\Wpf\\MainWindow.xaml.cs'
