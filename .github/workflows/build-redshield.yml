@@ -89,6 +89,18 @@ jobs:
           $defenderText = Get-Content -Raw $defender
           $defenderText = $defenderText.Replace('new[] { result }', 'new DefenderItemResult[] { result }')
           Set-Content -Path $defender -Value $defenderText -Encoding utf8
+
+          # The hosted Inno Setup image does not include Vietnamese.isl.
+          # Keep the application UI in Vietnamese and use the built-in installer messages.
+          $installerScript = '.\\Installer\\RedShield.iss'
+          $installerText = Get-Content -Raw $installerScript
+          $languageLine = '(?m)^Name:\s*"vietnamese";\s*MessagesFile:\s*"[^"]*Vietnamese\\.isl"\s*\r?\n'
+          $installerText = [regex]::Replace($installerText, $languageLine, '')
+          if ($installerText -notmatch '(?m)^Name:\s*"english";\s*MessagesFile:\s*"compiler:Default\\.isl"') {
+            throw 'Installer language fallback is missing; refusing to compile with an unknown language file.'
+          }
+          Set-Content -Path $installerScript -Value $installerText -Encoding utf8
+
           Write-Host "Source archive verified: $actual"
 
       - name: Install Go
