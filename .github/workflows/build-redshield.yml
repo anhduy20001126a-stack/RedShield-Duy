@@ -153,6 +153,13 @@ jobs:
             throw 'Installer completed but RedShield.exe was not found in the install directory.'
           }
           Write-Host "Launching installed application: $exe"
+          $dumpDir = Join-Path $env:RUNNER_TEMP 'redshield-startup-diagnostics'
+          New-Item -ItemType Directory -Path $dumpDir -Force | Out-Null
+          $dumpKey = 'HKCU:\\Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\RedShield.exe'
+          New-Item -Path $dumpKey -Force | Out-Null
+          New-ItemProperty -Path $dumpKey -Name DumpFolder -PropertyType ExpandString -Value $dumpDir -Force | Out-Null
+          New-ItemProperty -Path $dumpKey -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
+          New-ItemProperty -Path $dumpKey -Name DumpCount -PropertyType DWord -Value 3 -Force | Out-Null
           $app = Start-Process -FilePath $exe -WorkingDirectory (Split-Path $exe -Parent) -PassThru
           Start-Sleep -Seconds 12
           $app.Refresh()
@@ -162,10 +169,22 @@ jobs:
             Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue |
               Where-Object { $_.ProviderName -match 'Application Error|.NET Runtime|Windows Error Reporting' -or $_.Message -match 'RedShield' } |
               Select-Object -First 15 TimeCreated,ProviderName,Id,Message | Format-List | Out-String | Write-Host
-            throw 'RED SHIELD did not remain running after launch. See application error events above.'
+            Get-ChildItem -Path $dumpDir -Force -ErrorAction SilentlyContinue | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
+            throw 'RED SHIELD did not remain running after launch. See application error events and dump files above.'
           }
           Write-Host 'Startup smoke test passed: RedShield.exe remained running for 12 seconds.'
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+
+      - name: Upload source and startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: RED-SHIELD-2.0-startup-debug
+          path: |
+            redshield-source.tar.gz
+            ${{ runner.temp }}/redshield-startup-diagnostics/**
+          if-no-files-found: warn
+          retention-days: 7
 
       - name: Prepare packages and SHA-256 files
         shell: pwsh
