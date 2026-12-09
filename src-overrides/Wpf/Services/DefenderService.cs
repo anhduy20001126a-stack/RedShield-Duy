@@ -1,0 +1,151 @@
+using System.Diagnostics;
+
+namespace RedShield.Desktop.Services;
+
+public sealed record DefenderItemResult(string Target, int ExitCode, string Output)
+{
+    public string Verdict => ExitCode switch
+    {
+        0 => "Lệnh Defender hoàn tất với mã 0; cần đối chiếu Protection History để xác nhận phát hiện và hành động xử lý.",
+        2 => "Defender trả mã 2: tác vụ có thể cần thao tác bổ sung hoặc gặp lỗi.",
+        _ => $"Lệnh Defender kết thúc với mã {ExitCode}."
+    };
+}
+
+public sealed record DefenderScanReport(bool IsQuickScan, IReadOnlyList<DefenderItemResult> Items, TimeSpan Duration)
+{
+    public bool IsFullScan { get; init; }
+    public int SuccessLike => Items.Count(x => x.ExitCode == 0);
+    public int NeedsReview => Items.Count(x => x.ExitCode != 0);
+}
+
+public sealed record ScanUpdate(string Message, int Completed, int Total, bool IsIndeterminate = false);
+
+/// <summary>
+/// Thin integration layer for Microsoft Defender's MpCmdRun utility.
+/// It never deletes files or replaces the Windows antivirus engine.
+/// Cancellation terminates the active MpCmdRun process tree.
+/// </summary>
+public sealed class DefenderService
+{
+    public string? FindMpCmdRun()
+    {
+        var programData = Environment.GetFolderPath(Environment.SpecialFolder.CommonApplicationData);
+        var platformRoot = Path.Combine(programData, "Microsoft", "Windows Defender", "Platform");
+        if (Directory.Exists(platformRoot))
+        {
+            var candidates = Directory.GetDirectories(platformRoot)
+                .Select(d => Path.Combine(d, "MpCmdRun.exe"))
+                .Where(File.Exists)
+                .OrderByDescending(File.GetLastWriteTimeUtc)
+                .ToList();
+            if (candidates.Count > 0) return candidates[0];
+        }
+
+        var programFiles = Environment.GetFolderPath(Environment.SpecialFolder.ProgramFiles);
+        var fallback = Path.Combine(programFiles, "Windows Defender", "MpCmdRun.exe");
+        return File.Exists(fallback) ? fallback : null;
+    }
+
+    public async Task<DefenderScanReport> RunQuickScanAsync(
+        IProgress<ScanUpdate>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var started = DateTime.UtcNow;
+        var exe = FindMpCmdRun() ?? throw new FileNotFoundException("Không tìm thấy MpCmdRun.exe của Microsoft Defender.");
+        progress?.Report(new ScanUpdate("Microsoft Defender đang thực hiện quét nhanh…", 0, 0, true));
+        var result = await RunOneAsync(exe, null, "1", cancellationToken);
+        progress?.Report(new ScanUpdate("Đã kết thúc lệnh quét nhanh.", 1, 1));
+        return new DefenderScanReport(true, new[] { result }, DateTime.UtcNow - started);
+    }
+
+    public async Task<DefenderScanReport> RunFullScanAsync(
+        IProgress<ScanUpdate>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var started = DateTime.UtcNow;
+        var exe = FindMpCmdRun() ?? throw new FileNotFoundException("Không tìm thấy MpCmdRun.exe của Microsoft Defender.");
+        progress?.Report(new ScanUpdate("Microsoft Defender đang thực hiện quét toàn bộ. Tác vụ có thể mất nhiều thời gian…", 0, 0, true));
+        var result = await RunOneAsync(exe, null, "2", cancellationToken);
+        progress?.Report(new ScanUpdate("Đã kết thúc lệnh quét toàn bộ.", 1, 1));
+        return new DefenderScanReport(false, new[] { result }, DateTime.UtcNow - started) { IsFullScan = true };
+    }
+
+    public async Task<DefenderScanReport> RunCustomScanAsync(
+        IReadOnlyList<string> targets,
+        IProgress<ScanUpdate>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        if (targets.Count == 0) throw new ArgumentException("Chưa chọn tệp hoặc thư mục để quét.", nameof(targets));
+        var exe = FindMpCmdRun() ?? throw new FileNotFoundException("Không tìm thấy MpCmdRun.exe của Microsoft Defender.");
+        var started = DateTime.UtcNow;
+        var results = new List<DefenderItemResult>();
+        for (var i = 0; i < targets.Count; i++)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var target = Path.GetFullPath(targets[i]);
+            progress?.Report(new ScanUpdate($"Defender đang quét: {target}", i, targets.Count));
+            results.Add(await RunOneAsync(exe, target, "3", cancellationToken));
+            progress?.Report(new ScanUpdate($"Đã xử lý {i + 1}/{targets.Count} mục.", i + 1, targets.Count));
+        }
+        return new DefenderScanReport(false, results, DateTime.UtcNow - started);
+    }
+
+    private static async Task<DefenderItemResult> RunOneAsync(
+        string exe, string? target, string scanType, CancellationToken cancellationToken)
+    {
+        var start = new ProcessStartInfo
+        {
+            FileName = exe,
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true
+        };
+        start.ArgumentList.Add("-Scan");
+        start.ArgumentList.Add("-ScanType");
+        start.ArgumentList.Add(scanType);
+        if (scanType == "3" && target is not null)
+        {
+            start.ArgumentList.Add("-File");
+            start.ArgumentList.Add(target);
+        }
+
+        using var process = new Process { StartInfo = start };
+        if (!process.Start()) throw new InvalidOperationException("Windows không khởi chạy được Microsoft Defender.");
+
+        // Drain both streams independently; do not bind stream reads to the cancellation
+        // token, otherwise cancellation can abandon redirected output pipes.
+        var stdoutTask = process.StandardOutput.ReadToEndAsync();
+        var stderrTask = process.StandardError.ReadToEndAsync();
+
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            try
+            {
+                if (!process.HasExited) process.Kill(entireProcessTree: true);
+            }
+            catch (InvalidOperationException) { }
+            catch (System.ComponentModel.Win32Exception) { }
+
+            try { await process.WaitForExitAsync(CancellationToken.None); }
+            catch (InvalidOperationException) { }
+
+            try { await Task.WhenAll(stdoutTask, stderrTask); }
+            catch (IOException) { }
+            throw;
+        }
+
+        var stdout = await stdoutTask;
+        var stderr = await stderrTask;
+        var output = string.Join(Environment.NewLine,
+            new[] { stdout.Trim(), stderr.Trim() }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+        return new DefenderItemResult(target ?? (scanType == "2" ? "Quét toàn bộ hệ thống" : "Quét nhanh hệ thống"),
+            process.ExitCode, output);
+    }
+}
