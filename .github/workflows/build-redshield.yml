@@ -2,7 +2,7 @@ name: Build RED SHIELD 2.0 Windows x64
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, feature/security-center-foundation]
   workflow_dispatch:
 
 permissions:
@@ -163,6 +163,27 @@ jobs:
           Set-Content -Path $installerScript -Value ($installerLines -join [Environment]::NewLine) -Encoding utf8
 
           Write-Host "Source archive verified: $actual"
+
+      - name: Inspect reconstructed WPF source for security-center integration
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Write-Host '=== WPF SOURCE TREE ==='
+          Get-ChildItem '.\Wpf' -Recurse -File | ForEach-Object { Write-Host $_.FullName }
+          $inspect = @(
+            '.\Wpf\RedShield.Desktop.csproj',
+            '.\Wpf\App.xaml',
+            '.\Wpf\MainWindow.xaml',
+            '.\Wpf\MainWindow.xaml.cs',
+            '.\Wpf\Services\DefenderService.cs'
+          )
+          foreach ($file in $inspect) {
+            if (Test-Path $file) {
+              Write-Host ("=== BEGIN " + $file + " ===")
+              Get-Content -Raw $file
+              Write-Host ("=== END " + $file + " ===")
+            }
+          }
 
       - name: Install Go
         uses: actions/setup-go@v5
