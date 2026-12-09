@@ -28,14 +28,22 @@ jobs:
             if (-not (Test-Path $path)) { throw "Missing source chunk: $name" }
             $chunks.Add((Get-Content -Raw -Path $path).Trim())
 
-            if ($i -in @(1, 4, 16)) {
+            if ($i -in @(1, 4)) {
               $tail = Join-Path $PWD ('source-parts\part-{0:D2}-tail.b64' -f $i)
-              if (-not (Test-Path $tail)) { throw "Missing source tail: part-$('{0:D2}' -f $i)-tail.b64" }
+              if (-not (Test-Path $tail)) { throw "Missing source tail: $tail" }
               $chunks.Add((Get-Content -Raw -Path $tail).Trim())
             }
+
+            if ($i -eq 16) {
+              foreach ($segment in @('part-16-b.b64','part-16-c.b64','part-16-d.b64','part-16-mid.b64','part-16-tail.b64')) {
+                $segmentPath = Join-Path $PWD ('source-parts\' + $segment)
+                if (-not (Test-Path $segmentPath)) { throw "Missing final source segment: $segment" }
+                $chunks.Add((Get-Content -Raw -Path $segmentPath).Trim())
+              }
+            }
           }
-          if ((Get-ChildItem '.\source-parts\*.b64').Count -ne 20) {
-            throw 'Expected exactly 20 source chunk files.'
+          if ((Get-ChildItem '.\source-parts\*.b64').Count -ne 24) {
+            throw 'Expected exactly 24 source chunk files.'
           }
 
           $encoded = [string]::Concat($chunks)
