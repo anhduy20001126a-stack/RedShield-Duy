@@ -241,6 +241,7 @@ public sealed class AiDefenseWindow : Window
         var buttons = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
         buttons.Children.Add(MakeButton("✦  Phân tích AI cục bộ", async (_, _) => await AnalyzeFileAsync(), true));
         buttons.Children.Add(MakeButton("Quét Microsoft Defender", async (_, _) => await RunDefenderAuditAsync()));
+        buttons.Children.Add(MakeButton("Quét & xử lý bằng Defender", async (_, _) => await RunDefenderRemediationAsync(), true));
         buttons.Children.Add(MakeButton("Đưa vào kho cách ly", async (_, _) => await QuarantineFileAsync()));
         stack.Children.Add(buttons);
 
@@ -572,6 +573,34 @@ public sealed class AiDefenseWindow : Window
         catch (Exception ex)
         {
             MessageBox.Show(this, ex.Message, "Không thể quét bằng Defender", MessageBoxButton.OK, MessageBoxImage.Error);
+        }
+    }
+
+    private async Task RunDefenderRemediationAsync()
+    {
+        if (_lastFileAssessment is null)
+        {
+            MessageBox.Show(this, "Hãy chạy phân tích AI trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        var choice = MessageBox.Show(this,
+            "Yêu cầu Microsoft Defender quét tệp ở chế độ xử lý bình thường. Nếu Defender xác nhận mối đe dọa, chính sách của Defender có thể cách ly hoặc xử lý tệp. RED SHIELD không tự xóa tệp. Tiếp tục?",
+            "Xác nhận quét và xử lý", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (choice != MessageBoxResult.Yes) return;
+
+        try
+        {
+            var result = await _defense.ScanAndRemediateWithDefenderAsync(_lastFileAssessment.FilePath);
+            var detail = $"Exit code: {result.ExitCode}{Environment.NewLine}{result.Verdict}{Environment.NewLine}{result.Output}";
+            _fileDetails.Text += Environment.NewLine + Environment.NewLine + "KẾT QUẢ XỬ LÝ MICROSOFT DEFENDER:" + Environment.NewLine + detail;
+            MessageBox.Show(this, detail, "Kết quả Microsoft Defender", MessageBoxButton.OK,
+                result.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            await RefreshOverviewAsync();
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this, ex.Message, "Không thể yêu cầu Defender xử lý", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
