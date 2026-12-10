@@ -83,6 +83,10 @@ jobs:
           $project = '.\Wpf\RedShield.Desktop.csproj'
           $xml = Get-Content -Raw $project
           $xml = $xml.Replace('RedShield.2.0.ico', 'RedShield_2.0.ico')
+          if ($xml -notmatch 'PackageReference Include="PdfSharpCore"') {
+            $packageGroup = '  <ItemGroup>' + [Environment]::NewLine + '    <PackageReference Include="PdfSharpCore" Version="1.3.67" />' + [Environment]::NewLine + '  </ItemGroup>' + [Environment]::NewLine
+            $xml = $xml.Replace('</Project>', $packageGroup + '</Project>')
+          }
           Set-Content -Path $project -Value $xml -Encoding utf8
 
           $defender = '.\Wpf\Services\DefenderService.cs'
@@ -207,6 +211,12 @@ jobs:
           if (-not $mainXaml.Contains($securityPageMarker)) { throw 'Could not find the security page insertion point.' }
           if (-not $mainXaml.Contains('x:Name="SecurityPage"')) {
             $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
+          }
+          if (-not $mainXaml.Contains('x:Name="ExportSecurityReportButton"')) {
+            $reportButton = '<Button x:Name="ExportSecurityReportButton" Style="{StaticResource SecondaryButton}" Click="ExportSecurityReport_Click" Margin="0,0,0,8">Xuất báo cáo PDF</Button>'
+            $openButton = '<Button Style="{StaticResource SecondaryButton}" Click="OpenWindowsSecurity_Click" Margin="0,0,0,8">Mở Windows Security</Button>'
+            if (-not $mainXaml.Contains($openButton)) { throw 'Could not find the Windows Security button for PDF export insertion.' }
+            $mainXaml = $mainXaml.Replace($openButton, $openButton + [Environment]::NewLine + $reportButton)
           }
           $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
 
@@ -344,8 +354,11 @@ jobs:
               '    private readonly DefenderMaintenanceService _defenderMaintenance = new();' + [Environment]::NewLine +
               '    private readonly ThreatDetectionService _threatDetection = new();' + [Environment]::NewLine +
               '    private readonly SecurityRecommendationService _securityRecommendations = new();' + [Environment]::NewLine +
+              '    private readonly SecurityReportService _securityReport = new();' + [Environment]::NewLine +
               '    private readonly ObservableCollection<DefenderThreatDetection> _threatDetectionRows = new();' + [Environment]::NewLine +
-              '    private readonly ObservableCollection<SecurityRecommendation> _securityRecommendationRows = new();')
+              '    private readonly ObservableCollection<SecurityRecommendation> _securityRecommendationRows = new();' + [Environment]::NewLine +
+              '    private SecurityHealthSnapshot? _lastSecuritySnapshot;' + [Environment]::NewLine +
+              '    private ThreatDetectionSnapshot? _lastThreatSnapshot;')
           }
 
           $dashboardMarker = '        ShowPage("Dashboard");'
@@ -368,6 +381,63 @@ jobs:
               '        if (page == "Security") _ = RefreshSecurityAsync();')
           }
 
+              private async void ExportSecurityReport_Click(object sender, RoutedEventArgs e)
+              {
+                  if (_lastSecuritySnapshot is null)
+                  {
+                      await RefreshSecurityAsync();
+                      if (_lastSecuritySnapshot is null)
+                      {
+                          MessageBox.Show(this,
+                              "Chưa có ảnh chụp trạng thái bảo mật để lập báo cáo. Hãy kiểm tra Windows Security và thử lại.",
+                              "Chưa có dữ liệu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                          return;
+                      }
+                  }
+
+                  var dialog = new SaveFileDialog
+                  {
+                      Title = "Lưu báo cáo bảo mật RED SHIELD",
+                      Filter = "PDF (*.pdf)|*.pdf",
+                      DefaultExt = ".pdf",
+                      AddExtension = true,
+                      OverwritePrompt = true,
+                      FileName = "RED-SHIELD-Security-Report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".pdf"
+                  };
+                  if (dialog.ShowDialog(this) != true) return;
+
+                  ExportSecurityReportButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang tạo báo cáo PDF cục bộ...";
+                  try
+                  {
+                      var recentScans = await _scanHistory.GetRecentAsync(10);
+                      var report = new SecurityReportData(
+                          _lastSecuritySnapshot,
+                          _lastThreatSnapshot,
+                          _securityRecommendationRows.ToArray(),
+                          recentScans,
+                          DateTimeOffset.UtcNow);
+                      var savedPath = await _securityReport.ExportPdfAsync(dialog.FileName, report);
+                      SecurityActionStatus.Text = "Đã xuất báo cáo PDF: " + savedPath;
+                      AddLog("Đã xuất báo cáo bảo mật PDF cục bộ.");
+                      MessageBox.Show(this,
+                          "Đã tạo báo cáo bảo mật PDF:
+" + savedPath,
+                          "Xuất báo cáo hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Không thể tạo báo cáo PDF: " + ex.Message;
+                      AddLog("Xuất báo cáo bảo mật PDF thất bại: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể xuất báo cáo PDF",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      ExportSecurityReportButton.IsEnabled = true;
+                  }
+              }
+
           $methodMarker = '    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject'
           $securityMethods = @'
               private async void RefreshSecurity_Click(object sender, RoutedEventArgs e) => await RefreshSecurityAsync();
@@ -379,6 +449,7 @@ jobs:
                   try
                   {
                       var snapshot = await _securityHealth.GetSnapshotAsync();
+                      _lastSecuritySnapshot = snapshot;
                       DefenderHealthText.Text = !snapshot.DefenderAvailable
                           ? "Không khả dụng"
                           : snapshot.DefenderActive ? "Đang hoạt động" : "Không bảo vệ chủ động";
@@ -477,6 +548,7 @@ jobs:
                   try
                   {
                       var result = await _threatDetection.GetRecentDetectionsAsync();
+                      _lastThreatSnapshot = result;
                       _threatDetectionRows.Clear();
                       foreach (var detection in result.Detections
                           .OrderByDescending(x => x.DetectedAtUtc ?? DateTimeOffset.MinValue)
@@ -509,6 +581,7 @@ jobs:
                   }
                   catch (Exception ex)
                   {
+                      _lastThreatSnapshot = null;
                       ThreatDetectionStatus.Text = "Không thể đọc lịch sử phát hiện: " + ex.Message;
                       AddLog("Truy vấn lịch sử phát hiện Defender thất bại: " + ex.Message);
                       if (snapshot is not null)
@@ -914,6 +987,64 @@ jobs:
           ./build.ps1
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
 
+      - name: Smoke-test Vietnamese security PDF report generation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'RedShieldPdfSmoke'
+          if (Test-Path $testRoot) { Remove-Item $testRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+          $projectPath = (Resolve-Path '.\Wpf\RedShield.Desktop.csproj').Path
+          $escapedProjectPath = [System.Security.SecurityElement]::Escape($projectPath)
+          $testProject = @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net10.0-windows</TargetFramework>
+              <UseWPF>true</UseWPF>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="@@PROJECT_PATH@@" />
+            </ItemGroup>
+          </Project>
+          '@
+          $testProject = $testProject.Replace('@@PROJECT_PATH@@', $escapedProjectPath)
+          Set-Content -Path (Join-Path $testRoot 'RedShieldPdfSmoke.csproj') -Value $testProject -Encoding utf8
+          $testProgram = @'
+          using System.Text;
+          using RedShield.Desktop.Services;
+
+          if (args.Length != 1) throw new ArgumentException("Expected output PDF path.");
+          var now = DateTimeOffset.UtcNow;
+          var snapshot = new SecurityHealthSnapshot(
+              true, "Normal", true, true, true, true, true,
+              "smoke-test-signature", now, 1, 10, 1,
+              new[] {
+                  new FirewallProfileHealth("Domain", true),
+                  new FirewallProfileHealth("Private", true),
+                  new FirewallProfileHealth("Public", true)
+              });
+          var history = new ThreatDetectionSnapshot(now, true, null, Array.Empty<DefenderThreatDetection>());
+          var recommendations = new[] {
+              new SecurityRecommendation("Thông tin", "Kiểm thử báo cáo", "Dữ liệu tiếng Việt có dấu được đưa vào báo cáo.",
+                  "Xác minh tệp PDF có tiêu đề và nội dung.")
+          };
+          var report = new SecurityReportData(
+              snapshot, history, recommendations, Array.Empty<ScanHistoryEntry>(), now);
+          await new SecurityReportService().ExportPdfAsync(args[0], report);
+          var bytes = await File.ReadAllBytesAsync(args[0]);
+          if (bytes.Length < 500 || Encoding.ASCII.GetString(bytes, 0, 5) != "%PDF-")
+              throw new InvalidDataException("PDF output signature or size is invalid.");
+          Console.WriteLine($"PDF smoke test passed: {bytes.Length} bytes.");
+          '@
+          Set-Content -Path (Join-Path $testRoot 'Program.cs') -Value $testProgram -Encoding utf8
+          $pdfPath = Join-Path $env:RUNNER_TEMP 'redshield-report-smoke.pdf'
+          dotnet run --project (Join-Path $testRoot 'RedShieldPdfSmoke.csproj') -c Release -- $pdfPath
+          if ($LASTEXITCODE -ne 0) { throw "PDF smoke test failed with exit code $LASTEXITCODE." }
+          if (-not (Test-Path $pdfPath)) { throw 'PDF smoke test did not produce a file.' }
+
       - name: Check WPF runtime on hosted Windows runner
         shell: pwsh
         run: |
@@ -1017,6 +1148,7 @@ jobs:
           path: |
             redshield-source.tar.gz
             ${{ runner.temp }}/redshield-startup-diagnostics/**
+            ${{ runner.temp }}/redshield-report-smoke.pdf
           if-no-files-found: warn
           retention-days: 7
 
@@ -1050,3 +1182,81 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+  # Hosted Server images provide a compatibility signal, not a substitute for end-user Windows 10/11 testing.
+  compatibility-smoke:
+    name: Runtime compatibility (${{ matrix.os }})
+    needs: build-windows-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Download verified Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: RED-SHIELD-2.0.0-Windows-x64
+          path: dist
+
+      - name: Verify installer checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'dist\RedShield_2.0.0_Setup_x64.exe'
+          $hashFile = $setup + '.sha256'
+          if (-not (Test-Path $setup) -or -not (Test-Path $hashFile)) { throw 'Installer or SHA-256 file is missing.' }
+          $expected = ((Get-Content -Raw $hashFile).Trim() -split '\s+')[0].ToLowerInvariant()
+          $actual = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Installer SHA-256 mismatch. Expected $expected; got $actual." }
+          Write-Host "Installer SHA-256 verified: $actual"
+
+      - name: Install and launch RED SHIELD on compatibility runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'dist\RedShield_2.0.0_Setup_x64.exe'
+          $installRoot = Join-Path $env:RUNNER_TEMP 'RedShield-Compatibility-Install'
+          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
+          $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $installRoot + '"'
+          $installer = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
+          $appPath = Join-Path $installRoot 'RedShield.exe'
+          if (-not (Test-Path $appPath)) {
+            $candidate = Get-ChildItem -Path $installRoot -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            if ($candidate) { $appPath = $candidate.FullName }
+          }
+          if (-not (Test-Path $appPath)) { throw 'Installed RedShield.exe was not found.' }
+
+          $app = Start-Process -FilePath $appPath -WorkingDirectory (Split-Path $appPath -Parent) -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $app.Refresh()
+            if ($app.HasExited) { throw "RED SHIELD exited during startup. Exit code: $($app.ExitCode)." }
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'RED SHIELD did not create a main window.' }
+
+            Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class RedShieldCompatProbe {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [DllImport("user32.dll", SetLastError=true)]
+            public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+          }
+          '@
+            $rect = New-Object RedShieldCompatProbe+RECT
+            if (-not [RedShieldCompatProbe]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
+              throw 'Could not inspect RED SHIELD window bounds.'
+            }
+            if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
+              throw 'RED SHIELD created a window with invalid dimensions.'
+            }
+            Write-Host ("Compatibility smoke test passed on {0}. Window={1}x{2}" -f [Environment]::OSVersion.VersionString, ($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top))
+          }
+          finally {
+            if ($null -ne $app -and -not $app.HasExited) {
+              Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
