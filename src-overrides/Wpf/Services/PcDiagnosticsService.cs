@@ -398,6 +398,9 @@ public sealed class PcDiagnosticsService
         return count;
     }
 
+    private static string FormatBytes(long bytes) =>
+        FormatBytes((ulong)Math.Max(0, bytes));
+
     private static string FormatBytes(ulong bytes) =>
         bytes < 1024UL * 1024 * 1024
             ? $"{bytes / 1024d / 1024:F1} MB"
