@@ -967,7 +967,7 @@ jobs:
           $serviceOverlay = Join-Path $PWD 'src-overrides\\Wpf\\Services'
           if (-not (Test-Path $serviceOverlay)) { throw 'Security-center source overlay is missing.' }
           Copy-Item (Join-Path $serviceOverlay '*.cs') '.\\Wpf\\Services\\' -Force
-# Insert a license and software update page into the reconstructed WPF application.
+          # Insert a license and software update page into the reconstructed WPF application.
           $mainXamlPath = '.\Wpf\MainWindow.xaml'
           $mainXaml = Get-Content -Raw $mainXamlPath
           if (-not $mainXaml.Contains('x:Name="NavLicense"')) {
