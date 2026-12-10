@@ -337,7 +337,11 @@ jobs:
           if (-not $mainCode.Contains('SecurityHealthService _securityHealth')) {
             $mainCode = $mainCode.Replace($defenderField, $defenderField + [Environment]::NewLine +
               '    private readonly SecurityHealthService _securityHealth = new();' + [Environment]::NewLine +
-              '    private readonly DefenderMaintenanceService _defenderMaintenance = new();')
+              '    private readonly DefenderMaintenanceService _defenderMaintenance = new();' + [Environment]::NewLine +
+              '    private readonly ThreatDetectionService _threatDetection = new();' + [Environment]::NewLine +
+              '    private readonly SecurityRecommendationService _securityRecommendations = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<DefenderThreatDetection> _threatDetectionRows = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<SecurityRecommendation> _securityRecommendationRows = new();')
           }
 
           $dashboardMarker = '        ShowPage("Dashboard");'
@@ -439,6 +443,7 @@ jobs:
                       ProtectionStatusText.Text = overallHealthy ? "Đang được bảo vệ" : "Cần kiểm tra";
                       ProtectionStatusText.Foreground = StatusBrush(overallHealthy);
                       SecurityActionStatus.Text = "Đã kiểm tra lúc " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                      await RefreshThreatDetectionsAsync(snapshot);
                       AddLog("Đã cập nhật tình trạng bảo mật Windows.");
                   }
                   catch (Exception ex)
@@ -455,6 +460,63 @@ jobs:
                   finally
                   {
                       RefreshSecurityButton.IsEnabled = true;
+                  }
+              }
+
+              private async void RefreshThreats_Click(object sender, RoutedEventArgs e) =>
+                  await RefreshThreatDetectionsAsync();
+
+              private async Task RefreshThreatDetectionsAsync(SecurityHealthSnapshot? snapshot = null)
+              {
+                  RefreshThreatsButton.IsEnabled = false;
+                  ThreatDetectionStatus.Text = "Đang truy vấn lịch sử phát hiện từ Microsoft Defender...";
+                  try
+                  {
+                      var result = await _threatDetection.GetRecentDetectionsAsync();
+                      _threatDetectionRows.Clear();
+                      foreach (var detection in result.Detections
+                          .OrderByDescending(x => x.DetectedAtUtc ?? DateTimeOffset.MinValue)
+                          .Take(50))
+                          _threatDetectionRows.Add(detection);
+
+                      if (!result.DefenderAvailable)
+                      {
+                          ThreatDetectionStatus.Text = "Không đọc được lịch sử phát hiện của Defender. " +
+                              (string.IsNullOrWhiteSpace(result.Error) ? "Hãy kiểm tra Windows Security." : result.Error);
+                          _securityRecommendationRows.Clear();
+                          if (snapshot is not null)
+                          {
+                              foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, Array.Empty<DefenderThreatDetection>()))
+                                  _securityRecommendationRows.Add(recommendation);
+                          }
+                          return;
+                      }
+
+                      var activeCount = result.Detections.Count(x => x.IsActive == true);
+                      ThreatDetectionStatus.Text = result.Detections.Count == 0
+                          ? "Không có bản ghi phát hiện được trả về trong lịch sử hiện tại. Điều này không chứng nhận thiết bị sạch."
+                          : $"{result.Detections.Count} bản ghi lịch sử · {activeCount} bản ghi có trạng thái còn hoạt động theo Defender · cập nhật {result.CollectedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm:ss}.";
+
+                      snapshot ??= await _securityHealth.GetSnapshotAsync();
+                      _securityRecommendationRows.Clear();
+                      foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, result.Detections))
+                          _securityRecommendationRows.Add(recommendation);
+                      AddLog("Đã đọc " + result.Detections.Count + " bản ghi lịch sử phát hiện Microsoft Defender.");
+                  }
+                  catch (Exception ex)
+                  {
+                      ThreatDetectionStatus.Text = "Không thể đọc lịch sử phát hiện: " + ex.Message;
+                      AddLog("Truy vấn lịch sử phát hiện Defender thất bại: " + ex.Message);
+                      if (snapshot is not null)
+                      {
+                          _securityRecommendationRows.Clear();
+                          foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, Array.Empty<DefenderThreatDetection>()))
+                              _securityRecommendationRows.Add(recommendation);
+                      }
+                  }
+                  finally
+                  {
+                      RefreshThreatsButton.IsEnabled = true;
                   }
               }
 
@@ -554,6 +616,11 @@ jobs:
               '        ScanResultsList.ItemsSource = _scanResultRows;' + [Environment]::NewLine +
               '        ScanHistoryList.ItemsSource = _scanHistoryRows;' + [Environment]::NewLine +
               '        _ = RefreshScanHistoryAsync();')
+          }
+          if (-not $mainCode.Contains('ThreatDetectionsList.ItemsSource = _threatDetectionRows;')) {
+            $mainCode = $mainCode.Replace($quarantineItemsWire, $quarantineItemsWire + [Environment]::NewLine +
+              '        ThreatDetectionsList.ItemsSource = _threatDetectionRows;' + [Environment]::NewLine +
+              '        SecurityRecommendationsList.ItemsSource = _securityRecommendationRows;')
           }
 
           # Replace the previous scan handlers with a shared workflow that records completion,
@@ -686,6 +753,34 @@ jobs:
                   ScanStatus.Text = DashboardStatus.Text = "Đang yêu cầu hủy…";
                   ScanProgressText.Text = DashboardProgressText.Text = "Đang dừng tiến trình Microsoft Defender một cách an toàn.";
                   _scanCts.Cancel();
+              }
+
+              private async void ScanQuarantineSelected_Click(object sender, RoutedEventArgs e)
+              {
+                  if (QuarantineItems.SelectedItem is not QuarantineEntry entry)
+                  {
+                      MessageBox.Show(this, "Hãy chọn một mục trong kho cách ly.", "Chưa chọn mục",
+                          MessageBoxButton.OK, MessageBoxImage.Information);
+                      return;
+                  }
+
+                  try
+                  {
+                      var storedPath = await _quarantine.GetVerifiedStoredPathAsync(entry.Id);
+                      ShowPage("Scan");
+                      var auditLabel = "Kho cách ly: " + entry.OriginalName;
+                      await RunScanWithHistoryAsync(
+                          "Kiểm tra mục cách ly",
+                          "Microsoft Defender sẽ quét bản dữ liệu đã xác minh trong kho cách ly. Tệp vẫn được giữ trong kho; thao tác này không khôi phục hoặc tự xóa tệp. Tiếp tục?",
+                          (progress, token) => _defender.RunCustomScanAsync(new[] { storedPath }, progress, token),
+                          new[] { auditLabel });
+                  }
+                  catch (Exception ex)
+                  {
+                      AddLog("Không thể kiểm tra mục cách ly bằng Defender: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể quét mục cách ly",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
               }
 
               private async void RefreshScanHistory_Click(object sender, RoutedEventArgs e) =>
