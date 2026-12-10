@@ -4,10 +4,14 @@ namespace RedShield.Desktop.Services;
 
 public sealed record DefenderItemResult(string Target, int ExitCode, string Output)
 {
+    public bool RemediationDisabled { get; init; }
+
     public string Verdict => ExitCode switch
     {
+        0 when RemediationDisabled => "Kiểm tra không áp dụng hành động xử lý. Defender không trả mã phát hiện chưa xử lý; vẫn cần xem nội dung kết quả.",
         0 => "Lệnh Defender hoàn tất với mã 0; cần đối chiếu Protection History để xác nhận phát hiện và hành động xử lý.",
-        2 => "Defender trả mã 2: tác vụ có thể cần thao tác bổ sung hoặc gặp lỗi.",
+        2 when RemediationDisabled => "Defender báo phát hiện chưa xử lý hoặc lỗi quét. Do chế độ kiểm tra an toàn, Defender không áp dụng hành động xử lý; tệp vẫn ở trong kho cách ly.",
+        2 => "Defender trả mã 2: có thể có phát hiện chưa xử lý, cần thao tác bổ sung hoặc lỗi quét.",
         _ => $"Lệnh Defender kết thúc với mã {ExitCode}."
     };
 }
@@ -149,6 +153,9 @@ public sealed class DefenderService
             new[] { stdout.Trim(), stderr.Trim() }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
         return new DefenderItemResult(target ?? (scanType == "2" ? "Quét toàn bộ hệ thống" : "Quét nhanh hệ thống"),
-            process.ExitCode, output);
+            process.ExitCode, output)
+        {
+            RemediationDisabled = disableRemediation
+        };
     }
 }
