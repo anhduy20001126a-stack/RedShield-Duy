@@ -134,7 +134,7 @@ public sealed class QuarantineService
             // This avoids deleting a replacement file that appeared at the original path.
             File.Move(source, pendingSource);
             EnsureRegularFile(pendingSource);
-            var renamedHash = await HashFileAsync(pendingSource, cancellationToken);
+            var renamedHash = await HashFileAsync(pendingSource, CancellationToken.None);
             if (!FixedHashEquals(sourceHash, renamedHash))
             {
                 if (!File.Exists(source))
