@@ -36,7 +36,8 @@ public sealed class QuarantineService
                     if (entry is not null && IsValidEntry(entry, id))
                     {
                         var storedPath = Path.Combine(_root, entry.StoredName);
-                        if (File.Exists(storedPath) && !IsReparsePoint(storedPath))
+                        if (File.Exists(storedPath) &&
+                            (File.GetAttributes(storedPath) & FileAttributes.ReparsePoint) == 0)
                             items.Add(entry);
                     }
                 }
@@ -289,7 +290,8 @@ public sealed class QuarantineService
         if (!string.Equals(entry.Id, expectedId, StringComparison.OrdinalIgnoreCase)) return false;
         if (!string.Equals(entry.StoredName, expectedId + ".qtn", StringComparison.OrdinalIgnoreCase)) return false;
         if (string.IsNullOrWhiteSpace(entry.OriginalPath) || !Path.IsPathFullyQualified(entry.OriginalPath)) return false;
-        if (string.IsNullOrWhiteSpace(entry.OriginalName)) return false;
+        if (string.IsNullOrWhiteSpace(entry.OriginalName) ||
+            !string.Equals(entry.OriginalName, Path.GetFileName(entry.OriginalPath), StringComparison.OrdinalIgnoreCase)) return false;
         if (entry.Length < 0 || entry.Sha256.Length != 64 || entry.Sha256.Any(c => !Uri.IsHexDigit(c))) return false;
         return true;
     }
