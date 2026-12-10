@@ -18,7 +18,7 @@ public sealed record AppUsageSummary(
 /// Samples the foreground application and Windows idle time while RED SHIELD is running.
 /// It does not capture window titles, keystrokes, URLs or document content.
 /// </summary>
-public sealed class AppUsageService
+public sealed class AppUsageService : IDisposable
 {
     private static readonly string DataRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
