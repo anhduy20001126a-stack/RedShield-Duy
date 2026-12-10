@@ -468,7 +468,14 @@ public sealed class AiDefenseWindow : Window
             {
                 var text = $"Tiến trình mới cần rà soát: {alert.ProcessName} (PID {alert.ProcessId}), điểm tín hiệu {alert.RiskScore}/100. {alert.Explanation}";
                 _assistantAnswer.Text = text;
-                if (_alertList.Items.Count < 200) _alertList.Items.Add(text);
+                if (_alertList.Items.Count < 200)
+                {
+                    var visibleItems = _alertList.Items.Cast<object>()
+                        .Select(item => item?.ToString() ?? string.Empty)
+                        .ToList();
+                    visibleItems.Add(text);
+                    _alertList.ItemsSource = visibleItems;
+                }
             }
             foreach (var item in current) _knownProcessIds.Add(item.ProcessId);
             _monitorStatus.Text = fresh.Length == 0
