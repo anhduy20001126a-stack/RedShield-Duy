@@ -6,7 +6,7 @@ GitHub Actions thực hiện:
 1. Ghép gói nguồn và xác minh SHA-256.
 2. Cài Go, .NET 10 SDK và Inno Setup trên runner Windows.
 3. Chép các security/PC Center services và WPF window overlays; tích hợp bản quyền, updater, navigation và usage tracking vào ứng dụng WPF.
-4. Build Office Engine và WPF; chạy AI multi-point scan, PC hardware/cache/usage smoke tests và PDF smoke test.
+4. Build Office Engine và WPF; chạy AI multi-point scan, PC hardware/cache/usage-limit smoke tests và PDF smoke test.
 5. Kiểm tra WPF runtime, cài đặt im lặng và khởi động ứng dụng đã cài.
 6. Tạo installer Windows x64, Portable ZIP và SHA-256 sidecars.
 7. Cài đặt/khởi động gói trên Windows Server 2022 và 2025.
