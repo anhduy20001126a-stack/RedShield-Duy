@@ -74,7 +74,8 @@ public sealed class DefenderService
     public async Task<DefenderScanReport> RunCustomScanAsync(
         IReadOnlyList<string> targets,
         IProgress<ScanUpdate>? progress = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool disableRemediation = false)
     {
         if (targets.Count == 0) throw new ArgumentException("Chưa chọn tệp hoặc thư mục để quét.", nameof(targets));
         var exe = FindMpCmdRun() ?? throw new FileNotFoundException("Không tìm thấy MpCmdRun.exe của Microsoft Defender.");
@@ -85,14 +86,14 @@ public sealed class DefenderService
             cancellationToken.ThrowIfCancellationRequested();
             var target = Path.GetFullPath(targets[i]);
             progress?.Report(new ScanUpdate($"Defender đang quét: {target}", i, targets.Count));
-            results.Add(await RunOneAsync(exe, target, "3", cancellationToken));
+            results.Add(await RunOneAsync(exe, target, "3", cancellationToken, disableRemediation));
             progress?.Report(new ScanUpdate($"Đã xử lý {i + 1}/{targets.Count} mục.", i + 1, targets.Count));
         }
         return new DefenderScanReport(false, results, DateTime.UtcNow - started);
     }
 
     private static async Task<DefenderItemResult> RunOneAsync(
-        string exe, string? target, string scanType, CancellationToken cancellationToken)
+        string exe, string? target, string scanType, CancellationToken cancellationToken, bool disableRemediation = false)
     {
         var start = new ProcessStartInfo
         {
@@ -110,6 +111,8 @@ public sealed class DefenderService
             start.ArgumentList.Add("-File");
             start.ArgumentList.Add(target);
         }
+        if (disableRemediation)
+            start.ArgumentList.Add("-DisableRemediation");
 
         using var process = new Process { StartInfo = start };
         if (!process.Start()) throw new InvalidOperationException("Windows không khởi chạy được Microsoft Defender.");
