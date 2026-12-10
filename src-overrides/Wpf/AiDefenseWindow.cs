@@ -517,7 +517,13 @@ public sealed class AiDefenseWindow : Window
             Filter = "Tệp thực thi và script|*.exe;*.dll;*.scr;*.com;*.cpl;*.msi;*.ps1;*.psm1;*.bat;*.cmd;*.vbs;*.vbe;*.js;*.jse;*.hta;*.wsf|Tài liệu Office và PDF|*.doc;*.docx;*.docm;*.xls;*.xlsx;*.xlsm;*.ppt;*.pptx;*.pptm;*.pdf;*.rtf;*.odt;*.ods;*.odp|Tệp nén|*.zip;*.7z;*.rar;*.tar;*.gz;*.cab;*.iso|Ảnh và media|*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.mp3;*.mp4;*.mkv;*.wav|Tất cả tệp|*.*"
         };
         if (dialog.ShowDialog(this) == true)
+        {
             _filePath.Text = dialog.FileName;
+            _lastFileAssessment = null;
+            _fileSummary.Text = "Đã chọn tệp mới. Hãy chạy phân tích AI trước khi cách ly.";
+            _fileDetails.Text = "Phân tích tĩnh lấy mẫu đa điểm và hash toàn bộ tệp. Dùng quét sâu Defender để kiểm tra toàn bộ nội dung.";
+            _evidenceList.ItemsSource = null;
+        }
     }
 
     private void BrowseFolder()
