@@ -334,6 +334,7 @@ public sealed class PcCenterWindow : Window
             AddDetail(details, "Tên máy", a.Hardware.ComputerName);
             AddDetail(details, "Windows", a.Hardware.WindowsEdition + " · " + a.Hardware.WindowsVersion);
             AddDetail(details, "CPU", a.Hardware.CpuName + $" · {a.Hardware.LogicalProcessors} threads");
+            AddDetail(details, "GPU", a.Hardware.GpuName);
             AddDetail(details, "RAM", $"{FormatBytes(a.Hardware.TotalRamBytes)} · đang dùng {a.MemoryLoadPercent}%");
             AddDetail(details, "Uptime", FormatDuration(a.Hardware.Uptime));
             AddDetail(details, "Mục khởi động", a.Hardware.StartupEntryCount.ToString());
