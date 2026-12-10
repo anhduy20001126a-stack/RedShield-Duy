@@ -20,7 +20,7 @@ public sealed class PcCenterWindow : Window
     private static readonly Color MutedColor = Color.FromRgb(100, 116, 139);
     private static readonly Color TextColor = Color.FromRgb(30, 41, 59);
 
-    private readonly PcDiagnosticsService    private readonly PcDiagnosticsService _diagnostics = new();
+    private readonly PcDiagnosticsService _diagnostics = new();
     private readonly SafeCacheCleanupService _cleanup = new();
     private readonly AppUsageService _usage = AppUsageService.Shared;
 
@@ -253,7 +253,7 @@ public sealed class PcCenterWindow : Window
         }
     }
 
-    private UIElement BuildHomePage()    private UIElement BuildHomePage()
+    private UIElement BuildHomePage()
     {
         var stack = NewPageStack();
         stack.Children.Add(new Border
@@ -852,7 +852,7 @@ public sealed class PcCenterWindow : Window
         return button;
     }
 
-    private static TextBlock SectionLabel    private static TextBlock SectionLabel(string value) => new()
+    private static TextBlock SectionLabel(string value) => new()
     {
         Text = value,
         FontSize = 9,

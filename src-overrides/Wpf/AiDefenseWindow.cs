@@ -178,7 +178,7 @@ public sealed class AiDefenseWindow : Window
         return style;
     }
 
-    private UIElement BuildOverviewTab()    private UIElement BuildOverviewTab()
+    private UIElement BuildOverviewTab()
     {
         var scroll = NewScroll();
         var stack = new StackPanel { Margin = new Thickness(4, 12, 4, 12) };
@@ -864,6 +864,6 @@ public sealed class AiDefenseWindow : Window
         return button;
     }
 
-    private static SolidColorBrush Brush    private static SolidColorBrush Brush(string color) =>
+    private static SolidColorBrush Brush(string color) =>
         new((Color)ColorConverter.ConvertFromString(color)!);
 }
