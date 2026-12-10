@@ -240,7 +240,7 @@ jobs:
                   </StackPanel>
                  </Border>
           '@
-          $securityInsertMarker = '              </ScrollViewer>'
+          $securityInsertMarker = '</ScrollViewer>'
           if (-not $mainXaml.Contains('x:Name="ThreatDetectionsList"')) {
             if (-not $mainXaml.Contains($securityInsertMarker)) { throw 'Could not find the security-center ScrollViewer closing marker.' }
             $mainXaml = $mainXaml.Replace($securityInsertMarker, $securityPanels + [Environment]::NewLine + $securityInsertMarker)
