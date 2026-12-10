@@ -279,7 +279,7 @@ $licenseMethods = @'
             System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(_latestRelease.ReleaseUrl) { UseShellExecute = true });
     }
 '@
-if (-not $mainCode.Contains('InitializeLicenseGateAsync()')) {
+if (-not $mainCode.Contains('private Task InitializeLicenseGateAsync()')) {
   $endClass = $mainCode.LastIndexOf('}')
   if ($endClass -lt 0) { throw 'MainWindow class closing brace missing.' }
   $mainCode = $mainCode.Insert($endClass, [Environment]::NewLine + $licenseMethods + [Environment]::NewLine)
