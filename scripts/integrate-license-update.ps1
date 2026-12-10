@@ -77,6 +77,8 @@ if (-not $mainXaml.Contains('x:Name="NavAiDefense"')) {
   $mainXaml = $mainXaml.Replace($aiNavMarker, $aiNavButton + [Environment]::NewLine + $aiNavMarker)
 }
 
+Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
 
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $mainCode = Get-Content -Raw $mainCodePath
