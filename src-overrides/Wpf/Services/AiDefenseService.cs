@@ -152,7 +152,8 @@ public sealed class AiDefenseService
         var trustedSignature = false;
         try
         {
-            using var certificate = X509Certificate2.CreateFromSignedFile(fullPath);
+            using var signedCertificate = X509Certificate.CreateFromSignedFile(fullPath);
+            using var certificate = new X509Certificate2(signedCertificate);
             hasSignature = true;
             using var chain = new X509Chain();
             chain.ChainPolicy.RevocationMode = X509RevocationMode.NoCheck;
