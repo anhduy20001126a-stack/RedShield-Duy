@@ -391,6 +391,8 @@ jobs:
                   SecurityActionStatus.Text = "Đang đọc trạng thái bảo mật từ Windows...";
                   try
                   {
+                      _lastSecuritySnapshot = null;
+                      _lastThreatSnapshot = null;
                       var snapshot = await _securityHealth.GetSnapshotAsync();
                       _lastSecuritySnapshot = snapshot;
                       DefenderHealthText.Text = !snapshot.DefenderAvailable
@@ -517,6 +519,7 @@ jobs:
                           : $"{result.Detections.Count} bản ghi lịch sử · {activeCount} bản ghi có trạng thái còn hoạt động theo Defender · cập nhật {result.CollectedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm:ss}.";
 
                       snapshot ??= await _securityHealth.GetSnapshotAsync();
+                      _lastSecuritySnapshot = snapshot;
                       _securityRecommendationRows.Clear();
                       foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, result.Detections))
                           _securityRecommendationRows.Add(recommendation);
