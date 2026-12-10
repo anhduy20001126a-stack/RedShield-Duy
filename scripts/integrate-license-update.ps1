@@ -346,7 +346,7 @@ if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
 }
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
-$version = '3.0.0'
+$version = '3.1.0'
 
 $version = '3.0.0'
 if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
