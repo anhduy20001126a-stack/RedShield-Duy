@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using PdfSharpCore;
 using System.Text;
 using PdfSharpCore.Drawing;
 using PdfSharpCore.Fonts;
