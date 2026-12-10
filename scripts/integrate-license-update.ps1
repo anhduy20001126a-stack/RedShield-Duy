@@ -95,7 +95,7 @@ if (-not $mainCode.Contains('private readonly AppUsageService _appUsageService')
     private readonly AppUsageService _appUsageService = new();
     private bool _usageTrackingHooked;
 '@
-  $classPattern = '(public partial class MainWindow : Window\\s*\\{)'
+  $classPattern = '(public partial class MainWindow : Window\s*\{)'
   if (-not [regex]::IsMatch($mainCode, $classPattern)) { throw 'MainWindow class declaration missing for usage tracking.' }
   $mainCode = [regex]::Replace($mainCode, $classPattern, '$1' + [Environment]::NewLine + $usageFields, 1)
 }
