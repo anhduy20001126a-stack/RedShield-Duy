@@ -73,7 +73,6 @@ public sealed class QuarantineService
         string? pendingSource = null;
         string? manifestPath = null;
         string? storedPath = null;
-        var sourceRestored = false;
         try
         {
             var source = Path.GetFullPath(sourcePath);
@@ -96,7 +95,7 @@ public sealed class QuarantineService
             {
                 sourceLength = input.Length;
                 sourceWriteUtc = File.GetLastWriteTimeUtc(source);
-                sourceHash = await Convert.ToHexStringAsync(SHA256.HashDataAsync(input, cancellationToken));
+                sourceHash = Convert.ToHexString(await SHA256.HashDataAsync(input, cancellationToken));
 
                 input.Position = 0;
                 await using var output = new FileStream(storedStage, FileMode.CreateNew, FileAccess.Write, FileShare.None,
@@ -141,10 +140,9 @@ public sealed class QuarantineService
                 if (!File.Exists(source))
                 {
                     File.Move(pendingSource, source);
-                    sourceRestored = true;
                     pendingSource = null;
                 }
-                throw new IOException(sourceRestored
+                throw new IOException(pendingSource is null
                     ? "Tệp nguồn đã thay đổi trước khi cách ly; bản gốc đã được hoàn trả và kho cách ly không được xác nhận."
                     : "Tệp nguồn thay đổi trong lúc cách ly. Bản tạm được giữ tại: " + pendingSource);
             }
@@ -173,7 +171,7 @@ public sealed class QuarantineService
             TryDelete(manifestStage);
             // Keep verified quarantine data and any pending source if the atomic move could
             // not safely be rolled back. Do not silently delete the only recoverable copy.
-            if (pendingSource is null && manifestPath is not null && storedPath is not null)
+            if ((pendingSource is null || !File.Exists(pendingSource)) && manifestPath is not null && storedPath is not null)
             {
                 TryDelete(manifestPath);
                 TryDelete(storedPath);
