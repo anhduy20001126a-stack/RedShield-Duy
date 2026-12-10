@@ -772,7 +772,7 @@ jobs:
                       await RunScanWithHistoryAsync(
                           "Kiểm tra mục cách ly",
                           "Microsoft Defender sẽ quét bản dữ liệu đã xác minh trong kho cách ly. Tệp vẫn được giữ trong kho; thao tác này không khôi phục hoặc tự xóa tệp. Tiếp tục?",
-                          (progress, token) => _defender.RunCustomScanAsync(new[] { storedPath }, progress, token),
+                          (progress, token) => _defender.RunCustomScanAsync(new[] { storedPath }, progress, token, disableRemediation: true),
                           new[] { auditLabel });
                   }
                   catch (Exception ex)
