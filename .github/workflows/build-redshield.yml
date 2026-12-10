@@ -967,7 +967,7 @@ jobs:
           $serviceOverlay = Join-Path $PWD 'src-overrides\\Wpf\\Services'
           if (-not (Test-Path $serviceOverlay)) { throw 'Security-center source overlay is missing.' }
           Copy-Item (Join-Path $serviceOverlay '*.cs') '.\\Wpf\\Services\\' -Force
-                    $windowOverlay = Join-Path $PWD 'src-overrides\\Wpf\\AiDefenseWindow.cs'
+          $windowOverlay = Join-Path $PWD 'src-overrides\\Wpf\\AiDefenseWindow.cs'
           if (-not (Test-Path $windowOverlay)) { throw 'AI Defense window source overlay is missing.' }
           Copy-Item $windowOverlay '.\\Wpf\\' -Force
           & (Join-Path $PWD 'scripts\integrate-license-update.ps1')
