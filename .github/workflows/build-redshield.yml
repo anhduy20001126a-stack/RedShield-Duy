@@ -381,63 +381,6 @@ jobs:
               '        if (page == "Security") _ = RefreshSecurityAsync();')
           }
 
-              private async void ExportSecurityReport_Click(object sender, RoutedEventArgs e)
-              {
-                  if (_lastSecuritySnapshot is null)
-                  {
-                      await RefreshSecurityAsync();
-                      if (_lastSecuritySnapshot is null)
-                      {
-                          MessageBox.Show(this,
-                              "Chưa có ảnh chụp trạng thái bảo mật để lập báo cáo. Hãy kiểm tra Windows Security và thử lại.",
-                              "Chưa có dữ liệu", MessageBoxButton.OK, MessageBoxImage.Warning);
-                          return;
-                      }
-                  }
-
-                  var dialog = new SaveFileDialog
-                  {
-                      Title = "Lưu báo cáo bảo mật RED SHIELD",
-                      Filter = "PDF (*.pdf)|*.pdf",
-                      DefaultExt = ".pdf",
-                      AddExtension = true,
-                      OverwritePrompt = true,
-                      FileName = "RED-SHIELD-Security-Report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".pdf"
-                  };
-                  if (dialog.ShowDialog(this) != true) return;
-
-                  ExportSecurityReportButton.IsEnabled = false;
-                  SecurityActionStatus.Text = "Đang tạo báo cáo PDF cục bộ...";
-                  try
-                  {
-                      var recentScans = await _scanHistory.GetRecentAsync(10);
-                      var report = new SecurityReportData(
-                          _lastSecuritySnapshot,
-                          _lastThreatSnapshot,
-                          _securityRecommendationRows.ToArray(),
-                          recentScans,
-                          DateTimeOffset.UtcNow);
-                      var savedPath = await _securityReport.ExportPdfAsync(dialog.FileName, report);
-                      SecurityActionStatus.Text = "Đã xuất báo cáo PDF: " + savedPath;
-                      AddLog("Đã xuất báo cáo bảo mật PDF cục bộ.");
-                      MessageBox.Show(this,
-                          "Đã tạo báo cáo bảo mật PDF:
-" + savedPath,
-                          "Xuất báo cáo hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
-                  }
-                  catch (Exception ex)
-                  {
-                      SecurityActionStatus.Text = "Không thể tạo báo cáo PDF: " + ex.Message;
-                      AddLog("Xuất báo cáo bảo mật PDF thất bại: " + ex.Message);
-                      MessageBox.Show(this, ex.Message, "Không thể xuất báo cáo PDF",
-                          MessageBoxButton.OK, MessageBoxImage.Warning);
-                  }
-                  finally
-                  {
-                      ExportSecurityReportButton.IsEnabled = true;
-                  }
-              }
-
           $methodMarker = '    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject'
           $securityMethods = @'
               private async void RefreshSecurity_Click(object sender, RoutedEventArgs e) => await RefreshSecurityAsync();
@@ -658,8 +601,65 @@ jobs:
               private static System.Windows.Media.Brush StatusBrush(bool enabled) =>
                   new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(180, 83, 9));
 
-          '@
-          if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point.' }
+              private async void ExportSecurityReport_Click(object sender, RoutedEventArgs e)
+              {
+                  var securitySnapshot = _lastSecuritySnapshot;
+                  if (securitySnapshot is null)
+                  {
+                      await RefreshSecurityAsync();
+                      securitySnapshot = _lastSecuritySnapshot;
+                      if (securitySnapshot is null)
+                      {
+                          MessageBox.Show(this,
+                              "Chưa có ảnh chụp trạng thái bảo mật để lập báo cáo. Hãy kiểm tra Windows Security và thử lại.",
+                              "Chưa có dữ liệu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                          return;
+                      }
+                  }
+
+                  var dialog = new SaveFileDialog
+                  {
+                      Title = "Lưu báo cáo bảo mật RED SHIELD",
+                      Filter = "PDF (*.pdf)|*.pdf",
+                      DefaultExt = ".pdf",
+                      AddExtension = true,
+                      OverwritePrompt = true,
+                      FileName = "RED-SHIELD-Security-Report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".pdf"
+                  };
+                  if (dialog.ShowDialog(this) != true) return;
+
+                  ExportSecurityReportButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang tạo báo cáo PDF cục bộ...";
+                  try
+                  {
+                      var recentScans = await _scanHistory.GetRecentAsync(10);
+                      var report = new SecurityReportData(
+                          securitySnapshot,
+                          _lastThreatSnapshot,
+                          _securityRecommendationRows.ToArray(),
+                          recentScans,
+                          DateTimeOffset.UtcNow);
+                      var savedPath = await _securityReport.ExportPdfAsync(dialog.FileName, report);
+                      SecurityActionStatus.Text = "Đã xuất báo cáo PDF: " + savedPath;
+                      AddLog("Đã xuất báo cáo bảo mật PDF cục bộ.");
+                      MessageBox.Show(this,
+                          "Đã tạo báo cáo bảo mật PDF:" + Environment.NewLine + savedPath,
+                          "Xuất báo cáo hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Không thể tạo báo cáo PDF: " + ex.Message;
+                      AddLog("Xuất báo cáo bảo mật PDF thất bại: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể xuất báo cáo PDF",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      ExportSecurityReportButton.IsEnabled = true;
+                  }
+              }
+
+
           # Remove the old file-existence-only status assignment. A discovered MpCmdRun.exe
           # does not prove that Defender is the active antivirus or that real-time protection is on.
           $mainCode = [regex]::Replace($mainCode, '(?m)^\s*ProtectionStatusText\.Text = engine is null[^\r\n]*\r?\n', '')
