@@ -267,10 +267,13 @@ public sealed class PcCenterWindow : Window
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         actions.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         actions.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        AddActionCard(actions, "◉  Quét sức khỏe toàn diện", "Đọc CPU, RAM, ổ đĩa, Defender và các điểm cần khắc phục.", async () => await RefreshAssessmentAsync(), 0, 0, true);
+        actions.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        AddActionCard(actions, "◉  Đánh giá PC Health", "Đọc CPU, RAM, ổ đĩa, Defender và các điểm cần khắc phục.", async () => await RefreshAssessmentAsync(), 0, 0, true);
         AddActionCard(actions, "✧  AI Defense", "Phân tích tệp, xem bằng chứng và yêu cầu Microsoft Defender quét.", OpenAiDefense, 0, 1);
-        AddActionCard(actions, "◷  Thời gian sử dụng", "Xem ứng dụng dùng nhiều nhất hôm nay và 7 ngày.", () => Navigate("Usage"), 1, 0);
-        AddActionCard(actions, "♧  Dọn cache", "Xem trước dung lượng có thể giải phóng trong cache tái tạo được.", () => Navigate("Cleanup"), 1, 1);
+        AddActionCard(actions, "⛨  Quét malware toàn bộ máy", "Yêu cầu Microsoft Defender chạy Full Scan; có thể mất nhiều thời gian và xử lý theo chính sách Defender.", async () => await RunFullMalwareScanAsync(), 1, 0, true);
+        AddActionCard(actions, "◷  Thời gian sử dụng", "Xem ứng dụng dùng nhiều nhất hôm nay và 7 ngày.", () => Navigate("Usage"), 1, 1);
+        AddActionCard(actions, "♧  Dọn cache", "Xem trước dung lượng có thể giải phóng trong cache tái tạo được.", () => Navigate("Cleanup"), 2, 0);
+        AddActionCard(actions, "ⓘ  Hướng dẫn", "Đọc cách dùng, phạm vi kiểm tra và các giới hạn của từng tính năng.", () => Navigate("Guide"), 2, 1);
         stack.Children.Add(actions);
 
         var footer = Card(new StackPanel
@@ -345,7 +348,8 @@ public sealed class PcCenterWindow : Window
         stack.Children.Add(row);
 
         var toolbar = new WrapPanel { Margin = new Thickness(0, 0, 0, 10) };
-        toolbar.Children.Add(ActionButton("↻  Quét lại toàn diện", async () => await RefreshAssessmentAsync(), true));
+        toolbar.Children.Add(ActionButton("↻  Đánh giá lại PC Health", async () => await RefreshAssessmentAsync(), true));
+        toolbar.Children.Add(ActionButton("⛨  Quét malware toàn bộ máy", async () => await RunFullMalwareScanAsync()));
         stack.Children.Add(toolbar);
 
         var issueStack = new StackPanel();
@@ -518,6 +522,40 @@ public sealed class PcCenterWindow : Window
         {
             _status.Text = "●  KHÔNG HOÀN TẤT";
             MessageBox.Show(this, ex.Message, "Không thể đánh giá máy tính", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+    }
+
+    private async Task RunFullMalwareScanAsync()
+    {
+        var choice = MessageBox.Show(this,
+            "Yêu cầu Microsoft Defender chạy Full Scan trên toàn bộ phạm vi hệ thống. Tác vụ có thể kéo dài tùy dung lượng và số lượng tệp. Defender có thể cách ly hoặc xử lý phát hiện theo chính sách hiện tại. Tiếp tục?",
+            "Xác nhận quét malware toàn bộ máy", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+        if (choice != MessageBoxResult.Yes) return;
+
+        _status.Text = "●  DEFENDER ĐANG QUÉT TOÀN BỘ";
+        try
+        {
+            var report = await new DefenderService().RunFullScanAsync();
+            var first = report.Items.FirstOrDefault();
+            var detail = first is null
+                ? "Defender không trả về kết quả scan item."
+                : $"Kết quả: {first.Verdict}{Environment.NewLine}Exit code: {first.ExitCode}{Environment.NewLine}{first.Output}";
+            _status.Text = $"●  FULL SCAN KẾT THÚC · {report.Duration.TotalMinutes:F1} PHÚT";
+            MessageBox.Show(this,
+                $"Thời gian lệnh: {FormatDuration(report.Duration)}{Environment.NewLine}{detail}{Environment.NewLine}{Environment.NewLine}Hãy mở Windows Security → Protection history để xem phát hiện và hành động thực tế.",
+                "Microsoft Defender Full Scan", MessageBoxButton.OK,
+                first?.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+            await RefreshAssessmentAsync();
+        }
+        catch (OperationCanceledException)
+        {
+            _status.Text = "●  ĐÃ HỦY FULL SCAN";
+            MessageBox.Show(this, "Lệnh quét đã bị hủy. Kiểm tra Windows Security để xác minh trạng thái tác vụ.", "Đã hủy", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+        catch (Exception ex)
+        {
+            _status.Text = "●  FULL SCAN KHÔNG HOÀN TẤT";
+            MessageBox.Show(this, ex.Message, "Không thể chạy Microsoft Defender Full Scan", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
