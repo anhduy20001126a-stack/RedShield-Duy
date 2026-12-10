@@ -92,7 +92,7 @@ $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $mainCode = Get-Content -Raw $mainCodePath
 if (-not $mainCode.Contains('private readonly AppUsageService _appUsageService')) {
   $usageFields = @'
-    private readonly AppUsageService _appUsageService = new();
+    private readonly AppUsageService _appUsageService = AppUsageService.Shared;
     private bool _usageTrackingHooked;
 '@
   $classPattern = '(public partial class MainWindow : Window\s*\{)'
