@@ -1,16 +1,16 @@
-# Hướng dẫn build RED SHIELD 3.0 AI Defense
+# Hướng dẫn build RED SHIELD 3.1 PC Center & AI Defense
 
 **Tác giả: Nguyễn Anh Duy**
 
-Mỗi lần đẩy commit lên `main`, GitHub Actions sẽ:
-
-1. Ghép gói nguồn từ 24 phần Base64 và xác minh SHA-256.
+GitHub Actions thực hiện:
+1. Ghép gói nguồn và xác minh SHA-256.
 2. Cài Go, .NET 10 SDK và Inno Setup trên runner Windows.
-3. Chép các service bảo mật và AI Defense vào WPF project, tích hợp trang AI Defense Center và bản quyền.
-4. Chạy build, kiểm thử PDF, chạy AI analyzer smoke test (mẫu văn bản vô hại và mẫu script đáng ngờ), kiểm tra khởi động WPF và cài đặt im lặng.
-5. Tạo `RedShield_3.0.0_Setup_x64.exe`, file SHA-256 và gói Portable.
-6. Khi cập nhật `main` hoặc tạo tag phiên bản mới, workflow phát hành GitHub Release tương ứng.
+3. Chép các security/PC Center services và WPF window overlays; tích hợp bản quyền, updater, navigation và usage tracking vào ứng dụng WPF.
+4. Build Office Engine và WPF; chạy AI multi-point scan, PC hardware/cache/usage smoke tests và PDF smoke test.
+5. Kiểm tra WPF runtime, cài đặt im lặng và khởi động ứng dụng đã cài.
+6. Tạo installer Windows x64, Portable ZIP và SHA-256 sidecars.
+7. Cài đặt/khởi động gói trên Windows Server 2022 và 2025.
 
-Mở tab **Actions**, chọn workflow **Build RED SHIELD 3.0 AI Defense Windows x64** và xem trạng thái. Tải artifact `RED-SHIELD-Windows-x64` trong lần chạy thành công hoặc dùng GitHub Release chính thức.
+Mở **Actions** → **Build RED SHIELD 3.1 PC Center and AI Defense Windows x64**. Tải artifact RED-SHIELD-Windows-x64 hoặc dùng GitHub Release sau khi tất cả job đạt.
 
-**Lưu ý về AI:** AI Risk Engine hiện là bộ chấm điểm heuristic có giải thích và tích hợp Microsoft Defender; chưa phải mô hình malware detection ONNX/ML được huấn luyện độc lập. Process Watch là giám sát user-mode khi AI Defense Center mở, không thay thế Defender Real-time Protection.
+**Giới hạn AI:** phân tích tĩnh lấy hash toàn bộ tệp và mẫu đa điểm head/middle/tail; quét sâu toàn bộ nội dung được chuyển cho Microsoft Defender. Bộ heuristic không phải mô hình malware ML đã được huấn luyện độc lập.
