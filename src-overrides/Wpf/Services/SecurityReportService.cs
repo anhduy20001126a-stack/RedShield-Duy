@@ -89,6 +89,31 @@ public sealed class SecurityReportService
         }
     }
 
+    private sealed class TextStyle : IDisposable
+    {
+        public SKFont Font { get; }
+        public SKPaint Paint { get; }
+        public float Size { get; }
+
+        public TextStyle(SKTypeface typeface, float size, SKColor color)
+        {
+            Size = size;
+            Font = new SKFont(typeface, size);
+            Paint = new SKPaint
+            {
+                Color = color,
+                IsAntialias = true,
+                Style = SKPaintStyle.Fill
+            };
+        }
+
+        public void Dispose()
+        {
+            Font.Dispose();
+            Paint.Dispose();
+        }
+    }
+
     private sealed class ReportCanvas : IDisposable
     {
         private const float PageWidth = 595f;
@@ -99,15 +124,26 @@ public sealed class SecurityReportService
         private readonly SKDocument _document;
         private readonly SKTypeface _normalTypeface;
         private readonly SKTypeface _boldTypeface;
-        private readonly SKPaint _titlePaint;
-        private readonly SKPaint _sectionPaint;
-        private readonly SKPaint _bodyPaint;
-        private readonly SKPaint _smallPaint;
-        private readonly SKPaint _headerPaint;
-        private readonly SKPaint _mutedPaint;
-        private readonly SKPaint _accentPaint;
-        private readonly SKPaint _warningPaint;
-        private readonly SKPaint _rulePaint;
+        private readonly TextStyle _title;
+        private readonly TextStyle _section;
+        private readonly TextStyle _body;
+        private readonly TextStyle _small;
+        private readonly TextStyle _header;
+        private readonly TextStyle _muted;
+        private readonly TextStyle _warning;
+        private readonly SKPaint _accentPaint = new()
+        {
+            Color = new SKColor(247, 239, 241),
+            IsAntialias = true,
+            Style = SKPaintStyle.Fill
+        };
+        private readonly SKPaint _rulePaint = new()
+        {
+            Color = new SKColor(225, 229, 235),
+            IsAntialias = true,
+            StrokeWidth = 0.6f,
+            Style = SKPaintStyle.Stroke
+        };
         private SKCanvas? _canvas;
         private float _y;
         private int _pageNumber;
@@ -118,26 +154,13 @@ public sealed class SecurityReportService
             _normalTypeface = SKTypeface.FromFamilyName("Arial", SKFontStyle.Normal);
             _boldTypeface = SKTypeface.FromFamilyName("Arial", SKFontStyle.Bold);
 
-            _titlePaint = CreateTextPaint(new SKColor(190, 30, 58), 19f, _boldTypeface);
-            _sectionPaint = CreateTextPaint(new SKColor(34, 43, 57), 11f, _boldTypeface);
-            _bodyPaint = CreateTextPaint(new SKColor(34, 43, 57), 9.2f, _normalTypeface);
-            _smallPaint = CreateTextPaint(new SKColor(103, 113, 129), 8f, _normalTypeface);
-            _headerPaint = CreateTextPaint(new SKColor(190, 30, 58), 8.5f, _boldTypeface);
-            _mutedPaint = CreateTextPaint(new SKColor(103, 113, 129), 8f, _normalTypeface);
-            _accentPaint = new SKPaint
-            {
-                Color = new SKColor(247, 239, 241),
-                IsAntialias = true,
-                Style = SKPaintStyle.Fill
-            };
-            _warningPaint = CreateTextPaint(new SKColor(153, 88, 20), 9.2f, _normalTypeface);
-            _rulePaint = new SKPaint
-            {
-                Color = new SKColor(225, 229, 235),
-                IsAntialias = true,
-                StrokeWidth = 0.6f,
-                Style = SKPaintStyle.Stroke
-            };
+            _title = new TextStyle(_boldTypeface, 19f, new SKColor(190, 30, 58));
+            _section = new TextStyle(_boldTypeface, 11f, new SKColor(34, 43, 57));
+            _body = new TextStyle(_normalTypeface, 9.2f, new SKColor(34, 43, 57));
+            _small = new TextStyle(_normalTypeface, 8f, new SKColor(103, 113, 129));
+            _header = new TextStyle(_boldTypeface, 8.5f, new SKColor(190, 30, 58));
+            _muted = new TextStyle(_normalTypeface, 8f, new SKColor(103, 113, 129));
+            _warning = new TextStyle(_normalTypeface, 9.2f, new SKColor(153, 88, 20));
 
             AddPage();
         }
@@ -146,11 +169,11 @@ public sealed class SecurityReportService
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            WriteParagraph("BÁO CÁO TÌNH TRẠNG BẢO MẬT", _titlePaint, 19f, _titlePaint.Color, after: 5f);
+            WriteParagraph("BÁO CÁO TÌNH TRẠNG BẢO MẬT", _title, after: 5f);
             WriteParagraph(
                 "Tạo lúc " + report.GeneratedAtUtc.ToLocalTime().ToString("dd/MM/yyyy HH:mm:ss") +
                 " (giờ địa phương của thiết bị)",
-                _smallPaint, 8f, _smallPaint.Color, after: 13f);
+                _small, after: 13f);
 
             var snapshot = report.Snapshot;
             WriteSection("1. TỔNG QUAN THIẾT BỊ");
@@ -175,7 +198,7 @@ public sealed class SecurityReportService
             WriteSection("2. WINDOWS FIREWALL");
             if (snapshot.FirewallProfiles.Count == 0)
             {
-                WriteParagraph("Không đọc được trạng thái các hồ sơ Firewall.", _warningPaint, 9.2f);
+                WriteParagraph("Không đọc được trạng thái các hồ sơ Firewall.", _warning);
             }
             else
             {
@@ -187,19 +210,19 @@ public sealed class SecurityReportService
             var threatHistory = report.ThreatHistory;
             if (threatHistory is null)
             {
-                WriteParagraph("Không truy vấn được lịch sử phát hiện trong lần tạo báo cáo này.", _warningPaint, 9.2f);
+                WriteParagraph("Không truy vấn được lịch sử phát hiện trong lần tạo báo cáo này.", _warning);
             }
             else if (!threatHistory.DefenderAvailable)
             {
                 WriteParagraph(
                     "Lịch sử phát hiện không khả dụng: " + ValueOrUnknown(threatHistory.Error),
-                    _warningPaint, 9.2f);
+                    _warning);
             }
             else if (threatHistory.Detections.Count == 0)
             {
                 WriteParagraph(
                     "Không có bản ghi phát hiện được trả về. Điều này không phải chứng nhận thiết bị sạch.",
-                    _mutedPaint, 8f);
+                    _muted);
             }
             else
             {
@@ -222,7 +245,7 @@ public sealed class SecurityReportService
                     WriteParagraph(
                         $"{detection.ThreatName} | {detection.SeverityLabel} | {when}\n" +
                         $"Threat ID: {detection.ThreatId} | {active}",
-                        _bodyPaint, 9.2f, indent: 8f, after: 5f);
+                        _body, indent: 8f, after: 5f);
                 }
             }
 
@@ -230,16 +253,16 @@ public sealed class SecurityReportService
             var recommendations = report.Recommendations ?? Array.Empty<SecurityRecommendation>();
             if (recommendations.Count == 0)
             {
-                WriteParagraph("Không có khuyến nghị được cung cấp trong lần tạo báo cáo này.", _mutedPaint, 8f);
+                WriteParagraph("Không có khuyến nghị được cung cấp trong lần tạo báo cáo này.", _muted);
             }
             else
             {
                 foreach (var item in recommendations)
                 {
                     cancellationToken.ThrowIfCancellationRequested();
-                    WriteParagraph($"[{item.Severity}] {item.Title}", _bodyPaint, 9.2f, after: 1f);
-                    WriteParagraph(item.Finding, _smallPaint, 8f, indent: 8f, after: 1f);
-                    WriteParagraph("Đề xuất: " + item.Recommendation, _bodyPaint, 9.2f, indent: 8f, after: 6f);
+                    WriteParagraph($"[{item.Severity}] {item.Title}", _body, after: 1f);
+                    WriteParagraph(item.Finding, _small, indent: 8f, after: 1f);
+                    WriteParagraph("Đề xuất: " + item.Recommendation, _body, indent: 8f, after: 6f);
                 }
             }
 
@@ -247,7 +270,7 @@ public sealed class SecurityReportService
             var scans = report.RecentScans ?? Array.Empty<ScanHistoryEntry>();
             if (scans.Count == 0)
             {
-                WriteParagraph("Chưa có lịch sử quét cục bộ để đưa vào báo cáo.", _mutedPaint, 8f);
+                WriteParagraph("Chưa có lịch sử quét cục bộ để đưa vào báo cáo.", _muted);
             }
             else
             {
@@ -258,8 +281,8 @@ public sealed class SecurityReportService
                     var duration = TimeSpan.FromSeconds(Math.Max(0, scan.DurationSeconds)).ToString(@"hh\:mm\:ss");
                     WriteParagraph(
                         $"{when} | {scan.ScanType} | {scan.Status} | {scan.ItemCount} mục | {duration}",
-                        _bodyPaint, 9.2f, after: 2f);
-                    WriteParagraph(scan.Summary, _smallPaint, 8f, indent: 8f, after: 5f);
+                        _body, after: 2f);
+                    WriteParagraph(scan.Summary, _small, indent: 8f, after: 5f);
                 }
             }
 
@@ -270,7 +293,7 @@ public sealed class SecurityReportService
                 "hãy xác minh trong Windows Security / Protection History. Báo cáo không chứng nhận thiết bị sạch tuyệt đối.");
             WriteParagraph(
                 "RED SHIELD không tự thay đổi chính sách bảo vệ của Windows. Tệp PDF được tạo cục bộ theo vị trí lưu do người dùng chọn; " +
-                "ứng dụng không tải báo cáo lên máy chủ.", _smallPaint, 8f, after: 4f);
+                "ứng dụng không tải báo cáo lên máy chủ.", _small, after: 4f);
         }
 
         private void WriteSection(string text)
@@ -278,53 +301,43 @@ public sealed class SecurityReportService
             EnsureSpace(30f);
             var canvas = _canvas!;
             canvas.DrawRect(new SKRect(Margin, _y - 13f, Margin + 4f, _y + 4f), _accentPaint);
-            canvas.DrawText(text, Margin + 11f, _y, SKTextAlign.Left, _sectionPaint);
+            DrawText(text, Margin + 11f, _y, _section);
             _y += 23f;
         }
 
         private void WriteParagraph(
             string text,
-            SKPaint? paint = null,
-            float fontSize = 9.2f,
-            SKColor? color = null,
+            TextStyle? style = null,
             float indent = 0f,
             float after = 4f)
         {
-            paint ??= _bodyPaint;
-            var originalColor = paint.Color;
-            if (color.HasValue)
-                paint.Color = color.Value;
+            style ??= _body;
+            var availableWidth = PageWidth - (Margin * 2f) - indent;
+            var lineHeight = style.Size * 1.5f;
 
-            try
+            foreach (var paragraph in (text ?? string.Empty).Replace("\r", string.Empty).Split('\n'))
             {
-                var availableWidth = PageWidth - (Margin * 2f) - indent;
-                var lineHeight = fontSize * 1.5f;
-
-                foreach (var paragraph in (text ?? string.Empty).Replace("\r", string.Empty).Split('\n'))
+                if (paragraph.Length == 0)
                 {
-                    if (paragraph.Length == 0)
-                    {
-                        _y += lineHeight * 0.45f;
-                        continue;
-                    }
-
-                    foreach (var line in Wrap(paragraph, paint, availableWidth))
-                    {
-                        EnsureSpace(lineHeight);
-                        _canvas!.DrawText(line, Margin + indent, _y, SKTextAlign.Left, paint);
-                        _y += lineHeight;
-                    }
+                    _y += lineHeight * 0.45f;
+                    continue;
                 }
 
-                _y += after;
+                foreach (var line in Wrap(paragraph, style, availableWidth))
+                {
+                    EnsureSpace(lineHeight);
+                    DrawText(line, Margin + indent, _y, style);
+                    _y += lineHeight;
+                }
             }
-            finally
-            {
-                paint.Color = originalColor;
-            }
+
+            _y += after;
         }
 
-        private static IEnumerable<string> Wrap(string text, SKPaint paint, float maxWidth)
+        private void DrawText(string text, float x, float y, TextStyle style) =>
+            _canvas!.DrawText(text, x, y, SKTextAlign.Left, style.Font, style.Paint);
+
+        private static IEnumerable<string> Wrap(string text, TextStyle style, float maxWidth)
         {
             var words = text.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (words.Length == 0)
@@ -337,7 +350,7 @@ public sealed class SecurityReportService
             foreach (var word in words)
             {
                 var candidate = line.Length == 0 ? word : line + " " + word;
-                if (line.Length > 0 && paint.MeasureText(candidate) > maxWidth)
+                if (line.Length > 0 && style.Font.MeasureText(candidate, style.Paint) > maxWidth)
                 {
                     yield return line;
                     line = word;
@@ -373,9 +386,9 @@ public sealed class SecurityReportService
             _pageNumber++;
             _y = 58f;
 
-            _canvas.DrawText(
+            DrawText(
                 "RED SHIELD 2.0  |  BÁO CÁO BẢO MẬT",
-                Margin, 30f, SKTextAlign.Left, _headerPaint);
+                Margin, 30f, _header);
             _canvas.DrawLine(Margin, 39f, PageWidth - Margin, 39f, _rulePaint);
         }
 
@@ -384,9 +397,9 @@ public sealed class SecurityReportService
             if (_canvas is null) return;
             var footerY = PageHeight - 28f;
             _canvas.DrawLine(Margin, footerY - 9f, PageWidth - Margin, footerY - 9f, _rulePaint);
-            _canvas.DrawText(
+            DrawText(
                 "RED SHIELD 2.0 | Báo cáo bảo mật | Trang " + _pageNumber,
-                Margin, footerY, SKTextAlign.Left, _mutedPaint);
+                Margin, footerY, _muted);
         }
 
         public void Dispose()
@@ -398,27 +411,18 @@ public sealed class SecurityReportService
                 _canvas = null;
             }
 
-            _titlePaint.Dispose();
-            _sectionPaint.Dispose();
-            _bodyPaint.Dispose();
-            _smallPaint.Dispose();
-            _headerPaint.Dispose();
-            _mutedPaint.Dispose();
+            _title.Dispose();
+            _section.Dispose();
+            _body.Dispose();
+            _small.Dispose();
+            _header.Dispose();
+            _muted.Dispose();
+            _warning.Dispose();
             _accentPaint.Dispose();
-            _warningPaint.Dispose();
             _rulePaint.Dispose();
             _normalTypeface.Dispose();
             _boldTypeface.Dispose();
         }
-
-        private static SKPaint CreateTextPaint(SKColor color, float size, SKTypeface typeface) => new()
-        {
-            Color = color,
-            IsAntialias = true,
-            TextSize = size,
-            Typeface = typeface,
-            Style = SKPaintStyle.Fill
-        };
 
         private static string BoolLabel(bool? value) => value switch
         {
