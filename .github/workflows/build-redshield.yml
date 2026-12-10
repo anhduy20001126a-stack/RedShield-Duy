@@ -209,6 +209,57 @@ jobs:
             $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
           }
           $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
+
+          # Extend the Windows Security Center with Defender detection history and
+          # evidence-based, read-only posture recommendations.
+          $securityPanels = @'
+                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                  <StackPanel>
+                   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Text="KHUYẾN NGHỊ BẢO MẬT" FontSize="11" FontWeight="Bold" Foreground="#596273"/><TextBlock Text="Đề xuất dựa trên trạng thái Windows vừa đọc; RED SHIELD không tự thay đổi cài đặt." FontSize="10" Foreground="#858D9C" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Click="RefreshSecurity_Click" Padding="8,5" Margin="8,0,0,0">Cập nhật</Button>
+                   </Grid>
+                   <ListBox x:Name="SecurityRecommendationsList" Height="180" Margin="0,10,0,0" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="5,4"/></DataTemplate></ListBox.ItemTemplate>
+                   </ListBox>
+                  </StackPanel>
+                 </Border>
+                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                  <StackPanel>
+                   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Text="LỊCH SỬ PHÁT HIỆN MICROSOFT DEFENDER" FontSize="11" FontWeight="Bold" Foreground="#596273"/><TextBlock x:Name="ThreatDetectionStatus" Text="Chưa truy vấn lịch sử phát hiện." FontSize="10" Foreground="#858D9C" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Top">
+                     <Button x:Name="RefreshThreatsButton" Style="{StaticResource SecondaryButton}" Click="RefreshThreats_Click" Padding="8,5" Margin="6,0,0,0">↻ Đọc lại</Button>
+                     <Button Style="{StaticResource SecondaryButton}" Click="OpenWindowsSecurity_Click" Padding="8,5" Margin="6,0,0,0">Windows Security</Button>
+                    </WrapPanel>
+                   </Grid>
+                   <ListBox x:Name="ThreatDetectionsList" Height="210" Margin="0,10,0,0" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayDetails}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="5,4"/></DataTemplate></ListBox.ItemTemplate>
+                   </ListBox>
+                   <TextBlock Text="Các bản ghi đến từ Microsoft Defender; có thể bao gồm phát hiện cũ. Hãy xem Protection History để xác nhận hành động xử lý. Không có bản ghi không phải là chứng nhận thiết bị sạch." FontSize="10" Foreground="#8A6A37" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                 </Border>
+          '@
+          $securityInsertMarker = '                </Border>' + [Environment]::NewLine + '               </StackPanel>' + [Environment]::NewLine + '              </ScrollViewer>' + [Environment]::NewLine + '             </Grid>'
+          if (-not $mainXaml.Contains('x:Name="ThreatDetectionsList"')) {
+            if (-not $mainXaml.Contains($securityInsertMarker)) { throw 'Could not find the security-center panel insertion point.' }
+            $mainXaml = $mainXaml.Replace($securityInsertMarker, '                </Border>' + [Environment]::NewLine + $securityPanels + [Environment]::NewLine + '               </StackPanel>' + [Environment]::NewLine + '              </ScrollViewer>' + [Environment]::NewLine + '             </Grid>')
+          }
+
+          # Add a Defender scan action for a verified item still held in Red Shield quarantine.
+          $quarantineButtons = '<Button Style="{StaticResource SecondaryButton}" Click="RestoreSelected_Click" Margin="0,0,0,8">Khôi phục mục đã chọn</Button>'
+          $quarantineButtonsWithScan = '<Button Style="{StaticResource SecondaryButton}" Click="RestoreSelected_Click" Margin="0,0,0,8">Khôi phục mục đã chọn</Button><Button Style="{StaticResource SecondaryButton}" Click="ScanQuarantineSelected_Click" Margin="0,0,0,8">Kiểm tra mục bằng Defender</Button>'
+          if (-not $mainXaml.Contains('Click="ScanQuarantineSelected_Click"')) {
+            if (-not $mainXaml.Contains($quarantineButtons)) { throw 'Could not find quarantine action buttons.' }
+            $mainXaml = $mainXaml.Replace($quarantineButtons, $quarantineButtonsWithScan)
+          }
+          $quarantineItemMarker = '<TextBlock Text="{Binding Sha256}" FontSize="9" Foreground="#9299A7" TextWrapping="Wrap" Margin="0,3,0,0"/>'
+          $quarantineItemExtended = $quarantineItemMarker + [Environment]::NewLine + '           <TextBlock Text="{Binding VerificationStatus}" FontSize="9" Foreground="#16865B" Margin="0,3,0,0"/>'
+          if (-not $mainXaml.Contains('Binding VerificationStatus')) {
+            if (-not $mainXaml.Contains($quarantineItemMarker)) { throw 'Could not find quarantine item hash display.' }
+            $mainXaml = $mainXaml.Replace($quarantineItemMarker, $quarantineItemExtended)
+          }
+
           # Add scan controls, detailed result rows and a local scan-history panel.
           $quickScanButton = '<Button Style="{StaticResource PrimaryButton}" Click="QuickScan_Click">Quét nhanh</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="SelectFiles_Click">Chọn nhiều tệp</Button>'
           $quickScanWithFull = '<Button Style="{StaticResource PrimaryButton}" Click="QuickScan_Click">Quét nhanh</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="FullScan_Click">Quét toàn bộ</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="SelectFiles_Click">Chọn nhiều tệp</Button>'
