@@ -15,7 +15,7 @@ public sealed record AppUsageSummary(
     DateTimeOffset UpdatedAtUtc);
 
 /// <summary>
-/// Samples the foreground application and Windows idle time while RED SHIELD is running.
+/// Samples the foreground application executable names and Windows idle time while RED SHIELD is running.
 /// It does not capture window titles, keystrokes, URLs or document content.
 /// </summary>
 public sealed class AppUsageService : IDisposable
@@ -169,7 +169,7 @@ public sealed class AppUsageService : IDisposable
                 if (!_daily.TryGetValue(key, out var apps))
                     _daily[key] = apps = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
 
-                var normalized = Path.GetFullPath(executable);
+                var normalized = Path.GetFileName(executable);
                 apps[normalized] = apps.TryGetValue(normalized, out var seconds)
                     ? seconds + (long)Math.Round(elapsed)
                     : (long)Math.Round(elapsed);
