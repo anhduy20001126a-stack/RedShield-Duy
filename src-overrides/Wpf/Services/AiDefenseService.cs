@@ -25,6 +25,10 @@ public sealed record AiFileAssessment(
 {
     public string DisplaySummary =>
         $"{RiskLabel} · {RiskScore}/100 · {SizeBytes:N0} byte · SHA-256 {Sha256}";
+
+    public int SampledBytes { get; init; }
+    public long AnalysisDurationMs { get; init; }
+    public string AnalysisMode { get; init; } = "Static triage · multi-point samples";
 }
 
 public sealed record AiProcessAlert(
@@ -112,6 +116,7 @@ public sealed class AiDefenseService
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("AI File Analyzer chỉ hỗ trợ Windows.");
 
+        var startedAt = System.Diagnostics.Stopwatch.GetTimestamp();
         var fullPath = Path.GetFullPath(filePath);
         if (!File.Exists(fullPath))
             throw new FileNotFoundException("Không tìm thấy tệp cần phân tích.", fullPath);
@@ -134,17 +139,32 @@ public sealed class AiDefenseService
             1024 * 128, FileOptions.Asynchronous | FileOptions.SequentialScan))
         {
             sha256 = Convert.ToHexString(await SHA256.HashDataAsync(stream, cancellationToken));
-            stream.Position = 0;
             var sampleLength = (int)Math.Min(stream.Length, MaximumSampleBytes);
-            sample = new byte[sampleLength];
-            var read = 0;
-            while (read < sample.Length)
+            var offsets = stream.Length <= MaximumSampleBytes
+                ? new long[] { 0 }
+                : new[]
+                {
+                    0L,
+                    Math.Max(0, stream.Length / 2 - sampleLength / 2),
+                    Math.Max(0, stream.Length - sampleLength)
+                }.Distinct().ToArray();
+            using var sampleBuffer = new MemoryStream(offsets.Length * sampleLength);
+            foreach (var offset in offsets)
             {
-                var count = await stream.ReadAsync(sample.AsMemory(read), cancellationToken);
-                if (count == 0) break;
-                read += count;
+                cancellationToken.ThrowIfCancellationRequested();
+                stream.Position = offset;
+                var region = new byte[sampleLength];
+                var read = 0;
+                while (read < region.Length)
+                {
+                    var count = await stream.ReadAsync(region.AsMemory(read), cancellationToken);
+                    if (count == 0) break;
+                    read += count;
+                }
+                if (read < region.Length) Array.Resize(ref region, read);
+                sampleBuffer.Write(region);
             }
-            if (read != sample.Length) Array.Resize(ref sample, read);
+            sample = sampleBuffer.ToArray();
         }
 
         var isPe = IsPortableExecutable(sample);
@@ -236,7 +256,12 @@ public sealed class AiDefenseService
         return new AiFileAssessment(
             fullPath, info.Name, sha256, info.Length, isPe, hasSignature, trustedSignature,
             entropy, score, riskLabel, DateTimeOffset.UtcNow,
-            evidence.OrderByDescending(x => x.Weight).ToArray(), recommendation);
+            evidence.OrderByDescending(x => x.Weight).ToArray(), recommendation)
+        {
+            SampledBytes = sample.Length,
+            AnalysisDurationMs = (long)System.Diagnostics.Stopwatch.GetElapsedTime(startedAt).TotalMilliseconds,
+            AnalysisMode = offsetsLabel(info.Length, sample.Length)
+        };
     }
 
     public async Task<AiDefenderAuditResult> ScanWithDefenderWithoutRemediationAsync(
@@ -425,6 +450,11 @@ public sealed class AiDefenseService
             .Take(40)
             .ToArray();
     }
+
+    private static string offsetsLabel(long fileLength, int sampledBytes) =>
+        fileLength <= sampledBytes
+            ? "Static triage · read full file for local metadata/sample"
+            : $"Static triage · {sampledBytes:N0} bytes sampled across head/middle/tail; full SHA-256";
 
     private static void AddLocationEvidence(string path, List<AiThreatEvidence> evidence)
     {
