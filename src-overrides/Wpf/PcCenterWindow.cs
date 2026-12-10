@@ -1,6 +1,7 @@
 using RedShield.Desktop.Services;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Shapes;
 
@@ -425,8 +426,8 @@ public sealed class PcCenterWindow : Window
         }));
 
         var actions = new WrapPanel { Margin = new Thickness(0, 10, 0, 10) };
-        actions.Children.Add(ActionButton("⌕  Phân tích cache", BuildCleanupPlanAsync, true));
-        actions.Children.Add(ActionButton("Dọn các tệp đã xem trước", CleanPreviewedFilesAsync));
+        actions.Children.Add(ActionButton("⌕  Phân tích cache", async () => await BuildCleanupPlanAsync(), true));
+        actions.Children.Add(ActionButton("Dọn các tệp đã xem trước", async () => await CleanPreviewedFilesAsync()));
         stack.Children.Add(actions);
 
         var panel = new StackPanel();
