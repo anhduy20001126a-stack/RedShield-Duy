@@ -293,7 +293,7 @@ if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $projectText = Get-Content -Raw $projectPath
 if ($projectText -match '<Version>[^<]+</Version>') {
-  $projectText = [regex]::Replace($projectText, '<Version>[^<]+</Version>', ("<Version>" + $version + "</Version>"), 1)
+  $projectText = [regex]::Replace($projectText, '<Version>[^<]+</Version>', ("<Version>" + $version + "</Version>"))
 } else {
   $projectText = $projectText.Replace('</Project>', ('  <PropertyGroup><Version>' + $version + '</Version></PropertyGroup>' + [Environment]::NewLine + '</Project>'))
 }
