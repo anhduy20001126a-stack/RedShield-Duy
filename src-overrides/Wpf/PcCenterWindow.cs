@@ -462,6 +462,22 @@ public sealed class PcCenterWindow : Window
                 });
             }
             panel.Children.Add(BodyText(_cleanupPlan.SafetyNotice, 10));
+            var previewFiles = _cleanupPlan.Files.Take(20).ToArray();
+            if (previewFiles.Length > 0)
+            {
+                panel.Children.Add(SectionLabel("MỘT SỐ TỆP SẼ ĐƯỢC XEM XÉT"));
+                foreach (var file in previewFiles)
+                    panel.Children.Add(new TextBlock
+                    {
+                        Text = $"{file.TargetName}  ·  {Path.GetFileName(file.Path)}  ·  {FormatBytes((ulong)file.Length)}",
+                        FontSize = 9,
+                        Foreground = Brush(MutedColor),
+                        TextTrimming = TextTrimming.CharacterEllipsis,
+                        Margin = new Thickness(0, 4, 0, 0)
+                    });
+                if (_cleanupPlan.Files.Count > previewFiles.Length)
+                    panel.Children.Add(BodyText($"Còn {_cleanupPlan.Files.Count - previewFiles.Length:N0} mục khác trong danh sách xem trước.", 9));
+            }
         }
         stack.Children.Add(Card(panel));
         return NewScroll(stack);
