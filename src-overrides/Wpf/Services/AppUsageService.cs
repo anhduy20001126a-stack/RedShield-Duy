@@ -20,6 +20,8 @@ public sealed record AppUsageSummary(
 /// </summary>
 public sealed class AppUsageService : IDisposable
 {
+    public static AppUsageService Shared { get; } = new();
+
     private static readonly string DataRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "RedShield", "Usage");
