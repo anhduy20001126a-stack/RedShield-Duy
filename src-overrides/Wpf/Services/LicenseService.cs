@@ -176,6 +176,20 @@ public sealed class LicenseService
             return new(LicenseValidity.Expired, "Mã kích hoạt đã hết hạn", deviceId, null, null, 0,
                 "Mã đã quá thời hạn kích hoạt. Hãy yêu cầu mã mới.");
 
+        var (existingState, _) = LoadState();
+        if (existingState is not null)
+        {
+            var existingCheck = ValidateSignedCode(existingState.LicenseCode, deviceId);
+            if (existingCheck.IsValid && existingCheck.Claims?.LicenseId == claims.LicenseId)
+                return GetStatus();
+
+            var current = GetStatus();
+            if (current.IsActive)
+                return new(LicenseValidity.Invalid, "Thiết bị đã có giấy phép đang hoạt động", deviceId,
+                    current.ActivatedUtc, current.ExpiresUtc, current.RemainingDays,
+                    "Không thể ghi đè giấy phép còn hiệu lực. Hãy đợi hết hạn hoặc liên hệ nhà phát hành để đổi giấy phép.");
+        }
+
         var state = new LicenseState(
             activationCode!.Trim(),
             now,
@@ -252,7 +266,7 @@ public sealed class LicenseService
                 if (state is not null) candidates.Add(state);
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or CryptographicException or JsonException or Win32Exception)
         {
             foundStoredValue = true;
         }
@@ -268,7 +282,7 @@ public sealed class LicenseService
                 if (state is not null) candidates.Add(state);
             }
         }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or FormatException or CryptographicException or JsonException)
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or System.Security.SecurityException or FormatException or CryptographicException or JsonException or Win32Exception)
         {
             foundStoredValue = true;
         }
@@ -409,7 +423,7 @@ public sealed class LicenseService
     private static byte[] Base64UrlDecode(string value)
     {
         var normalized = value.Replace('-', '+').Replace('_', '/');
-        normalized += normalized.Length % 4 switch
+        normalized += (normalized.Length % 4) switch
         {
             0 => "",
             2 => "==",
