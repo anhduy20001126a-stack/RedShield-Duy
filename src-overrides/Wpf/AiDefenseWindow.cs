@@ -223,6 +223,7 @@ public sealed class AiDefenseWindow : Window
         var pathRow = new Grid { Margin = new Thickness(0, 8, 0, 10) };
         pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         _filePath = new TextBox
         {
             Background = Brush("#111C2D"),
@@ -236,13 +237,16 @@ public sealed class AiDefenseWindow : Window
         var browse = MakeButton("Chọn tệp…", (_, _) => BrowseFile());
         Grid.SetColumn(browse, 1);
         pathRow.Children.Add(browse);
+        var browseFolder = MakeButton("Chọn thư mục…", (_, _) => BrowseFolder());
+        Grid.SetColumn(browseFolder, 2);
+        pathRow.Children.Add(browseFolder);
         stack.Children.Add(pathRow);
 
         var buttons = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
-        buttons.Children.Add(MakeButton("✦  Phân tích AI cục bộ", async (_, _) => await AnalyzeFileAsync(), true));
-        buttons.Children.Add(MakeButton("Quét Microsoft Defender", async (_, _) => await RunDefenderAuditAsync()));
+        buttons.Children.Add(MakeButton("✦  Phân tích tĩnh AI", async (_, _) => await AnalyzeFileAsync(), true));
+        buttons.Children.Add(MakeButton("Quét sâu toàn mục bằng Defender", async (_, _) => await RunDefenderAuditAsync()));
         buttons.Children.Add(MakeButton("Quét & xử lý bằng Defender", async (_, _) => await RunDefenderRemediationAsync(), true));
-        buttons.Children.Add(MakeButton("Đưa vào kho cách ly", async (_, _) => await QuarantineFileAsync()));
+        buttons.Children.Add(MakeButton("Đưa tệp vào kho cách ly", async (_, _) => await QuarantineFileAsync()));
         stack.Children.Add(buttons);
 
         _fileSummary = new TextBlock
@@ -258,7 +262,7 @@ public sealed class AiDefenseWindow : Window
         resultPanel.Children.Add(_fileSummary);
         _fileDetails = new TextBlock
         {
-            Text = "Phân tích tĩnh chỉ thu thập metadata, hash và một mẫu dữ liệu trong bộ nhớ. Nội dung tệp không được gửi lên Internet.",
+            Text = "Phân tích AI tĩnh lấy tối đa 3 mẫu 1 MiB ở đầu/giữa/cuối và tính SHA-256 trên toàn bộ tệp. Muốn quét toàn bộ nội dung tệp hoặc thư mục, hãy dùng Quét sâu toàn mục bằng Microsoft Defender. Nội dung tệp không được gửi lên Internet.",
             FontSize = 11,
             Foreground = Brush("#AAB8CA"),
             TextWrapping = TextWrapping.Wrap,
@@ -510,18 +514,37 @@ public sealed class AiDefenseWindow : Window
             Title = "Chọn tệp để phân tích bằng RED SHIELD AI",
             CheckFileExists = true,
             Multiselect = false,
-            Filter = "Tệp thực thi và script|*.exe;*.dll;*.scr;*.com;*.msi;*.ps1;*.bat;*.cmd;*.vbs;*.js;*.hta|Tất cả tệp|*.*"
+            Filter = "Tệp thực thi và script|*.exe;*.dll;*.scr;*.com;*.cpl;*.msi;*.ps1;*.psm1;*.bat;*.cmd;*.vbs;*.vbe;*.js;*.jse;*.hta;*.wsf|Tài liệu Office và PDF|*.doc;*.docx;*.docm;*.xls;*.xlsx;*.xlsm;*.ppt;*.pptx;*.pptm;*.pdf;*.rtf;*.odt;*.ods;*.odp|Tệp nén|*.zip;*.7z;*.rar;*.tar;*.gz;*.cab;*.iso|Ảnh và media|*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.mp3;*.mp4;*.mkv;*.wav|Tất cả tệp|*.*"
         };
         if (dialog.ShowDialog(this) == true)
             _filePath.Text = dialog.FileName;
     }
 
+    private void BrowseFolder()
+    {
+        var dialog = new OpenFolderDialog
+        {
+            Title = "Chọn thư mục cần quét sâu bằng Microsoft Defender",
+            Multiselect = false
+        };
+        if (dialog.ShowDialog(this) == true)
+        {
+            _filePath.Text = dialog.FolderName;
+            _lastFileAssessment = null;
+            _fileSummary.Text = "Đã chọn thư mục. Dùng Quét sâu toàn mục bằng Defender để kiểm tra nội dung bên trong.";
+            _fileDetails.Text = "Phân tích AI tĩnh hiện áp dụng cho từng tệp. Quét thư mục được chuyển cho Microsoft Defender.";
+            _evidenceList.ItemsSource = null;
+        }
+    }
+
     private async Task AnalyzeFileAsync()
     {
         var path = _filePath.Text.Trim();
-        if (string.IsNullOrWhiteSpace(path))
+        if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            MessageBox.Show(this, "Hãy chọn một tệp trước.", "AI File Analyzer", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, Directory.Exists(path)
+                ? "Bạn đã chọn thư mục. Hãy dùng Quét sâu toàn mục bằng Defender."
+                : "Hãy chọn một tệp hợp lệ trước.", "AI File Analyzer", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
@@ -540,6 +563,8 @@ public sealed class AiDefenseWindow : Window
                 $"Authenticode: {(_lastFileAssessment.HasAuthenticodeSignature ? "Có" : "Không")} · " +
                 $"Chuỗi chứng thư tin cậy: {(_lastFileAssessment.SignatureChainTrusted ? "Có" : "Không / chưa xác minh")}{Environment.NewLine}" +
                 $"Entropy mẫu: {_lastFileAssessment.SampleEntropy:F2}/8.0 · " +
+                $"Đã lấy mẫu: {_lastFileAssessment.SampledBytes:N0} byte · thời gian phân tích: {_lastFileAssessment.AnalysisDurationMs:N0} ms{Environment.NewLine}" +
+                $"{_lastFileAssessment.AnalysisMode}{Environment.NewLine}" +
                 $"Thời điểm: {_lastFileAssessment.AnalyzedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm:ss}{Environment.NewLine}" +
                 $"SHA-256: {_lastFileAssessment.Sha256}{Environment.NewLine}" +
                 $"Khuyến nghị: {_lastFileAssessment.Recommendation}";
@@ -558,20 +583,22 @@ public sealed class AiDefenseWindow : Window
 
     private async Task RunDefenderAuditAsync()
     {
-        if (_lastFileAssessment is null)
+        var target = _filePath.Text.Trim();
+        if (string.IsNullOrWhiteSpace(target) || (!File.Exists(target) && !Directory.Exists(target)))
         {
-            MessageBox.Show(this, "Hãy chạy phân tích AI trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Hãy chọn một tệp hoặc thư mục hợp lệ trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var choice = MessageBox.Show(this,
-            "Microsoft Defender sẽ quét tệp ở chế độ -DisableRemediation. Lệnh này không yêu cầu Defender tự xử lý phát hiện. Tiếp tục?",
-            "Xác nhận quét an toàn", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            "Microsoft Defender sẽ quét toàn bộ mục đã chọn ở chế độ -DisableRemediation. Defender sẽ kiểm tra nội dung theo engine bảo vệ của Windows nhưng RED SHIELD không yêu cầu tự xử lý trong bước audit này. Tiếp tục?",
+            "Xác nhận quét sâu an toàn", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (choice != MessageBoxResult.Yes) return;
 
+        _fileDetails.Text = "Đang yêu cầu Microsoft Defender quét sâu toàn bộ mục đã chọn. Thời gian phụ thuộc dung lượng và loại tệp...";
         try
         {
-            var result = await _defense.ScanWithDefenderWithoutRemediationAsync(_lastFileAssessment.FilePath);
+            var result = await _defense.ScanWithDefenderWithoutRemediationAsync(target);
             var detail = $"Exit code: {result.ExitCode}{Environment.NewLine}{result.Verdict}{Environment.NewLine}{result.Output}";
             _fileDetails.Text += Environment.NewLine + Environment.NewLine + "KẾT QUẢ MICROSOFT DEFENDER:" + Environment.NewLine + detail;
             MessageBox.Show(this, detail, "Kết quả quét Defender", MessageBoxButton.OK,
@@ -585,20 +612,21 @@ public sealed class AiDefenseWindow : Window
 
     private async Task RunDefenderRemediationAsync()
     {
-        if (_lastFileAssessment is null)
+        var target = _filePath.Text.Trim();
+        if (string.IsNullOrWhiteSpace(target) || (!File.Exists(target) && !Directory.Exists(target)))
         {
-            MessageBox.Show(this, "Hãy chạy phân tích AI trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(this, "Hãy chọn một tệp hoặc thư mục hợp lệ trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
         var choice = MessageBox.Show(this,
-            "Yêu cầu Microsoft Defender quét tệp ở chế độ xử lý bình thường. Nếu Defender xác nhận mối đe dọa, chính sách của Defender có thể cách ly hoặc xử lý tệp. RED SHIELD không tự xóa tệp. Tiếp tục?",
+            "Yêu cầu Microsoft Defender quét mục đã chọn ở chế độ xử lý bình thường. Nếu Defender xác nhận mối đe dọa, chính sách Defender có thể cách ly hoặc xử lý tệp. RED SHIELD không tự xóa tệp. Tiếp tục?",
             "Xác nhận quét và xử lý", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.Yes) return;
 
         try
         {
-            var result = await _defense.ScanAndRemediateWithDefenderAsync(_lastFileAssessment.FilePath);
+            var result = await _defense.ScanAndRemediateWithDefenderAsync(target);
             var detail = $"Exit code: {result.ExitCode}{Environment.NewLine}{result.Verdict}{Environment.NewLine}{result.Output}";
             _fileDetails.Text += Environment.NewLine + Environment.NewLine + "KẾT QUẢ XỬ LÝ MICROSOFT DEFENDER:" + Environment.NewLine + detail;
             MessageBox.Show(this, detail, "Kết quả Microsoft Defender", MessageBoxButton.OK,
