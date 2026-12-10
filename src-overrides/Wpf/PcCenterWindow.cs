@@ -8,7 +8,7 @@ namespace RedShield.Desktop;
 
 /// <summary>
 /// A compact, modern PC workspace for hardware inventory, health checks,
-/// foreground-app usage and preview-first cache cleanup.
+/// cửa sổ đang hoạt động-app usage and preview-first cache cleanup.
 /// </summary>
 public sealed class PcCenterWindow : Window
 {
@@ -34,7 +34,7 @@ public sealed class PcCenterWindow : Window
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.2 · PC Center";
+        Title = "RED SHIELD 3.2 · Trung tâm PC";
         Width = 1140;
         Height = 780;
         MinWidth = 800;
@@ -87,7 +87,7 @@ public sealed class PcCenterWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "PC CENTER  ·  3.2",
+            Text = "TRUNG TÂM PC  ·  3.2",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(MutedColor)
@@ -115,7 +115,7 @@ public sealed class PcCenterWindow : Window
             {
                 Children =
                 {
-                    new TextBlock { Text = "LOCAL-FIRST", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) },
+                    new TextBlock { Text = "DỮ LIỆU LƯU TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) },
                     new TextBlock { Text = "Dữ liệu phần cứng và thời gian ứng dụng được giữ trên máy.", FontSize = 10, TextWrapping = TextWrapping.Wrap, Foreground = Brush(MutedColor), Margin = new Thickness(0,5,0,0) }
                 }
             }
@@ -219,7 +219,7 @@ public sealed class PcCenterWindow : Window
                 break;
             case "Usage":
                 _pageTitle.Text = "Thời gian sử dụng";
-                _pageSubtitle.Text = "Thống kê ứng dụng đang ở foreground trong thời gian RED SHIELD chạy.";
+                _pageSubtitle.Text = "Thống kê ứng dụng đang ở cửa sổ đang hoạt động trong thời gian RED SHIELD chạy.";
                 _pageHost.Content = BuildUsagePage();
                 break;
             case "Cleanup":
@@ -268,7 +268,7 @@ public sealed class PcCenterWindow : Window
             {
                 Children =
                 {
-                    new TextBlock { Text = "PROACTIVE PC CARE", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(201, 30, 58)) },
+                    new TextBlock { Text = "CHĂM SÓC VÀ BẢO VỆ PC", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(201, 30, 58)) },
                     new TextBlock { Text = "Hiểu rõ máy tính. Khắc phục đúng vấn đề.", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor), Margin = new Thickness(0,7,0,5) },
                     new TextBlock { Text = "Đọc thông số thực tế, đánh giá các hạng mục an toàn và theo dõi mức sử dụng ứng dụng trong thời gian RED SHIELD hoạt động.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(71, 85, 105)) }
                 }
@@ -277,7 +277,7 @@ public sealed class PcCenterWindow : Window
 
         var cards = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, 0, 13) };
         var hw = _assessment?.Hardware;
-        cards.Children.Add(MetricCard("PC HEALTH SCORE", _assessment is null ? "--" : _assessment.Score + "/100", _assessment?.Grade ?? "Chưa đánh giá", AccentColor));
+        cards.Children.Add(MetricCard("ĐIỂM SỨC KHỎE PC", _assessment is null ? "--" : _assessment.Score + "/100", _assessment?.Grade ?? "Chưa đánh giá", AccentColor));
         cards.Children.Add(MetricCard("CPU", hw?.LogicalProcessors.ToString() ?? "--", "Logical processors", Color.FromRgb(72, 133, 204)));
         cards.Children.Add(MetricCard("RAM", hw is null ? "--" : FormatBytes(hw.TotalRamBytes), hw is null ? "Chưa đọc" : $"Đang dùng {_assessment!.MemoryLoadPercent}%", GreenColor));
         cards.Children.Add(MetricCard("Ổ HỆ THỐNG", hw?.Drives.FirstOrDefault(x => x.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } drive
@@ -326,7 +326,7 @@ public sealed class PcCenterWindow : Window
         row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
 
         var scoreStack = new StackPanel();
-        scoreStack.Children.Add(SectionLabel("PC HEALTH SCORE"));
+        scoreStack.Children.Add(SectionLabel("ĐIỂM SỨC KHỎE PC"));
         var score = new TextBlock
         {
             Text = _assessment is null ? "--" : _assessment.Score + "/100",
@@ -404,13 +404,13 @@ public sealed class PcCenterWindow : Window
         var summary = _usage.GetSummary(7);
         var stack = NewPageStack();
         var cards = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 13) };
-        cards.Children.Add(MetricCard("HÔM NAY", FormatDuration(TimeSpan.FromSeconds(summary.DeviceActiveSecondsToday)), "Tổng thời gian ứng dụng foreground", GreenColor));
+        cards.Children.Add(MetricCard("HÔM NAY", FormatDuration(TimeSpan.FromSeconds(summary.DeviceActiveSecondsToday)), "Tổng thời gian ứng dụng cửa sổ đang hoạt động", GreenColor));
         cards.Children.Add(MetricCard("7 NGÀY", FormatDuration(TimeSpan.FromSeconds(summary.DeviceActiveSecondsLast7Days)), "Tổng thời gian hoạt động đã ghi nhận", Color.FromRgb(72, 133, 204)));
         stack.Children.Add(cards);
 
         var info = Card(new TextBlock
         {
-            Text = "Cách đo: RED SHIELD lấy ứng dụng đang ở foreground và thời gian idle của Windows theo chu kỳ 5 giây. Chỉ ghi tên tiến trình và thời lượng; không ghi tiêu đề cửa sổ, phím bấm, URL hay nội dung tài liệu. Bộ theo dõi chỉ hoạt động khi RED SHIELD đang chạy.",
+            Text = "Cách đo: RED SHIELD lấy ứng dụng đang ở cửa sổ đang hoạt động và thời gian idle của Windows theo chu kỳ 5 giây. Chỉ ghi tên tiến trình và thời lượng; không ghi tiêu đề cửa sổ, phím bấm, URL hay nội dung tài liệu. Bộ theo dõi chỉ hoạt động khi RED SHIELD đang chạy.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush(MutedColor)
@@ -590,13 +590,13 @@ public sealed class PcCenterWindow : Window
         var stack = NewPageStack();
         AddGuideItem(stack, "01", "Kiểm tra sức khỏe máy", "Mở mục Sức khỏe máy tính và nhấn Quét sức khỏe toàn diện. RED SHIELD đọc CPU, RAM, Windows, ổ đĩa, Defender, Firewall và các vấn đề có thể xác minh. Mỗi vấn đề đi kèm lý do và cách khắc phục.");
         AddGuideItem(stack, "02", "Phân tích hoặc quét tệp", "Mở AI Defense → Phân tích tệp. Chế độ nhanh chỉ là triage tĩnh trên mẫu và hash. Khi cần kiểm tra toàn bộ nội dung, chọn Quét sâu bằng Microsoft Defender; kết quả Defender là nguồn xác minh malware chính.");
-        AddGuideItem(stack, "03", "Xem thời gian ứng dụng", "Mở Thời gian sử dụng để xem thời gian ứng dụng ở foreground. Theo dõi bắt đầu khi RED SHIELD đang chạy và dừng khi đóng phần mềm. Thống kê chỉ lưu tên tiến trình và thời lượng.");
+        AddGuideItem(stack, "03", "Xem thời gian ứng dụng", "Mở Thời gian sử dụng để xem thời gian ứng dụng ở cửa sổ đang hoạt động. Theo dõi bắt đầu khi RED SHIELD đang chạy và dừng khi đóng phần mềm. Thống kê chỉ lưu tên tiến trình và thời lượng.");
         AddGuideItem(stack, "04", "Dọn cache mà không đụng dữ liệu cá nhân", "Nhấn Phân tích cache để xem trước. Chỉ sau khi đọc danh sách và dung lượng mới nhấn Dọn. Không xóa Documents, Desktop, Downloads, cookie, lịch sử hoặc mật khẩu trình duyệt.");
         AddGuideItem(stack, "05", "Đọc báo cáo và lịch sử", "Dùng lịch sử quét, lịch sử mối đe dọa và báo cáo PDF để kiểm tra việc đã làm. Điểm PC Health không phải chứng nhận máy sạch hay kết quả benchmark.");
         AddGuideItem(stack, "06", "Quyền riêng tư AI", "AI phân tích tĩnh tại máy. Trợ lý cloud chỉ gửi dữ liệu sau khi bạn bật tùy chọn; không gửi nội dung tệp. Hãy chỉ dùng API key của chính bạn và không nhập dữ liệu bí mật.");
         stack.Children.Add(Card(new TextBlock
         {
-            Text = "Khuyến nghị: giữ Microsoft Defender Real-time Protection và Windows Firewall bật. Không làm theo hướng dẫn yêu cầu tắt các lớp bảo vệ này để “sửa lỗi”.",
+            Text = "Khuyến nghị: giữ Microsoft Defender Bảo vệ thời gian thực và Tường lửa Windows bật. Không làm theo hướng dẫn yêu cầu tắt các lớp bảo vệ này để “sửa lỗi”.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush(Color.FromRgb(143, 94, 25))

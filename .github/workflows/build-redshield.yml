@@ -115,7 +115,7 @@ jobs:
           $mainXamlPath = '.\\Wpf\\MainWindow.xaml'
           $mainXaml = Get-Content -Raw $mainXamlPath
           $oldWindowSpec = 'Title="RED SHIELD 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
-          $newWindowSpec = 'Title="RED SHIELD 3.2 · PC Center &amp; AI Defense" Width="1200" Height="780" MinWidth="880" MinHeight="600" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
+          $newWindowSpec = 'Title="RED SHIELD 3.2 · Trung tâm bảo vệ" Width="1200" Height="780" MinWidth="880" MinHeight="600" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
           if (-not $mainXaml.Contains($oldWindowSpec)) { throw 'Unexpected MainWindow.xaml window declaration; refusing to patch.' }
           $mainXaml = $mainXaml.Replace($oldWindowSpec, $newWindowSpec)
           # Remove the former CenterScreen declaration; Manual is set exactly once above.

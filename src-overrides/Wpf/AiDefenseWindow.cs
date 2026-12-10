@@ -41,7 +41,7 @@ public sealed class AiDefenseWindow : Window
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.2 · AI Defense Center";
+        Title = "RED SHIELD 3.2 · Phòng thủ AI";
         Width = 1120;
         Height = 760;
         MinWidth = 780;
@@ -71,7 +71,7 @@ public sealed class AiDefenseWindow : Window
         var brand = new StackPanel();
         brand.Children.Add(new TextBlock
         {
-            Text = "RED SHIELD  /  AI DEFENSE CENTER",
+            Text = "RED SHIELD  /  TRUNG TÂM PHÒNG THỦ AI",
             FontSize = 11,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#C91E3A")
@@ -101,7 +101,7 @@ public sealed class AiDefenseWindow : Window
             VerticalAlignment = VerticalAlignment.Center,
             Child = new TextBlock
             {
-                Text = "●  LOCAL-FIRST ANALYSIS",
+                Text = "●  PHÂN TÍCH TẠI MÁY",
                 Foreground = Brush("#16865B"),
                 FontSize = 10,
                 FontWeight = FontWeights.Bold
@@ -125,7 +125,7 @@ public sealed class AiDefenseWindow : Window
         };
         tabs.Items.Add(new TabItem { Header = "01  ·  Tổng quan", Content = BuildOverviewTab() });
         tabs.Items.Add(new TabItem { Header = "02  ·  Phân tích tệp", Content = BuildFileTab() });
-        tabs.Items.Add(new TabItem { Header = "03  ·  AI Assistant", Content = BuildAssistantTab() });
+        tabs.Items.Add(new TabItem { Header = "03  ·  Trợ lý AI", Content = BuildAssistantTab() });
         Grid.SetRow(tabs, 1);
         root.Children.Add(tabs);
         return root;
@@ -194,7 +194,7 @@ public sealed class AiDefenseWindow : Window
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.4, GridUnitType.Star) });
 
         var scorePanel = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
-        scorePanel.Children.Add(Label("AI SECURITY SCORE"));
+        scorePanel.Children.Add(Label("ĐIỂM AN TOÀN AI"));
         _scoreText = new TextBlock { Text = "--/100", FontSize = 38, FontWeight = FontWeights.Bold, Foreground = Brush("#1E293B"), Margin = new Thickness(0, 7, 0, 4) };
         scorePanel.Children.Add(_scoreText);
         _scoreBar = new ProgressBar { Minimum = 0, Maximum = 100, Height = 12, Foreground = Brush("#16865B"), Background = Brush("#E2E8F0"), Margin = new Thickness(0, 4, 0, 9) };
@@ -380,12 +380,12 @@ public sealed class AiDefenseWindow : Window
         endpointGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1.5, GridUnitType.Star) });
         endpointGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         var endpointPanel = new StackPanel { Margin = new Thickness(0, 0, 8, 0) };
-        endpointPanel.Children.Add(Label("ENDPOINT HTTPS"));
+        endpointPanel.Children.Add(Label("ĐỊA CHỈ API HTTPS"));
         _apiEndpoint = NewTextBox("https://api.openai.com/v1/chat/completions");
         endpointPanel.Children.Add(_apiEndpoint);
         endpointGrid.Children.Add(endpointPanel);
         var modelPanel = new StackPanel();
-        modelPanel.Children.Add(Label("MODEL"));
+        modelPanel.Children.Add(Label("MÔ HÌNH"));
         _apiModel = NewTextBox("gpt-4o-mini");
         modelPanel.Children.Add(_apiModel);
         Grid.SetColumn(modelPanel, 1);
@@ -393,7 +393,7 @@ public sealed class AiDefenseWindow : Window
         stack.Children.Add(endpointGrid);
 
         var keyPanel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
-        keyPanel.Children.Add(Label("API KEY"));
+        keyPanel.Children.Add(Label("KHÓA API"));
         _apiKey = new PasswordBox
         {
             Background = Brush("#FFFFFF"),
@@ -573,7 +573,7 @@ public sealed class AiDefenseWindow : Window
     {
         var dialog = new OpenFileDialog
         {
-            Title = "Chọn tệp để phân tích bằng RED SHIELD AI",
+            Title = "Chọn tệp để phân tích",
             CheckFileExists = true,
             Multiselect = false,
             Filter = "Tệp thực thi và script|*.exe;*.dll;*.scr;*.com;*.cpl;*.msi;*.ps1;*.psm1;*.bat;*.cmd;*.vbs;*.vbe;*.js;*.jse;*.hta;*.wsf|Tài liệu Office và PDF|*.doc;*.docx;*.docm;*.xls;*.xlsx;*.xlsm;*.ppt;*.pptx;*.pptm;*.pdf;*.rtf;*.odt;*.ods;*.odp|Tệp nén|*.zip;*.7z;*.rar;*.tar;*.gz;*.cab;*.iso|Ảnh và media|*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.mp3;*.mp4;*.mkv;*.wav|Tất cả tệp|*.*"

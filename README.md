@@ -8,9 +8,7 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 
 - **Unified interface**: consistent light visual language across Dashboard, AI Defense and PC Center; compact responsive windows; clear active navigation; styled controls and cards.
 - **AI Defense tabs**: explicit header template to prevent theme-dependent blank tabs; file analysis and assistant pages use matching cards, fields and buttons.
-
-
-- **PC Center**: redesigned workspace with the shared light design system with overview, PC Health, App Usage, Safe Cache Cleanup and a built-in Vietnamese user guide.
+- **PC Center**: redesigned workspace with the shared light design system: overview, PC Health, App Usage, Safe Cache Cleanup and a built-in Vietnamese user guide.
 - **PC Health**: reads CPU, GPU where available, RAM, Windows, fixed-disk capacity, uptime, basic startup entries, Defender and Firewall posture, and active Defender threat history. Each issue includes evidence and a remediation suggestion.
 - **Defender Full Scan**: a separate, user-confirmed full-system malware scan using Microsoft Defender. Defender may remediate detections according to Windows policy; review Protection History after the scan.
 - **App Usage**: foreground-process time accounting while RED SHIELD is running, plus per-app daily reminder limits. Stores executable names and durations only; no window titles, keystrokes, URLs or document content. Limits notify in PC Center and do not forcibly close apps.
@@ -30,6 +28,6 @@ Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionall
 
 ## Build
 
-Push to main or run **Actions → Build RED SHIELD 3.2 PC Center and AI Defense Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
+Push to main or run **Actions → Build RED SHIELD 3.2 Unified UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
 Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.

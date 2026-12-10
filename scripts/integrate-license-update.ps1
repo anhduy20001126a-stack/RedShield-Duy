@@ -73,7 +73,7 @@ Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 $aiNavMarker = '      <Button x:Name="NavLicense"'
 if (-not $mainXaml.Contains('x:Name="NavAiDefense"')) {
   if (-not $mainXaml.Contains($aiNavMarker)) { throw 'License navigation insertion point missing for AI Defense.' }
-  $aiNavButton = '      <Button x:Name="NavAiDefense" Style="{StaticResource NavButton}" Tag="AiDefense" Click="OpenAiDefense_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="✦" FontSize="17" Width="28" Foreground="#F06A78"/><TextBlock Text="AI Defense Center" VerticalAlignment="Center"/></StackPanel></Button>'
+  $aiNavButton = '      <Button x:Name="NavAiDefense" Style="{StaticResource NavButton}" Tag="AiDefense" Click="OpenAiDefense_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="✦" FontSize="17" Width="28" Foreground="#F06A78"/><TextBlock Text="Phòng thủ AI" VerticalAlignment="Center"/></StackPanel></Button>'
   $mainXaml = $mainXaml.Replace($aiNavMarker, $aiNavButton + [Environment]::NewLine + $aiNavMarker)
 }
 
@@ -82,7 +82,7 @@ Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 $pcNavMarker = '      <Button x:Name="NavAiDefense"'
 if (-not $mainXaml.Contains('x:Name="NavPcCenter"')) {
   if (-not $mainXaml.Contains($pcNavMarker)) { throw 'AI Defense navigation insertion point missing for PC Center.' }
-  $pcNavButton = '      <Button x:Name="NavPcCenter" Style="{StaticResource NavButton}" Tag="PcCenter" Click="OpenPcCenter_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="◫" FontSize="17" Width="28" Foreground="#69B8F2"/><TextBlock Text="PC Center" VerticalAlignment="Center"/></StackPanel></Button>'
+  $pcNavButton = '      <Button x:Name="NavPcCenter" Style="{StaticResource NavButton}" Tag="PcCenter" Click="OpenPcCenter_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="◫" FontSize="17" Width="28" Foreground="#69B8F2"/><TextBlock Text="Trung tâm PC" VerticalAlignment="Center"/></StackPanel></Button>'
   $mainXaml = $mainXaml.Replace($pcNavMarker, $pcNavButton + [Environment]::NewLine + $pcNavMarker)
 }
 Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
