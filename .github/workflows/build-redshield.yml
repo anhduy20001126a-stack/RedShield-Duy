@@ -240,10 +240,14 @@ jobs:
                   </StackPanel>
                  </Border>
           '@
-          $securityInsertMarker = '</ScrollViewer>'
           if (-not $mainXaml.Contains('x:Name="ThreatDetectionsList"')) {
-            if (-not $mainXaml.Contains($securityInsertMarker)) { throw 'Could not find the security-center ScrollViewer closing marker.' }
-            $mainXaml = $mainXaml.Replace($securityInsertMarker, $securityPanels + [Environment]::NewLine + $securityInsertMarker)
+            $securityPageIndex = $mainXaml.IndexOf('x:Name="SecurityPage"', [StringComparison]::Ordinal)
+            if ($securityPageIndex -lt 0) { throw 'SecurityPage was not added before threat panel insertion.' }
+            $securityScrollEnd = $mainXaml.IndexOf('</ScrollViewer>', $securityPageIndex, [StringComparison]::Ordinal)
+            if ($securityScrollEnd -lt 0) { throw 'Could not find the SecurityPage ScrollViewer closing tag.' }
+            $securityStackEnd = $mainXaml.LastIndexOf('</StackPanel>', $securityScrollEnd, StringComparison]::Ordinal)
+            if ($securityStackEnd -lt $securityPageIndex) { throw 'Could not find the SecurityPage content StackPanel closing tag.' }
+            $mainXaml = $mainXaml.Insert($securityStackEnd, $securityPanels + [Environment]::NewLine)
           }
 
           # Add a Defender scan action for a verified item still held in Red Shield quarantine.
