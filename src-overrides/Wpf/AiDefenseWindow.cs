@@ -155,8 +155,9 @@ public sealed class AiDefenseWindow : Window
             Foreground = Brush("#8797AE"),
             Margin = new Thickness(0, 10, 0, 0)
         });
-        Grid.SetColumn(Card(scorePanel), 0);
-        grid.Children.Add(Card(scorePanel));
+        var scoreCard = Card(scorePanel);
+        Grid.SetColumn(scoreCard, 0);
+        grid.Children.Add(scoreCard);
 
         var summaryPanel = new StackPanel();
         summaryPanel.Children.Add(Label("TÓM TẮT THỰC TẾ"));
