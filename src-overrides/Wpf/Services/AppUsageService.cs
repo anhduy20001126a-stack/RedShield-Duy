@@ -20,12 +20,11 @@ public sealed record AppUsageSummary(
 /// </summary>
 public sealed class AppUsageService : IDisposable
 {
-    public static AppUsageService Shared { get; } = new();
-
     private static readonly string DataRoot = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "RedShield", "Usage");
     private static readonly string DataPath = Path.Combine(DataRoot, "app-usage.json");
+    public static AppUsageService Shared { get; } = new();
     private const int PollIntervalMilliseconds = 5000;
     private const uint IdleThresholdMilliseconds = 120_000;
 
