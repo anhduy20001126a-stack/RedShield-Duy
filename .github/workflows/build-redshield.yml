@@ -1006,12 +1006,12 @@ jobs:
           ./build.ps1
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
 
-      - name: Smoke-test RED SHIELD AI file analysis
+      - name: Smoke-test AI and PC Center services
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
           dotnet run --project '.\\tools\\AiDefenseSmoke\\AiDefenseSmoke.csproj' -c Release
-          if ($LASTEXITCODE -ne 0) { throw "AI Defense smoke test failed with exit code $LASTEXITCODE." }
+          if ($LASTEXITCODE -ne 0) { throw "AI and PC Center smoke tests failed with exit code $LASTEXITCODE." }
 
       - name: Smoke-test Vietnamese security PDF report generation
         shell: pwsh
