@@ -292,7 +292,8 @@ public sealed class QuarantineService
         if (string.IsNullOrWhiteSpace(entry.OriginalPath) || !Path.IsPathFullyQualified(entry.OriginalPath)) return false;
         if (string.IsNullOrWhiteSpace(entry.OriginalName) ||
             !string.Equals(entry.OriginalName, Path.GetFileName(entry.OriginalPath), StringComparison.OrdinalIgnoreCase)) return false;
-        if (entry.Length < 0 || entry.Sha256.Length != 64 || entry.Sha256.Any(c => !Uri.IsHexDigit(c))) return false;
+        if (entry.Length < 0 || string.IsNullOrWhiteSpace(entry.Sha256) ||
+            entry.Sha256.Length != 64 || entry.Sha256.Any(c => !Uri.IsHexDigit(c))) return false;
         return true;
     }
 
