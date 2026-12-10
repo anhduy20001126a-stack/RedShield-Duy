@@ -23,7 +23,7 @@ public sealed class PcCenterWindow : Window
 
     private readonly PcDiagnosticsService _diagnostics = new();
     private readonly SafeCacheCleanupService _cleanup = new();
-    private readonly AppUsageService _usage = new();
+    private readonly AppUsageService _usage = AppUsageService.Shared;
 
     private ContentControl _pageHost = null!;
     private TextBlock _pageTitle = null!;
