@@ -395,14 +395,89 @@ public sealed class PcCenterWindow : Window
         });
         stack.Children.Add(info);
 
+        var limitPanel = new StackPanel();
+        limitPanel.Children.Add(SectionLabel("GIỚI HẠN SỬ DỤNG MỖI NGÀY"));
+        limitPanel.Children.Add(BodyText("Đặt ngưỡng nhắc nhở theo ứng dụng. RED SHIELD hiển thị khi vượt ngưỡng trong PC Center; không tự đóng hoặc chặn ứng dụng.", 10));
+        var limitControls = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
+        var appPicker = new ComboBox
+        {
+            Width = 220,
+            MinHeight = 34,
+            Background = Brush(PanelAltColor),
+            Foreground = Brush(TextColor),
+            BorderBrush = Brush(Color.FromRgb(55, 75, 100)),
+            Padding = new Thickness(7),
+            ItemsSource = summary.TodayApps.Concat(summary.Last7DaysApps)
+                .Select(x => x.Executable)
+                .Where(x => !string.IsNullOrWhiteSpace(x))
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(x => x, StringComparer.OrdinalIgnoreCase)
+                .ToArray()
+        };
+        if (appPicker.Items.Count > 0) appPicker.SelectedIndex = 0;
+        var minutesInput = new TextBox
+        {
+            Text = "60",
+            Width = 80,
+            MinHeight = 34,
+            Padding = new Thickness(8),
+            Background = Brush(PanelAltColor),
+            Foreground = Brush(TextColor),
+            BorderBrush = Brush(Color.FromRgb(55, 75, 100)),
+            VerticalContentAlignment = VerticalAlignment.Center,
+            Margin = new Thickness(7, 0, 7, 0)
+        };
+        limitControls.Children.Add(appPicker);
+        limitControls.Children.Add(minutesInput);
+        limitControls.Children.Add(ActionButton("Lưu giới hạn (phút/ngày)", () =>
+        {
+            if (appPicker.SelectedItem is not string executable ||
+                !int.TryParse(minutesInput.Text, out var minutes) || minutes is < 1 or > 1440)
+            {
+                MessageBox.Show(this, "Chọn ứng dụng và nhập giới hạn từ 1 đến 1440 phút mỗi ngày.", "Giới hạn ứng dụng", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+            _usage.SetDailyLimit(executable, minutes);
+            Navigate("Usage");
+        }, true));
+        limitPanel.Children.Add(limitControls);
+
+        var configuredLimits = _usage.GetDailyLimits();
+        if (configuredLimits.Count > 0)
+        {
+            limitPanel.Children.Add(BodyText("GIỚI HẠN ĐÃ LƯU", 9));
+            foreach (var limit in configuredLimits.OrderBy(x => x.Key, StringComparer.OrdinalIgnoreCase))
+            {
+                var line = new Grid { Margin = new Thickness(0, 5, 0, 0) };
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+                line.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+                line.Children.Add(new TextBlock
+                {
+                    Text = $"{limit.Key}  ·  {limit.Value} phút/ngày",
+                    FontSize = 10,
+                    Foreground = Brush(TextColor),
+                    VerticalAlignment = VerticalAlignment.Center
+                });
+                var remove = ActionButton("Gỡ", () =>
+                {
+                    _usage.RemoveDailyLimit(limit.Key);
+                    Navigate("Usage");
+                });
+                Grid.SetColumn(remove, 1);
+                line.Children.Add(remove);
+                limitPanel.Children.Add(line);
+            }
+        }
+        stack.Children.Add(Card(limitPanel));
+
         var todayPanel = new StackPanel { Margin = new Thickness(0, 13, 0, 0) };
         todayPanel.Children.Add(SectionLabel("ỨNG DỤNG HÔM NAY"));
-        AddUsageRows(todayPanel, summary.TodayApps);
+        AddUsageRows(todayPanel, summary.TodayApps, true);
         stack.Children.Add(Card(todayPanel));
 
         var weekPanel = new StackPanel { Margin = new Thickness(0, 12, 0, 0) };
         weekPanel.Children.Add(SectionLabel("ỨNG DỤNG TRONG 7 NGÀY"));
-        AddUsageRows(weekPanel, summary.Last7DaysApps);
+        AddUsageRows(weekPanel, summary.Last7DaysApps, false);
         stack.Children.Add(Card(weekPanel));
 
         var actions = new WrapPanel { Margin = new Thickness(0, 12, 0, 0) };
@@ -654,8 +729,9 @@ public sealed class PcCenterWindow : Window
         return card;
     }
 
-    private void AddUsageRows(Panel panel, IReadOnlyList<AppUsageRow> rows)
+    private void AddUsageRows(Panel panel, IReadOnlyList<AppUsageRow> rows, bool showDailyLimit)
     {
+        var limits = _usage.GetDailyLimits();
         if (rows.Count == 0)
         {
             panel.Children.Add(BodyText("Chưa có dữ liệu. Hãy để RED SHIELD chạy trong lúc sử dụng máy để bắt đầu ghi nhận.", 10));
@@ -668,7 +744,20 @@ public sealed class PcCenterWindow : Window
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.Children.Add(new TextBlock { Text = row.DisplayName, FontSize = 10, Foreground = Brush(TextColor), VerticalAlignment = VerticalAlignment.Center });
-            var time = new TextBlock { Text = FormatDuration(TimeSpan.FromSeconds(row.Seconds)), FontSize = 10, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) };
+            var exceeded = showDailyLimit && limits.TryGetValue(row.Executable, out var dailyLimit) &&
+                row.Seconds >= dailyLimit * 60L;
+            var timeLabel = FormatDuration(TimeSpan.FromSeconds(row.Seconds));
+            if (showDailyLimit && limits.TryGetValue(row.Executable, out dailyLimit))
+                timeLabel += $" / {dailyLimit} phút";
+            if (exceeded) timeLabel += " · VƯỢT GIỚI HẠN";
+            var time = new TextBlock
+            {
+                Text = timeLabel,
+                FontSize = 9,
+                FontWeight = FontWeights.Bold,
+                Foreground = Brush(exceeded ? Color.FromRgb(240, 105, 116) : GreenColor),
+                VerticalAlignment = VerticalAlignment.Center
+            };
             Grid.SetColumn(time, 1);
             grid.Children.Add(time);
             panel.Children.Add(grid);
