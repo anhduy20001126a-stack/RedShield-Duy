@@ -2,7 +2,7 @@ name: Build RED SHIELD 2.0 Windows x64
 
 on:
   push:
-    branches: [main, master]
+    branches: [main, master, feature/security-center-foundation]
   workflow_dispatch:
 
 permissions:
@@ -83,6 +83,13 @@ jobs:
           $project = '.\Wpf\RedShield.Desktop.csproj'
           $xml = Get-Content -Raw $project
           $xml = $xml.Replace('RedShield.2.0.ico', 'RedShield_2.0.ico')
+          if ($xml -notmatch 'PackageReference Include="SkiaSharp"') {
+            $packageGroup = '  <ItemGroup>' + [Environment]::NewLine +
+              '    <PackageReference Include="SkiaSharp" Version="4.159.0" />' + [Environment]::NewLine +
+              '    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.159.0" />' + [Environment]::NewLine +
+              '  </ItemGroup>' + [Environment]::NewLine
+            $xml = $xml.Replace('</Project>', $packageGroup + '</Project>')
+          }
           Set-Content -Path $project -Value $xml -Encoding utf8
 
           $defender = '.\Wpf\Services\DefenderService.cs'
@@ -113,6 +120,193 @@ jobs:
           if (([regex]::Matches($mainXaml, 'WindowStartupLocation="Manual"')).Count -ne 1) {
             throw 'MainWindow.xaml must contain exactly one manual startup-location declaration.'
           }
+          # Use product-focused labels; Controlled Folder Access is one ransomware-defense layer,
+          # not a complete ransomware protection engine.
+          if ($mainXaml.Contains('Text="BẢN THỬ 2.0"')) {
+            $mainXaml = $mainXaml.Replace('Text="BẢN THỬ 2.0"', 'Text="BẢO MẬT WINDOWS"')
+          }
+          $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
+          Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
+          # Add a dedicated Windows Security Center page without changing existing pages.
+          $mainXaml = Get-Content -Raw $mainXamlPath
+          $navMarker = '      <Button x:Name="NavScan"'
+          $navButton = '      <Button x:Name="NavSecurity" Style="{StaticResource NavButton}" Tag="Security" Click="Nav_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="◈" FontSize="17" Width="28"/><TextBlock Text="Bảo mật Windows" VerticalAlignment="Center"/></StackPanel></Button>' + [Environment]::NewLine
+          if (-not $mainXaml.Contains($navMarker)) { throw 'Could not find the navigation insertion point.' }
+          if (-not $mainXaml.Contains('x:Name="NavSecurity"')) {
+            $mainXaml = $mainXaml.Replace($navMarker, $navButton + $navMarker)
+          }
+
+          $securityPageMarker = '    <Grid x:Name="ActivityPage"'
+          $securityPage = @'
+              <Grid x:Name="SecurityPage" Visibility="Collapsed">
+               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+               <StackPanel Grid.Row="0" Margin="0,0,0,14">
+                <TextBlock Text="WINDOWS SECURITY CENTER" Style="{StaticResource Eyebrow}"/>
+                <TextBlock Text="Tình trạng bảo mật Windows" FontSize="28" FontWeight="Bold" Margin="0,3,0,4"/>
+                <TextBlock Text="Thông tin được đọc trực tiếp từ Microsoft Defender và Windows Firewall. RED SHIELD không tự thay đổi chính sách bảo vệ của hệ thống." Foreground="#7A8293" TextWrapping="Wrap"/>
+                <WrapPanel Margin="0,14,0,0">
+                 <Button x:Name="RefreshSecurityButton" Style="{StaticResource PrimaryButton}" Click="RefreshSecurity_Click" Margin="0,0,8,8">↻  Kiểm tra ngay</Button>
+                 <Button x:Name="UpdateSignaturesButton" Style="{StaticResource SecondaryButton}" Click="UpdateSignatures_Click" Margin="0,0,8,8">↓  Cập nhật dữ liệu virus</Button>
+                 <Button Style="{StaticResource SecondaryButton}" Click="OpenWindowsSecurity_Click" Margin="0,0,0,8">Mở Windows Security</Button>
+                </WrapPanel>
+                <TextBlock x:Name="SecurityActionStatus" Text="Chưa kiểm tra trạng thái." FontSize="10" Foreground="#9299A7" Margin="0,2,0,0"/>
+               </StackPanel>
+               <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+                <StackPanel>
+                 <UniformGrid Columns="3" Margin="0,0,0,10">
+                  <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                   <StackPanel>
+                    <TextBlock Text="MICROSOFT DEFENDER" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="DefenderHealthText" Text="Đang kiểm tra…" FontSize="18" FontWeight="Bold" Foreground="#B9852A" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="DefenderModeDetails" Text="Chưa có dữ liệu" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="4,0,4,8">
+                   <StackPanel>
+                    <TextBlock Text="BẢO VỆ THỜI GIAN THỰC" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="RealTimeHealthText" Text="Đang kiểm tra…" FontSize="18" FontWeight="Bold" Foreground="#B9852A" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="RealTimeDetails" Text="Theo dõi truy cập tệp và tiến trình" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="8,0,0,8">
+                   <StackPanel>
+                    <TextBlock Text="TƯỜNG LỬA WINDOWS" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="FirewallHealthText" Text="Đang kiểm tra…" FontSize="18" FontWeight="Bold" Foreground="#B9852A" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="FirewallDetails" Text="Hồ sơ Domain, Private và Public" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="0,0,8,8">
+                   <StackPanel>
+                    <TextBlock Text="DỮ LIỆU NHẬN DIỆN" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="SignatureVersionText" Text="Chưa có dữ liệu" FontSize="17" FontWeight="Bold" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="SignatureUpdatedText" Text="Chưa xác định thời điểm cập nhật" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="4,0,4,8">
+                   <StackPanel>
+                    <TextBlock Text="CHỐNG RANSOMWARE" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="RansomwareHealthText" Text="Đang kiểm tra…" FontSize="17" FontWeight="Bold" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="RansomwareDetails" Text="Controlled Folder Access" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                  <Border Style="{StaticResource Card}" Margin="8,0,0,8">
+                   <StackPanel>
+                    <TextBlock Text="TAMPER PROTECTION" FontSize="10" Foreground="#858D9C" FontWeight="Bold"/>
+                    <TextBlock x:Name="TamperProtectionText" Text="Đang kiểm tra…" FontSize="17" FontWeight="Bold" Margin="0,7,0,0"/>
+                    <TextBlock x:Name="TamperProtectionDetails" Text="Chống thay đổi trái phép thiết lập bảo vệ" FontSize="10" Foreground="#8A92A1" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                   </StackPanel>
+                  </Border>
+                 </UniformGrid>
+                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                  <StackPanel>
+                   <TextBlock Text="TỔNG HỢP KIỂM TRA" FontSize="11" FontWeight="Bold" Foreground="#596273"/>
+                   <TextBlock x:Name="SecurityHealthSummary" Text="Đang đọc trạng thái từ Windows…" TextWrapping="Wrap" Foreground="#687284" FontSize="12" Margin="0,9,0,12"/>
+                   <TextBlock Text="TRẠNG THÁI CÁC HỒ SƠ TƯỜNG LỬA" FontSize="10" FontWeight="Bold" Foreground="#858D9C" Margin="0,0,0,7"/>
+                   <ItemsControl x:Name="SecurityFirewallProfiles"/>
+                   <TextBlock Text="Lưu ý: các trạng thái không đọc được sẽ hiển thị là Không xác định, không được coi là Đang bật. Việc bật/tắt bảo vệ vẫn do Windows Security và quản trị viên thiết bị kiểm soát." FontSize="10" Foreground="#8A6A37" TextWrapping="Wrap" Margin="0,12,0,0"/>
+                  </StackPanel>
+                 </Border>
+                </StackPanel>
+               </ScrollViewer>
+              </Grid>
+          '@
+          if (-not $mainXaml.Contains($securityPageMarker)) { throw 'Could not find the security page insertion point.' }
+          if (-not $mainXaml.Contains('x:Name="SecurityPage"')) {
+            $mainXaml = $mainXaml.Replace($securityPageMarker, $securityPage + [Environment]::NewLine + $securityPageMarker)
+          }
+          if (-not $mainXaml.Contains('x:Name="ExportSecurityReportButton"')) {
+            $reportButton = '<Button x:Name="ExportSecurityReportButton" Style="{StaticResource SecondaryButton}" Click="ExportSecurityReport_Click" Margin="0,0,0,8">Xuất báo cáo PDF</Button>'
+            $openButton = '<Button Style="{StaticResource SecondaryButton}" Click="OpenWindowsSecurity_Click" Margin="0,0,0,8">Mở Windows Security</Button>'
+            if (-not $mainXaml.Contains($openButton)) { throw 'Could not find the Windows Security button for PDF export insertion.' }
+            $mainXaml = $mainXaml.Replace($openButton, $openButton + [Environment]::NewLine + $reportButton)
+          }
+          $mainXaml = $mainXaml.Replace('Text="CHỐNG RANSOMWARE"', 'Text="BẢO VỆ THƯ MỤC"')
+
+          # Extend the Windows Security Center with Defender detection history and
+          # evidence-based, read-only posture recommendations.
+          $securityPanels = @'
+                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                  <StackPanel>
+                   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Text="KHUYẾN NGHỊ BẢO MẬT" FontSize="11" FontWeight="Bold" Foreground="#596273"/><TextBlock Text="Đề xuất dựa trên trạng thái Windows vừa đọc; RED SHIELD không tự thay đổi cài đặt." FontSize="10" Foreground="#858D9C" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                    <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Click="RefreshSecurity_Click" Padding="8,5" Margin="8,0,0,0">Cập nhật</Button>
+                   </Grid>
+                   <ListBox x:Name="SecurityRecommendationsList" Height="180" Margin="0,10,0,0" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayText}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="5,4"/></DataTemplate></ListBox.ItemTemplate>
+                   </ListBox>
+                  </StackPanel>
+                 </Border>
+                 <Border Style="{StaticResource Card}" Margin="0,0,0,14">
+                  <StackPanel>
+                   <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <StackPanel><TextBlock Text="LỊCH SỬ PHÁT HIỆN MICROSOFT DEFENDER" FontSize="11" FontWeight="Bold" Foreground="#596273"/><TextBlock x:Name="ThreatDetectionStatus" Text="Chưa truy vấn lịch sử phát hiện." FontSize="10" Foreground="#858D9C" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                    <WrapPanel Grid.Column="1" VerticalAlignment="Top">
+                     <Button x:Name="RefreshThreatsButton" Style="{StaticResource SecondaryButton}" Click="RefreshThreats_Click" Padding="8,5" Margin="6,0,0,0">↻ Đọc lại</Button>
+                     <Button Style="{StaticResource SecondaryButton}" Click="OpenWindowsSecurity_Click" Padding="8,5" Margin="6,0,0,0">Windows Security</Button>
+                    </WrapPanel>
+                   </Grid>
+                   <ListBox x:Name="ThreatDetectionsList" Height="210" Margin="0,10,0,0" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                    <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding DisplayDetails}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="5,4"/></DataTemplate></ListBox.ItemTemplate>
+                   </ListBox>
+                   <TextBlock Text="Các bản ghi đến từ Microsoft Defender; có thể bao gồm phát hiện cũ. Hãy xem Protection History để xác nhận hành động xử lý. Không có bản ghi không phải là chứng nhận thiết bị sạch." FontSize="10" Foreground="#8A6A37" TextWrapping="Wrap" Margin="0,8,0,0"/>
+                  </StackPanel>
+                 </Border>
+          '@
+          if (-not $mainXaml.Contains('x:Name="ThreatDetectionsList"')) {
+            $securityPageIndex = $mainXaml.IndexOf('x:Name="SecurityPage"')
+            if ($securityPageIndex -lt 0) { throw 'SecurityPage was not added before threat panel insertion.' }
+            $securityScrollEnd = $mainXaml.IndexOf('</ScrollViewer>', $securityPageIndex)
+            if ($securityScrollEnd -lt 0) { throw 'Could not find the SecurityPage ScrollViewer closing tag.' }
+            $securityStackEnd = $mainXaml.LastIndexOf('</StackPanel>', $securityScrollEnd)
+            if ($securityStackEnd -lt $securityPageIndex) { throw 'Could not find the SecurityPage content StackPanel closing tag.' }
+            $mainXaml = $mainXaml.Insert($securityStackEnd, $securityPanels + [Environment]::NewLine)
+          }
+
+          # Add a Defender scan action for a verified item still held in Red Shield quarantine.
+          $quarantineButtons = '<Button Style="{StaticResource SecondaryButton}" Click="RestoreSelected_Click" Margin="0,0,0,8">Khôi phục mục đã chọn</Button>'
+          $quarantineButtonsWithScan = '<Button Style="{StaticResource SecondaryButton}" Click="RestoreSelected_Click" Margin="0,0,0,8">Khôi phục mục đã chọn</Button><Button Style="{StaticResource SecondaryButton}" Click="ScanQuarantineSelected_Click" Margin="0,0,0,8">Kiểm tra mục bằng Defender</Button>'
+          if (-not $mainXaml.Contains('Click="ScanQuarantineSelected_Click"')) {
+            if (-not $mainXaml.Contains($quarantineButtons)) { throw 'Could not find quarantine action buttons.' }
+            $mainXaml = $mainXaml.Replace($quarantineButtons, $quarantineButtonsWithScan)
+          }
+          $quarantineItemMarker = '<TextBlock Text="{Binding Sha256}" FontSize="9" Foreground="#9299A7" TextWrapping="Wrap" Margin="0,3,0,0"/>'
+          $quarantineItemExtended = $quarantineItemMarker + [Environment]::NewLine + '           <TextBlock Text="{Binding VerificationStatus}" FontSize="9" Foreground="#16865B" Margin="0,3,0,0"/>'
+          if (-not $mainXaml.Contains('Binding VerificationStatus')) {
+            if (-not $mainXaml.Contains($quarantineItemMarker)) { throw 'Could not find quarantine item hash display.' }
+            $mainXaml = $mainXaml.Replace($quarantineItemMarker, $quarantineItemExtended)
+          }
+
+          # Add scan controls, detailed result rows and a local scan-history panel.
+          $quickScanButton = '<Button Style="{StaticResource PrimaryButton}" Click="QuickScan_Click">Quét nhanh</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="SelectFiles_Click">Chọn nhiều tệp</Button>'
+          $quickScanWithFull = '<Button Style="{StaticResource PrimaryButton}" Click="QuickScan_Click">Quét nhanh</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="FullScan_Click">Quét toàn bộ</Button><Button Style="{StaticResource SecondaryButton}" Margin="9,0,0,0" Click="SelectFiles_Click">Chọn nhiều tệp</Button>'
+          if (-not $mainXaml.Contains('Click="FullScan_Click"')) {
+            if (-not $mainXaml.Contains($quickScanButton)) { throw 'Could not find the scan-mode buttons in ScanPage.' }
+            $mainXaml = $mainXaml.Replace($quickScanButton, $quickScanWithFull)
+          }
+
+          $scanProgressMarker = '<TextBlock x:Name="ScanProgressText" Text="Sẵn sàng" Foreground="#9299A7" FontSize="10" Margin="0,8,0,20"/>'
+          $scanProgressExtras = @'
+          <TextBlock x:Name="ScanProgressText" Text="Sẵn sàng" Foreground="#9299A7" FontSize="10" Margin="0,8,0,8"/>
+          <Button x:Name="CancelScanButton" Style="{StaticResource SecondaryButton}" Click="CancelScan_Click" IsEnabled="False" HorizontalAlignment="Left" Margin="0,0,0,12">Hủy tác vụ đang chạy</Button>
+          <TextBlock Text="KẾT QUẢ LẦN QUÉT GẦN NHẤT" FontSize="10" Foreground="#858D9C" FontWeight="Bold" Margin="0,2,0,6"/>
+          <ListBox x:Name="ScanResultsList" Height="105" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+           <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="4,3"/></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          <StackPanel Orientation="Horizontal" Margin="0,10,0,6">
+           <TextBlock Text="LỊCH SỬ QUÉT GẦN ĐÂY" FontSize="10" Foreground="#858D9C" FontWeight="Bold" VerticalAlignment="Center"/>
+           <Button Style="{StaticResource SecondaryButton}" Click="RefreshScanHistory_Click" Margin="8,0,0,0" Padding="8,4">↻ Làm mới</Button>
+          </StackPanel>
+          <ListBox x:Name="ScanHistoryList" Height="92" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+           <ListBox.ItemTemplate><DataTemplate><TextBlock Text="{Binding}" TextWrapping="Wrap" Foreground="#596273" FontSize="10" Margin="4,3"/></DataTemplate></ListBox.ItemTemplate>
+          </ListBox>
+          '@
+          if (-not $mainXaml.Contains('x:Name="ScanHistoryList"')) {
+            if (-not $mainXaml.Contains($scanProgressMarker)) { throw 'Could not find the scan progress text insertion point.' }
+            $mainXaml = $mainXaml.Replace($scanProgressMarker, $scanProgressExtras)
+          }
+          Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
           Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
           $mainCodePath = '.\\Wpf\\MainWindow.xaml.cs'
@@ -153,6 +347,608 @@ jobs:
           $mainCode = $mainCode.Replace($loadedMarker, $windowSizingMethod + $loadedMarker)
           Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
+          # Wire the security-center services and page into MainWindow.
+          $mainCode = Get-Content -Raw $mainCodePath
+          $defenderField = '    private readonly DefenderService _defender = new();'
+          if (-not $mainCode.Contains($defenderField)) { throw 'Could not find DefenderService field.' }
+          if (-not $mainCode.Contains('SecurityHealthService _securityHealth')) {
+            $mainCode = $mainCode.Replace($defenderField, $defenderField + [Environment]::NewLine +
+              '    private readonly SecurityHealthService _securityHealth = new();' + [Environment]::NewLine +
+              '    private readonly DefenderMaintenanceService _defenderMaintenance = new();' + [Environment]::NewLine +
+              '    private readonly ThreatDetectionService _threatDetection = new();' + [Environment]::NewLine +
+              '    private readonly SecurityRecommendationService _securityRecommendations = new();' + [Environment]::NewLine +
+              '    private readonly SecurityReportService _securityReport = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<DefenderThreatDetection> _threatDetectionRows = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<SecurityRecommendation> _securityRecommendationRows = new();' + [Environment]::NewLine +
+              '    private SecurityHealthSnapshot? _lastSecuritySnapshot;' + [Environment]::NewLine +
+              '    private ThreatDetectionSnapshot? _lastThreatSnapshot;')
+          }
+
+          $dashboardMarker = '        ShowPage("Dashboard");'
+          if (-not $mainCode.Contains($dashboardMarker)) { throw 'Could not find initial dashboard selection.' }
+          if (-not $mainCode.Contains('_ = RefreshSecurityAsync();')) {
+            $mainCode = $mainCode.Replace($dashboardMarker, $dashboardMarker + [Environment]::NewLine + '        _ = RefreshSecurityAsync();')
+          }
+
+          $activityVisibility = '        ActivityPage.Visibility = page == "Activity" ? Visibility.Visible : Visibility.Collapsed;'
+          if (-not $mainCode.Contains($activityVisibility)) { throw 'Could not find page visibility declarations.' }
+          if (-not $mainCode.Contains('SecurityPage.Visibility = page == "Security"')) {
+            $mainCode = $mainCode.Replace($activityVisibility, $activityVisibility + [Environment]::NewLine +
+              '        SecurityPage.Visibility = page == "Security" ? Visibility.Visible : Visibility.Collapsed;')
+          }
+
+          $pageRefresh = '        if (page == "Quarantine") _ = RefreshQuarantineAsync();'
+          if (-not $mainCode.Contains($pageRefresh)) { throw 'Could not find page refresh dispatch.' }
+          if (-not $mainCode.Contains('if (page == "Security") _ = RefreshSecurityAsync();')) {
+            $mainCode = $mainCode.Replace($pageRefresh, $pageRefresh + [Environment]::NewLine +
+              '        if (page == "Security") _ = RefreshSecurityAsync();')
+          }
+
+          $methodMarker = '    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject'
+          $securityMethods = @'
+              private async void RefreshSecurity_Click(object sender, RoutedEventArgs e) => await RefreshSecurityAsync();
+
+              private async Task RefreshSecurityAsync()
+              {
+                  RefreshSecurityButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang đọc trạng thái bảo mật từ Windows...";
+                  try
+                  {
+                      _lastSecuritySnapshot = null;
+                      _lastThreatSnapshot = null;
+                      var snapshot = await _securityHealth.GetSnapshotAsync();
+                      _lastSecuritySnapshot = snapshot;
+                      DefenderHealthText.Text = !snapshot.DefenderAvailable
+                          ? "Không khả dụng"
+                          : snapshot.DefenderActive ? "Đang hoạt động" : "Không bảo vệ chủ động";
+                      DefenderHealthText.Foreground = StatusBrush(snapshot.DefenderActive);
+                      DefenderModeDetails.Text = string.IsNullOrWhiteSpace(snapshot.RunningMode)
+                          ? "Không xác định chế độ hoạt động"
+                          : "Chế độ: " + snapshot.RunningMode;
+
+                      RealTimeHealthText.Text = StatusLabel(snapshot.RealTimeProtectionEnabled);
+                      RealTimeHealthText.Foreground = StatusBrush(snapshot.RealTimeProtectionEnabled == true);
+                      RealTimeDetails.Text = "Bảo vệ thời gian thực của Microsoft Defender";
+
+                      FirewallHealthText.Text = snapshot.FirewallEnabled switch
+                      {
+                          true => "Đang bật",
+                          false => "Cần kiểm tra",
+                          _ => "Không xác định"
+                      };
+                      FirewallHealthText.Foreground = StatusBrush(snapshot.FirewallEnabled == true);
+                      FirewallDetails.Text = snapshot.FirewallProfiles.Count == 0
+                          ? "Không đọc được hồ sơ tường lửa"
+                          : string.Join(" · ", snapshot.FirewallProfiles.Select(x => x.DisplayText));
+
+                      SignatureVersionText.Text = string.IsNullOrWhiteSpace(snapshot.SignatureVersion)
+                          ? "Không có dữ liệu"
+                          : snapshot.SignatureVersion;
+                      SignatureUpdatedText.Text = snapshot.SignatureLastUpdatedUtc is { } updated
+                          ? "Cập nhật: " + updated.ToLocalTime().ToString("dd/MM/yyyy HH:mm")
+                          : "Chưa xác định thời điểm cập nhật";
+
+                      RansomwareHealthText.Text = snapshot.ControlledFolderAccessMode switch
+                      {
+                          1 => "Đang bật",
+                          2 => "Chế độ Audit",
+                          0 => "Đang tắt",
+                          _ => "Không xác định"
+                      };
+                      RansomwareHealthText.Foreground = StatusBrush(snapshot.ControlledFolderAccessMode == 1);
+                      RansomwareDetails.Text = snapshot.RansomwareProtectionSummary;
+
+                      TamperProtectionText.Text = StatusLabel(snapshot.TamperProtectionEnabled);
+                      TamperProtectionText.Foreground = StatusBrush(snapshot.TamperProtectionEnabled == true);
+                      TamperProtectionDetails.Text = "Bảo vệ thiết lập Defender khỏi thay đổi trái phép";
+
+                      SecurityFirewallProfiles.ItemsSource = snapshot.FirewallProfiles
+                          .Select(x => x.DisplayText).ToArray();
+
+                      var alerts = new List<string>();
+                      if (!snapshot.DefenderActive)
+                          alerts.Add("• Microsoft Defender không ở chế độ bảo vệ chủ động. Có thể một antivirus khác đang là sản phẩm bảo vệ chính.");
+                      else if (snapshot.RealTimeProtectionEnabled != true)
+                          alerts.Add("• Bảo vệ thời gian thực đang tắt hoặc không đọc được trạng thái.");
+                      if (snapshot.FirewallEnabled == false)
+                          alerts.Add("• Có ít nhất một hồ sơ Windows Firewall đang tắt.");
+                      if (snapshot.TamperProtectionEnabled == false)
+                          alerts.Add("• Tamper Protection đang tắt.");
+                      if (snapshot.ControlledFolderAccessMode == 0)
+                          alerts.Add("• Controlled Folder Access đang tắt; hãy cân nhắc cấu hình trong Windows Security nếu phù hợp.");
+                      SecurityHealthSummary.Text = alerts.Count == 0
+                          ? snapshot.ProtectionSummary + Environment.NewLine + snapshot.FirewallSummary
+                          : string.Join(Environment.NewLine + Environment.NewLine, alerts);
+
+                      var overallHealthy = snapshot.DefenderActive &&
+                          snapshot.RealTimeProtectionEnabled == true &&
+                          snapshot.FirewallEnabled == true;
+                      ProtectionStatusText.Text = overallHealthy ? "Đang được bảo vệ" : "Cần kiểm tra";
+                      ProtectionStatusText.Foreground = StatusBrush(overallHealthy);
+                      SecurityActionStatus.Text = "Đã kiểm tra lúc " + DateTime.Now.ToString("dd/MM/yyyy HH:mm:ss");
+                      await RefreshThreatDetectionsAsync(snapshot);
+                      AddLog("Đã cập nhật tình trạng bảo mật Windows.");
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Không thể đọc trạng thái: " + ex.Message;
+                      DefenderHealthText.Text = "Không xác định";
+                      RealTimeHealthText.Text = "Không xác định";
+                      FirewallHealthText.Text = "Không xác định";
+                      SecurityHealthSummary.Text = "Không thể xác minh trạng thái bảo mật. Hãy mở Windows Security để kiểm tra trực tiếp.";
+                      ProtectionStatusText.Text = "Không xác định";
+                      ProtectionStatusText.Foreground = StatusBrush(false);
+                      AddLog("Đọc trạng thái bảo mật thất bại: " + ex.Message);
+                  }
+                  finally
+                  {
+                      RefreshSecurityButton.IsEnabled = true;
+                  }
+              }
+
+              private async void RefreshThreats_Click(object sender, RoutedEventArgs e) =>
+                  await RefreshThreatDetectionsAsync();
+
+              private async Task RefreshThreatDetectionsAsync(SecurityHealthSnapshot? snapshot = null)
+              {
+                  RefreshThreatsButton.IsEnabled = false;
+                  ThreatDetectionStatus.Text = "Đang truy vấn lịch sử phát hiện từ Microsoft Defender...";
+                  try
+                  {
+                      var result = await _threatDetection.GetRecentDetectionsAsync();
+                      _lastThreatSnapshot = result;
+                      _threatDetectionRows.Clear();
+                      foreach (var detection in result.Detections
+                          .OrderByDescending(x => x.DetectedAtUtc ?? DateTimeOffset.MinValue)
+                          .Take(50))
+                          _threatDetectionRows.Add(detection);
+
+                      if (!result.DefenderAvailable)
+                      {
+                          ThreatDetectionStatus.Text = "Không đọc được lịch sử phát hiện của Defender. " +
+                              (string.IsNullOrWhiteSpace(result.Error) ? "Hãy kiểm tra Windows Security." : result.Error);
+                          _securityRecommendationRows.Clear();
+                          if (snapshot is not null)
+                          {
+                              foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, Array.Empty<DefenderThreatDetection>()))
+                                  _securityRecommendationRows.Add(recommendation);
+                          }
+                          return;
+                      }
+
+                      var activeCount = result.Detections.Count(x => x.IsActive == true);
+                      ThreatDetectionStatus.Text = result.Detections.Count == 0
+                          ? "Không có bản ghi phát hiện được trả về trong lịch sử hiện tại. Điều này không chứng nhận thiết bị sạch."
+                          : $"{result.Detections.Count} bản ghi lịch sử · {activeCount} bản ghi có trạng thái còn hoạt động theo Defender · cập nhật {result.CollectedAtUtc.ToLocalTime():dd/MM/yyyy HH:mm:ss}.";
+
+                      snapshot ??= await _securityHealth.GetSnapshotAsync();
+                      _lastSecuritySnapshot = snapshot;
+                      _securityRecommendationRows.Clear();
+                      foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, result.Detections))
+                          _securityRecommendationRows.Add(recommendation);
+                      AddLog("Đã đọc " + result.Detections.Count + " bản ghi lịch sử phát hiện Microsoft Defender.");
+                  }
+                  catch (Exception ex)
+                  {
+                      _lastThreatSnapshot = null;
+                      ThreatDetectionStatus.Text = "Không thể đọc lịch sử phát hiện: " + ex.Message;
+                      AddLog("Truy vấn lịch sử phát hiện Defender thất bại: " + ex.Message);
+                      if (snapshot is not null)
+                      {
+                          _securityRecommendationRows.Clear();
+                          foreach (var recommendation in _securityRecommendations.Evaluate(snapshot, Array.Empty<DefenderThreatDetection>()))
+                              _securityRecommendationRows.Add(recommendation);
+                      }
+                  }
+                  finally
+                  {
+                      RefreshThreatsButton.IsEnabled = true;
+                  }
+              }
+
+              private async void UpdateSignatures_Click(object sender, RoutedEventArgs e)
+              {
+                  var answer = MessageBox.Show(this,
+                      "RED SHIELD sẽ yêu cầu Microsoft Defender cập nhật dữ liệu nhận diện qua dịch vụ của Microsoft. Tiếp tục?",
+                      "Cập nhật dữ liệu bảo vệ", MessageBoxButton.YesNo, MessageBoxImage.Question);
+                  if (answer != MessageBoxResult.Yes) return;
+
+                  UpdateSignaturesButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang yêu cầu Microsoft Defender cập nhật dữ liệu...";
+                  try
+                  {
+                      var result = await _defenderMaintenance.UpdateSignaturesAsync();
+                      AddLog(result.Verdict);
+                      if (!string.IsNullOrWhiteSpace(result.Output)) AddLog(TrimOutput(result.Output));
+                      MessageBox.Show(this,
+                          result.ExitCode == 0
+                              ? "Lệnh cập nhật dữ liệu Microsoft Defender đã hoàn tất. RED SHIELD sẽ đọc lại phiên bản nhận diện."
+                              : "Microsoft Defender trả về mã " + result.ExitCode + ". Hãy xem nhật ký và kiểm tra trong Windows Security.",
+                          "Kết quả cập nhật dữ liệu", MessageBoxButton.OK,
+                          result.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                      await RefreshSecurityAsync();
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Cập nhật không thành công: " + ex.Message;
+                      AddLog("Cập nhật dữ liệu Defender thất bại: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể cập nhật dữ liệu Defender",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      UpdateSignaturesButton.IsEnabled = true;
+                  }
+              }
+
+              private void OpenWindowsSecurity_Click(object sender, RoutedEventArgs e)
+              {
+                  try
+                  {
+                      System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("windowsdefender:")
+                      {
+                          UseShellExecute = true
+                      });
+                  }
+                  catch (Exception ex)
+                  {
+                      MessageBox.Show(this, "Không thể mở Windows Security: " + ex.Message,
+                          "Windows Security", MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+              }
+
+              private static string StatusLabel(bool? enabled) => enabled switch
+              {
+                  true => "Đang bật",
+                  false => "Đang tắt",
+                  _ => "Không xác định"
+              };
+
+              private static System.Windows.Media.Brush StatusBrush(bool enabled) =>
+                  new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(180, 83, 9));
+
+              private async void ExportSecurityReport_Click(object sender, RoutedEventArgs e)
+              {
+                  var securitySnapshot = _lastSecuritySnapshot;
+                  if (securitySnapshot is null)
+                  {
+                      await RefreshSecurityAsync();
+                      securitySnapshot = _lastSecuritySnapshot;
+                      if (securitySnapshot is null)
+                      {
+                          MessageBox.Show(this,
+                              "Chưa có ảnh chụp trạng thái bảo mật để lập báo cáo. Hãy kiểm tra Windows Security và thử lại.",
+                              "Chưa có dữ liệu", MessageBoxButton.OK, MessageBoxImage.Warning);
+                          return;
+                      }
+                  }
+
+                  var dialog = new SaveFileDialog
+                  {
+                      Title = "Lưu báo cáo bảo mật RED SHIELD",
+                      Filter = "PDF (*.pdf)|*.pdf",
+                      DefaultExt = ".pdf",
+                      AddExtension = true,
+                      OverwritePrompt = true,
+                      FileName = "RED-SHIELD-Security-Report-" + DateTime.Now.ToString("yyyyMMdd-HHmmss") + ".pdf"
+                  };
+                  if (dialog.ShowDialog(this) != true) return;
+
+                  ExportSecurityReportButton.IsEnabled = false;
+                  SecurityActionStatus.Text = "Đang tạo báo cáo PDF cục bộ...";
+                  try
+                  {
+                      var recentScans = await _scanHistory.GetRecentAsync(10);
+                      var report = new SecurityReportData(
+                          securitySnapshot,
+                          _lastThreatSnapshot,
+                          _securityRecommendationRows.ToArray(),
+                          recentScans,
+                          DateTimeOffset.UtcNow);
+                      var savedPath = await _securityReport.ExportPdfAsync(dialog.FileName, report);
+                      SecurityActionStatus.Text = "Đã xuất báo cáo PDF: " + savedPath;
+                      AddLog("Đã xuất báo cáo bảo mật PDF cục bộ.");
+                      MessageBox.Show(this,
+                          "Đã tạo báo cáo bảo mật PDF:" + Environment.NewLine + savedPath,
+                          "Xuất báo cáo hoàn tất", MessageBoxButton.OK, MessageBoxImage.Information);
+                  }
+                  catch (Exception ex)
+                  {
+                      SecurityActionStatus.Text = "Không thể tạo báo cáo PDF: " + ex.Message;
+                      AddLog("Xuất báo cáo bảo mật PDF thất bại: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể xuất báo cáo PDF",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      ExportSecurityReportButton.IsEnabled = true;
+                  }
+              }
+
+
+          '@
+          if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point.' }
+
+          # Remove the old file-existence-only status assignment. A discovered MpCmdRun.exe
+          # does not prove that Defender is the active antivirus or that real-time protection is on.
+          $mainCode = [regex]::Replace($mainCode, '(?m)^\s*ProtectionStatusText\.Text = engine is null[^\r\n]*\r?\n', '')
+          $mainCode = [regex]::Replace($mainCode, '(?ms)^\s*ProtectionStatusText\.Foreground = engine is null\s*\r?\n\s*\? new SolidColorBrush\(Color\.FromRgb\(180, 83, 9\)\)\s*\r?\n\s*: new SolidColorBrush\(Color\.FromRgb\(22, 134, 91\)\);\s*', '')
+          if ($mainCode -match 'ProtectionStatusText\.Text = engine is null') { throw 'The obsolete Defender file-existence status is still present.' }
+
+          # Refresh the real security posture after the main window has loaded.
+          $mainCode = [regex]::Replace($mainCode, '(?m)^\s*_ = RefreshSecurityAsync\(\);\s*\r?\n', '')
+          $loadedPattern = '(?s)(private async void Window_Loaded\(object sender, RoutedEventArgs e\)\s*\{.*?AddLog\("Office Engine chưa sẵn sàng: " \+ ex\.Message\);\s*\}\s*)(\})'
+          $loadedMatches = [regex]::Matches($mainCode, $loadedPattern)
+          if ($loadedMatches.Count -ne 1) { throw 'Could not safely locate the end of Window_Loaded for the initial security refresh.' }
+          $mainCode = [regex]::Replace($mainCode, $loadedPattern, '$1        await RefreshSecurityAsync();' + [Environment]::NewLine + '$2', 1)
+          if (-not $mainCode.Contains('private async Task RefreshSecurityAsync()')) {
+            $mainCode = $mainCode.Replace($methodMarker, $securityMethods + $methodMarker)
+          }
+          # Wire local scan history and the scan result collections.
+          # Keep the in-memory security-center patch; do not reload the pre-patched file here.
+          $quarantineField = '    private readonly QuarantineService _quarantine = new();'
+          if (-not $mainCode.Contains($quarantineField)) { throw 'Could not find the quarantine service field for scan-history wiring.' }
+          if (-not $mainCode.Contains('private readonly ScanHistoryService _scanHistory')) {
+            $mainCode = $mainCode.Replace($quarantineField, $quarantineField + [Environment]::NewLine +
+              '    private readonly ScanHistoryService _scanHistory = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<string> _scanResultRows = new();' + [Environment]::NewLine +
+              '    private readonly ObservableCollection<string> _scanHistoryRows = new();')
+          }
+
+          $quarantineItemsWire = '        QuarantineItems.ItemsSource = _quarantineEntries;'
+          if (-not $mainCode.Contains($quarantineItemsWire)) { throw 'Could not find the QuarantineItems data binding.' }
+          if (-not $mainCode.Contains('ScanResultsList.ItemsSource = _scanResultRows;')) {
+            $mainCode = $mainCode.Replace($quarantineItemsWire, $quarantineItemsWire + [Environment]::NewLine +
+              '        ScanResultsList.ItemsSource = _scanResultRows;' + [Environment]::NewLine +
+              '        ScanHistoryList.ItemsSource = _scanHistoryRows;' + [Environment]::NewLine +
+              '        _ = RefreshScanHistoryAsync();')
+          }
+          if (-not $mainCode.Contains('ThreatDetectionsList.ItemsSource = _threatDetectionRows;')) {
+            $mainCode = $mainCode.Replace($quarantineItemsWire, $quarantineItemsWire + [Environment]::NewLine +
+              '        ThreatDetectionsList.ItemsSource = _threatDetectionRows;' + [Environment]::NewLine +
+              '        SecurityRecommendationsList.ItemsSource = _securityRecommendationRows;')
+          }
+
+          # Replace the previous scan handlers with a shared workflow that records completion,
+          # cancellation and failures, and supports quick, full and selected-path scans.
+          $scanMethodsPattern = '(?ms)^ {4}private async Task RunQuickScanAsync\(\)\r?\n {4}\{.*?^ {4}\}\r?\n\r?\n^ {4}private async void SelectedScan_Click\(object sender, RoutedEventArgs e\)\r?\n {4}\{.*?^ {4}\}'
+          $scanRegex = [regex]::new($scanMethodsPattern, [System.Text.RegularExpressions.RegexOptions]::Multiline)
+          $scanMethodsMatches = $scanRegex.Matches($mainCode)
+          if ($scanMethodsMatches.Count -ne 1) { throw "Expected one quick/custom scan handler block; found $($scanMethodsMatches.Count)." }
+          $replacementScanMethods = @'
+              private async Task RunQuickScanAsync()
+              {
+                  await RunScanWithHistoryAsync(
+                      "Quét nhanh",
+                      "Microsoft Defender sẽ thực hiện quét nhanh hệ thống. Defender sẽ áp dụng chính sách bảo vệ hiện tại của Windows. Tiếp tục?",
+                      (progress, token) => _defender.RunQuickScanAsync(progress, token));
+              }
+
+              private async void FullScan_Click(object sender, RoutedEventArgs e)
+              {
+                  ShowPage("Scan");
+                  await RunScanWithHistoryAsync(
+                      "Quét toàn bộ",
+                      "Microsoft Defender sẽ quét toàn bộ hệ thống. Tác vụ có thể mất nhiều thời gian và làm tăng mức sử dụng CPU/ổ đĩa. Tiếp tục?",
+                      (progress, token) => _defender.RunFullScanAsync(progress, token));
+              }
+
+              private async void SelectedScan_Click(object sender, RoutedEventArgs e)
+              {
+                  if (_scanTargets.Count == 0)
+                  {
+                      MessageBox.Show(this, "Hãy chọn ít nhất một tệp hoặc thư mục.", "Chưa có mục để quét", MessageBoxButton.OK, MessageBoxImage.Information);
+                      return;
+                  }
+
+                  var targets = _scanTargets.ToArray();
+                  await RunScanWithHistoryAsync(
+                      "Quét tùy chọn",
+                      $"Microsoft Defender sẽ quét {targets.Length} đường dẫn đã chọn. Defender tự áp dụng chính sách xử lý đang cấu hình trong Windows. Tiếp tục?",
+                      (progress, token) => _defender.RunCustomScanAsync(targets, progress, token),
+                      targets);
+              }
+          '@
+          $mainCode = $scanRegex.Replace($mainCode, $replacementScanMethods, 1)
+
+          $finishSignature = '    private void FinishScan()'
+          if ($mainCode.Contains($finishSignature)) {
+            $mainCode = $mainCode.Replace($finishSignature, '    private void FinishScan(string finalStatus = "Sẵn sàng")')
+            $mainCode = $mainCode.Replace('        SetBusy(false, "Sẵn sàng", false);', '        SetBusy(false, finalStatus, false);')
+          } else {
+            throw 'Could not locate FinishScan for final status wiring.'
+          }
+
+          $busyLoop = '        foreach (var button in FindVisualChildren<Button>(ScanPage)) button.IsEnabled = !busy;'
+          if (-not $mainCode.Contains($busyLoop)) { throw 'Could not locate scan busy-state button handling.' }
+          if (-not $mainCode.Contains('CancelScanButton.IsEnabled = busy;')) {
+            $mainCode = $mainCode.Replace($busyLoop, $busyLoop + [Environment]::NewLine + '        CancelScanButton.IsEnabled = busy;')
+          }
+
+          $scanHistoryMethods = @'
+              private async Task RunScanWithHistoryAsync(
+                  string scanType,
+                  string confirmationText,
+                  Func<IProgress<ScanUpdate>, CancellationToken, Task<DefenderScanReport>> scanOperation,
+                  IReadOnlyList<string>? targets = null)
+              {
+                  if (_scanCts is not null) return;
+                  if (!await ConfirmScanAsync(confirmationText)) return;
+
+                  SetBusy(true, scanType + " đang chạy…", indeterminate: true);
+                  _scanCts = new CancellationTokenSource();
+                  var scanToken = _scanCts.Token;
+                  var startedAt = DateTimeOffset.UtcNow;
+                  var targetSnapshot = targets?.ToArray() ?? Array.Empty<string>();
+                  var finalStatus = "Sẵn sàng";
+                  var progress = new Progress<ScanUpdate>(UpdateProgress);
+                  _scanResultRows.Clear();
+
+                  AddLog("Bắt đầu tác vụ " + scanType + " bằng Microsoft Defender.");
+                  try
+                  {
+                      var report = await scanOperation(progress, scanToken);
+                      foreach (var item in report.Items)
+                      {
+                          var output = string.IsNullOrWhiteSpace(item.Output) ? string.Empty : Environment.NewLine + TrimHistoryOutput(item.Output);
+                          _scanResultRows.Add($"{item.Target} · Mã {item.ExitCode}{Environment.NewLine}{item.Verdict}{output}");
+                      }
+
+                      var summary = $"Đã kết thúc {scanType}: {report.Items.Count} mục/lệnh · {report.SuccessLike} mã 0 · {report.NeedsReview} cần xem lại · {report.Duration:mm\\:ss}.";
+                      finalStatus = report.NeedsReview == 0 ? "Hoàn tất · kiểm tra Protection History" : "Hoàn tất · có mục cần xem lại";
+                      ScanStatus.Text = DashboardStatus.Text = finalStatus;
+                      ScanProgressText.Text = DashboardProgressText.Text = summary;
+                      AddLog(summary);
+                      await SaveScanHistoryAsync(startedAt, scanType, "Hoàn tất", report.Duration, report.Items, targetSnapshot, summary);
+                  }
+                  catch (OperationCanceledException)
+                  {
+                      finalStatus = "Đã hủy tác vụ";
+                      const string summary = "Đã gửi yêu cầu hủy. RED SHIELD đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";
+                      _scanResultRows.Add(summary);
+                      ScanStatus.Text = DashboardStatus.Text = finalStatus;
+                      ScanProgressText.Text = DashboardProgressText.Text = summary;
+                      AddLog("Đã hủy " + scanType + ".");
+                      await SaveScanHistoryAsync(startedAt, scanType, "Đã hủy", DateTimeOffset.UtcNow - startedAt,
+                          Array.Empty<DefenderItemResult>(), targetSnapshot, summary);
+                  }
+                  catch (Exception ex)
+                  {
+                      finalStatus = "Tác vụ thất bại";
+                      var summary = scanType + " thất bại: " + ex.Message;
+                      _scanResultRows.Add(summary);
+                      ScanStatus.Text = DashboardStatus.Text = finalStatus;
+                      ScanProgressText.Text = DashboardProgressText.Text = ex.Message;
+                      AddLog(summary);
+                      await SaveScanHistoryAsync(startedAt, scanType, "Lỗi", DateTimeOffset.UtcNow - startedAt,
+                          Array.Empty<DefenderItemResult>(), targetSnapshot, summary);
+                      MessageBox.Show(this, ex.Message + "\n\nHãy kiểm tra Microsoft Defender và quyền truy cập.",
+                          "Không thể quét", MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+                  finally
+                  {
+                      FinishScan(finalStatus);
+                      await RefreshScanHistoryAsync();
+                  }
+              }
+
+              private void CancelScan_Click(object sender, RoutedEventArgs e)
+              {
+                  if (_scanCts is null) return;
+                  CancelScanButton.IsEnabled = false;
+                  ScanStatus.Text = DashboardStatus.Text = "Đang yêu cầu hủy…";
+                  ScanProgressText.Text = DashboardProgressText.Text = "Đang dừng tiến trình Microsoft Defender một cách an toàn.";
+                  _scanCts.Cancel();
+              }
+
+              private async void ScanQuarantineSelected_Click(object sender, RoutedEventArgs e)
+              {
+                  if (QuarantineItems.SelectedItem is not QuarantineEntry entry)
+                  {
+                      MessageBox.Show(this, "Hãy chọn một mục trong kho cách ly.", "Chưa chọn mục",
+                          MessageBoxButton.OK, MessageBoxImage.Information);
+                      return;
+                  }
+
+                  try
+                  {
+                      var storedPath = await _quarantine.GetVerifiedStoredPathAsync(entry.Id);
+                      ShowPage("Scan");
+                      var auditLabel = "Kho cách ly: " + entry.OriginalName;
+                      await RunScanWithHistoryAsync(
+                          "Kiểm tra mục cách ly",
+                          "Microsoft Defender sẽ quét bản dữ liệu đã xác minh trong kho cách ly. Tệp vẫn được giữ trong kho; thao tác này không khôi phục hoặc tự xóa tệp. Tiếp tục?",
+                          (progress, token) => _defender.RunCustomScanAsync(new[] { storedPath }, progress, token, disableRemediation: true),
+                          new[] { auditLabel });
+                  }
+                  catch (Exception ex)
+                  {
+                      AddLog("Không thể kiểm tra mục cách ly bằng Defender: " + ex.Message);
+                      MessageBox.Show(this, ex.Message, "Không thể quét mục cách ly",
+                          MessageBoxButton.OK, MessageBoxImage.Warning);
+                  }
+              }
+
+              private async void RefreshScanHistory_Click(object sender, RoutedEventArgs e) =>
+                  await RefreshScanHistoryAsync();
+
+              private async Task RefreshScanHistoryAsync()
+              {
+                  try
+                  {
+                      var entries = await _scanHistory.GetRecentAsync(8);
+                      _scanHistoryRows.Clear();
+                      foreach (var entry in entries)
+                      {
+                          var time = entry.StartedAtUtc.ToLocalTime().ToString("dd/MM HH:mm");
+                          var duration = TimeSpan.FromSeconds(Math.Max(0, entry.DurationSeconds)).ToString(@"mm\:ss");
+                          _scanHistoryRows.Add($"{time} · {entry.ScanType} · {entry.Status} · {entry.ItemCount} mục · {duration}");
+                      }
+                      if (_scanHistoryRows.Count == 0) _scanHistoryRows.Add("Chưa có lịch sử quét trên thiết bị này.");
+                  }
+                  catch (Exception ex)
+                  {
+                      _scanHistoryRows.Clear();
+                      _scanHistoryRows.Add("Không đọc được lịch sử quét: " + ex.Message);
+                      AddLog("Không đọc được lịch sử quét: " + ex.Message);
+                  }
+              }
+
+              private async Task SaveScanHistoryAsync(
+                  DateTimeOffset startedAt,
+                  string scanType,
+                  string status,
+                  TimeSpan duration,
+                  IReadOnlyList<DefenderItemResult> items,
+                  IReadOnlyList<string> targets,
+                  string summary)
+              {
+                  try
+                  {
+                      var finishedAt = DateTimeOffset.UtcNow;
+                      var historyItems = items.Select(x => new ScanHistoryItem(
+                          x.Target, x.ExitCode, x.Verdict, TrimHistoryOutput(x.Output))).ToArray();
+                      var storedTargets = targets.Count > 0
+                          ? targets.ToArray()
+                          : items.Select(x => x.Target).ToArray();
+
+                      await _scanHistory.AddAsync(new ScanHistoryEntry(
+                          Guid.NewGuid().ToString("N"),
+                          startedAt,
+                          finishedAt,
+                          scanType,
+                          status,
+                          Math.Max(0, duration.TotalSeconds),
+                          items.Count,
+                          items.Count(x => x.ExitCode == 0),
+                          items.Count(x => x.ExitCode != 0),
+                          storedTargets,
+                          historyItems,
+                          summary));
+                  }
+                  catch (Exception ex)
+                  {
+                      AddLog("Không lưu được lịch sử quét cục bộ: " + ex.Message);
+                  }
+              }
+
+              private static string TrimHistoryOutput(string? output)
+              {
+                  if (string.IsNullOrWhiteSpace(output)) return "Không có stdout/stderr.";
+                  var normalized = output.Trim();
+                  return normalized.Length > 900 ? normalized[..900] + "… (đã rút gọn)" : normalized;
+              }
+
+          '@
+          $methodMarker = '    private static IEnumerable<T> FindVisualChildren<T>(DependencyObject parent) where T : DependencyObject'
+          if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point for scan history.' }
+          if (-not $mainCode.Contains('private async Task RunScanWithHistoryAsync(')) {
+            $mainCode = $mainCode.Replace($methodMarker, $scanHistoryMethods + $methodMarker)
+          }
+          Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
+          Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
           # The hosted Inno Setup image does not include Vietnamese.isl.
           # Keep the application UI in Vietnamese and use built-in installer messages.
           $installerScript = Join-Path $PWD 'Installer/RedShield.iss'
@@ -163,6 +959,11 @@ jobs:
           Set-Content -Path $installerScript -Value ($installerLines -join [Environment]::NewLine) -Encoding utf8
 
           Write-Host "Source archive verified: $actual"
+
+          # Copy maintained security-center services into the reconstructed WPF project.
+          $serviceOverlay = Join-Path $PWD 'src-overrides\\Wpf\\Services'
+          if (-not (Test-Path $serviceOverlay)) { throw 'Security-center source overlay is missing.' }
+          Copy-Item (Join-Path $serviceOverlay '*.cs') '.\\Wpf\\Services\\' -Force
 
       - name: Install Go
         uses: actions/setup-go@v5
@@ -194,6 +995,65 @@ jobs:
           $ErrorActionPreference = 'Stop'
           ./build.ps1
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
+
+      - name: Smoke-test Vietnamese security PDF report generation
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $testRoot = Join-Path $env:RUNNER_TEMP 'RedShieldPdfSmoke'
+          if (Test-Path $testRoot) { Remove-Item $testRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $testRoot -Force | Out-Null
+          $projectPath = (Resolve-Path '.\Wpf\RedShield.Desktop.csproj').Path
+          $escapedProjectPath = [System.Security.SecurityElement]::Escape($projectPath)
+          $testProject = @'
+          <Project Sdk="Microsoft.NET.Sdk">
+            <PropertyGroup>
+              <OutputType>Exe</OutputType>
+              <TargetFramework>net10.0-windows</TargetFramework>
+              <UseWPF>true</UseWPF>
+              <ImplicitUsings>enable</ImplicitUsings>
+              <Nullable>enable</Nullable>
+            </PropertyGroup>
+            <ItemGroup>
+              <ProjectReference Include="@@PROJECT_PATH@@" />
+            </ItemGroup>
+          </Project>
+          '@
+          $testProject = $testProject.Replace('@@PROJECT_PATH@@', $escapedProjectPath)
+          Set-Content -Path (Join-Path $testRoot 'RedShieldPdfSmoke.csproj') -Value $testProject -Encoding utf8
+          $testProgram = @'
+          using System.IO;
+          using System.Text;
+          using RedShield.Desktop.Services;
+
+          if (args.Length != 1) throw new ArgumentException("Expected output PDF path.");
+          var now = DateTimeOffset.UtcNow;
+          var snapshot = new SecurityHealthSnapshot(
+              true, "Normal", true, true, true, true, true,
+              "smoke-test-signature", now, 1, 10, 1,
+              new[] {
+                  new FirewallProfileHealth("Domain", true),
+                  new FirewallProfileHealth("Private", true),
+                  new FirewallProfileHealth("Public", true)
+              });
+          var history = new ThreatDetectionSnapshot(now, true, null, Array.Empty<DefenderThreatDetection>());
+          var recommendations = new[] {
+              new SecurityRecommendation("Thông tin", "Kiểm thử báo cáo", "Dữ liệu tiếng Việt có dấu được đưa vào báo cáo.",
+                  "Xác minh tệp PDF có tiêu đề và nội dung.")
+          };
+          var report = new SecurityReportData(
+              snapshot, history, recommendations, Array.Empty<ScanHistoryEntry>(), now);
+          await new SecurityReportService().ExportPdfAsync(args[0], report);
+          var bytes = await File.ReadAllBytesAsync(args[0]);
+          if (bytes.Length < 500 || Encoding.ASCII.GetString(bytes, 0, 5) != "%PDF-")
+              throw new InvalidDataException("PDF output signature or size is invalid.");
+          Console.WriteLine($"PDF smoke test passed: {bytes.Length} bytes.");
+          '@
+          Set-Content -Path (Join-Path $testRoot 'Program.cs') -Value $testProgram -Encoding utf8
+          $pdfPath = Join-Path $env:RUNNER_TEMP 'redshield-report-smoke.pdf'
+          dotnet run --project (Join-Path $testRoot 'RedShieldPdfSmoke.csproj') -c Release -- $pdfPath
+          if ($LASTEXITCODE -ne 0) { throw "PDF smoke test failed with exit code $LASTEXITCODE." }
+          if (-not (Test-Path $pdfPath)) { throw 'PDF smoke test did not produce a file.' }
 
       - name: Check WPF runtime on hosted Windows runner
         shell: pwsh
@@ -298,6 +1158,7 @@ jobs:
           path: |
             redshield-source.tar.gz
             ${{ runner.temp }}/redshield-startup-diagnostics/**
+            ${{ runner.temp }}/redshield-report-smoke.pdf
           if-no-files-found: warn
           retention-days: 7
 
@@ -331,3 +1192,81 @@ jobs:
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
+
+  # Hosted Server images provide a compatibility signal, not a substitute for end-user Windows 10/11 testing.
+  compatibility-smoke:
+    name: Runtime compatibility (${{ matrix.os }})
+    needs: build-windows-x64
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-2022, windows-2025]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Download verified Windows build
+        uses: actions/download-artifact@v4
+        with:
+          name: RED-SHIELD-2.0.0-Windows-x64
+          path: dist
+
+      - name: Verify installer checksum
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'dist\RedShield_2.0.0_Setup_x64.exe'
+          $hashFile = $setup + '.sha256'
+          if (-not (Test-Path $setup) -or -not (Test-Path $hashFile)) { throw 'Installer or SHA-256 file is missing.' }
+          $expected = ((Get-Content -Raw $hashFile).Trim() -split '\s+')[0].ToLowerInvariant()
+          $actual = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
+          if ($actual -ne $expected) { throw "Installer SHA-256 mismatch. Expected $expected; got $actual." }
+          Write-Host "Installer SHA-256 verified: $actual"
+
+      - name: Install and launch RED SHIELD on compatibility runner
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $setup = Join-Path $PWD 'dist\RedShield_2.0.0_Setup_x64.exe'
+          $installRoot = Join-Path $env:RUNNER_TEMP 'RedShield-Compatibility-Install'
+          if (Test-Path $installRoot) { Remove-Item $installRoot -Recurse -Force }
+          New-Item -ItemType Directory -Path $installRoot -Force | Out-Null
+          $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $installRoot + '"'
+          $installer = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
+          if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
+          $appPath = Join-Path $installRoot 'RedShield.exe'
+          if (-not (Test-Path $appPath)) {
+            $candidate = Get-ChildItem -Path $installRoot -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            if ($candidate) { $appPath = $candidate.FullName }
+          }
+          if (-not (Test-Path $appPath)) { throw 'Installed RedShield.exe was not found.' }
+
+          $app = Start-Process -FilePath $appPath -WorkingDirectory (Split-Path $appPath -Parent) -PassThru
+          try {
+            Start-Sleep -Seconds 12
+            $app.Refresh()
+            if ($app.HasExited) { throw "RED SHIELD exited during startup. Exit code: $($app.ExitCode)." }
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'RED SHIELD did not create a main window.' }
+
+            Add-Type @'
+          using System;
+          using System.Runtime.InteropServices;
+          public static class RedShieldCompatProbe {
+            [StructLayout(LayoutKind.Sequential)]
+            public struct RECT { public int Left; public int Top; public int Right; public int Bottom; }
+            [DllImport("user32.dll", SetLastError=true)]
+            public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
+          }
+          '@
+            $rect = New-Object RedShieldCompatProbe+RECT
+            if (-not [RedShieldCompatProbe]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
+              throw 'Could not inspect RED SHIELD window bounds.'
+            }
+            if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
+              throw 'RED SHIELD created a window with invalid dimensions.'
+            }
+            Write-Host ("Compatibility smoke test passed on {0}. Window={1}x{2}" -f [Environment]::OSVersion.VersionString, ($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top))
+          }
+          finally {
+            if ($null -ne $app -and -not $app.HasExited) {
+              Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+            }
+          }
