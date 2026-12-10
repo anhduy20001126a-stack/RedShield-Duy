@@ -744,10 +744,11 @@ public sealed class PcCenterWindow : Window
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
             grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
             grid.Children.Add(new TextBlock { Text = row.DisplayName, FontSize = 10, Foreground = Brush(TextColor), VerticalAlignment = VerticalAlignment.Center });
-            var exceeded = showDailyLimit && limits.TryGetValue(row.Executable, out var dailyLimit) &&
-                row.Seconds >= dailyLimit * 60L;
+            var dailyLimit = 0;
+            var hasLimit = showDailyLimit && limits.TryGetValue(row.Executable, out dailyLimit);
+            var exceeded = hasLimit && row.Seconds >= dailyLimit * 60L;
             var timeLabel = FormatDuration(TimeSpan.FromSeconds(row.Seconds));
-            if (showDailyLimit && limits.TryGetValue(row.Executable, out dailyLimit))
+            if (hasLimit)
                 timeLabel += $" / {dailyLimit} phút";
             if (exceeded) timeLabel += " · VƯỢT GIỚI HẠN";
             var time = new TextBlock
