@@ -46,6 +46,10 @@ try
         throw new InvalidOperationException("Cache plan contains a personal-data location.");
 
     using var usage = new AppUsageService();
+    usage.SetDailyLimit("redshield-smoke-test.exe", 45);
+    if (!usage.GetDailyLimits().TryGetValue("redshield-smoke-test.exe", out var savedLimit) || savedLimit != 45)
+        throw new InvalidOperationException("Per-app usage limit did not persist.");
+    usage.RemoveDailyLimit("redshield-smoke-test.exe");
     usage.Start();
     await Task.Delay(5500);
     var usageSummary = usage.GetSummary(7);
