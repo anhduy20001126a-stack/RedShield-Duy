@@ -258,6 +258,23 @@ public sealed class AiDefenseService
         CancellationToken cancellationToken = default) =>
         _quarantine.QuarantineFileAsync(Path.GetFullPath(filePath), cancellationToken);
 
+    public async Task<AiDefenderAuditResult> ScanAndRemediateWithDefenderAsync(
+        string filePath,
+        CancellationToken cancellationToken = default)
+    {
+        // Normal Defender remediation is explicitly requested by the user in the UI.
+        // RED SHIELD does not attempt to delete the file itself.
+        var report = await _defender.RunCustomScanAsync(
+            new[] { Path.GetFullPath(filePath) },
+            progress: null,
+            cancellationToken: cancellationToken,
+            disableRemediation: false);
+        var item = report.Items.First();
+        return new AiDefenderAuditResult(
+            item.Target, item.ExitCode, item.RemediationDisabled, item.Verdict,
+            item.Output, DateTimeOffset.UtcNow);
+    }
+
     public async Task<AiSecuritySnapshot> GetSystemSnapshotAsync(
         CancellationToken cancellationToken = default)
     {
