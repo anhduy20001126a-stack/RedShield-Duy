@@ -24,6 +24,7 @@ public sealed class AppUsageService : IDisposable
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
         "RedShield", "Usage");
     private static readonly string DataPath = Path.Combine(DataRoot, "app-usage.json");
+    private static readonly string LimitsPath = Path.Combine(DataRoot, "app-limits.json");
     public static AppUsageService Shared { get; } = new();
     private const int PollIntervalMilliseconds = 5000;
     private const uint IdleThresholdMilliseconds = 120_000;
@@ -31,6 +32,7 @@ public sealed class AppUsageService : IDisposable
     private readonly object _sync = new();
     private readonly Timer _timer;
     private Dictionary<string, Dictionary<string, long>> _daily = new(StringComparer.Ordinal);
+    private Dictionary<string, int> _dailyLimits = new(StringComparer.OrdinalIgnoreCase);
     private DateTimeOffset _lastSampleUtc;
     private DateTimeOffset _lastSaveUtc;
     private bool _started;
@@ -103,6 +105,40 @@ public sealed class AppUsageService : IDisposable
                 range.Sum(x => x.Seconds),
                 range,
                 DateTimeOffset.UtcNow);
+        }
+    }
+
+    public IReadOnlyDictionary<string, int> GetDailyLimits()
+    {
+        lock (_sync)
+            return new Dictionary<string, int>(_dailyLimits, StringComparer.OrdinalIgnoreCase);
+    }
+
+    public void SetDailyLimit(string executableName, int minutes)
+    {
+        executableName = Path.GetFileName((executableName ?? "").Trim());
+        if (string.IsNullOrWhiteSpace(executableName) ||
+            executableName.Contains(Path.DirectorySeparatorChar) ||
+            executableName.Contains(Path.AltDirectorySeparatorChar))
+            throw new ArgumentException("Hãy chọn một tên ứng dụng hợp lệ.");
+        if (minutes is < 1 or > 1440)
+            throw new ArgumentOutOfRangeException(nameof(minutes), "Giới hạn phải nằm trong khoảng 1–1440 phút mỗi ngày.");
+
+        lock (_sync)
+        {
+            _dailyLimits[executableName] = minutes;
+            SaveLimits();
+        }
+    }
+
+    public void RemoveDailyLimit(string executableName)
+    {
+        executableName = Path.GetFileName((executableName ?? "").Trim());
+        if (string.IsNullOrWhiteSpace(executableName)) return;
+        lock (_sync)
+        {
+            _dailyLimits.Remove(executableName);
+            SaveLimits();
         }
     }
 
@@ -204,19 +240,31 @@ public sealed class AppUsageService : IDisposable
     {
         try
         {
-            if (!File.Exists(DataPath)) return;
-            var json = File.ReadAllText(DataPath);
-            var loaded = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, long>>>(json);
-            if (loaded is not null)
-                _daily = loaded.ToDictionary(
-                    x => x.Key,
-                    x => new Dictionary<string, long>(x.Value, StringComparer.OrdinalIgnoreCase),
-                    StringComparer.Ordinal);
+            if (File.Exists(DataPath))
+            {
+                var json = File.ReadAllText(DataPath);
+                var loaded = JsonSerializer.Deserialize<Dictionary<string, Dictionary<string, long>>>(json);
+                if (loaded is not null)
+                    _daily = loaded.ToDictionary(
+                        x => x.Key,
+                        x => new Dictionary<string, long>(x.Value, StringComparer.OrdinalIgnoreCase),
+                        StringComparer.Ordinal);
+            }
+
+            if (File.Exists(LimitsPath))
+            {
+                var limits = JsonSerializer.Deserialize<Dictionary<string, int>>(File.ReadAllText(LimitsPath));
+                if (limits is not null)
+                    _dailyLimits = new Dictionary<string, int>(
+                        limits.Where(x => x.Value is >= 1 and <= 1440),
+                        StringComparer.OrdinalIgnoreCase);
+            }
             Prune();
         }
         catch (Exception ex) when (ex is IOException or JsonException or UnauthorizedAccessException)
         {
             _daily = new Dictionary<string, Dictionary<string, long>>(StringComparer.Ordinal);
+            _dailyLimits = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         }
     }
 
@@ -246,6 +294,20 @@ public sealed class AppUsageService : IDisposable
             File.WriteAllText(temp, JsonSerializer.Serialize(_daily));
             if (File.Exists(DataPath)) File.Replace(temp, DataPath, null);
             else File.Move(temp, DataPath);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private void SaveLimits()
+    {
+        try
+        {
+            Directory.CreateDirectory(DataRoot);
+            var temp = LimitsPath + ".tmp";
+            File.WriteAllText(temp, JsonSerializer.Serialize(_dailyLimits));
+            if (File.Exists(LimitsPath)) File.Replace(temp, LimitsPath, null);
+            else File.Move(temp, LimitsPath);
         }
         catch (IOException) { }
         catch (UnauthorizedAccessException) { }
