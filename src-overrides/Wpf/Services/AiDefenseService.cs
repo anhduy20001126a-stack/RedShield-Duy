@@ -162,7 +162,7 @@ public sealed class AiDefenseService
         catch (CryptographicException) { }
         catch (IOException) { }
 
-        var normalizedPath = fullPath.Replace('/', '\');
+        var normalizedPath = fullPath.Replace('/', '\\');
         var extension = info.Extension.ToLowerInvariant();
         var isExecutableType = ExecutableExtensions.Contains(extension, StringComparer.OrdinalIgnoreCase);
 
