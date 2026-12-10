@@ -85,8 +85,8 @@ jobs:
           $xml = $xml.Replace('RedShield.2.0.ico', 'RedShield_2.0.ico')
           if ($xml -notmatch 'PackageReference Include="SkiaSharp"') {
             $packageGroup = '  <ItemGroup>' + [Environment]::NewLine +
-              '    <PackageReference Include="SkiaSharp" Version="3.119.2" />' + [Environment]::NewLine +
-              '    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="3.119.2" />' + [Environment]::NewLine +
+              '    <PackageReference Include="SkiaSharp" Version="4.157.0" />' + [Environment]::NewLine +
+              '    <PackageReference Include="SkiaSharp.NativeAssets.Win32" Version="4.157.0" />' + [Environment]::NewLine +
               '  </ItemGroup>' + [Environment]::NewLine
             $xml = $xml.Replace('</Project>', $packageGroup + '</Project>')
           }
