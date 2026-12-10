@@ -660,6 +660,9 @@ jobs:
               }
 
 
+          '@
+          if (-not $mainCode.Contains($methodMarker)) { throw 'Could not find MainWindow method insertion point.' }
+
           # Remove the old file-existence-only status assignment. A discovered MpCmdRun.exe
           # does not prove that Defender is the active antivirus or that real-time protection is on.
           $mainCode = [regex]::Replace($mainCode, '(?m)^\s*ProtectionStatusText\.Text = engine is null[^\r\n]*\r?\n', '')
