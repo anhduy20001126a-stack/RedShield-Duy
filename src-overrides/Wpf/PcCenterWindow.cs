@@ -12,15 +12,15 @@ namespace RedShield.Desktop;
 /// </summary>
 public sealed class PcCenterWindow : Window
 {
-    private static readonly Color BackgroundColor = Color.FromRgb(8, 15, 27);
-    private static readonly Color PanelColor = Color.FromRgb(17, 28, 46);
-    private static readonly Color PanelAltColor = Color.FromRgb(22, 36, 57);
-    private static readonly Color AccentColor = Color.FromRgb(225, 59, 79);
-    private static readonly Color GreenColor = Color.FromRgb(62, 198, 151);
-    private static readonly Color MutedColor = Color.FromRgb(142, 159, 183);
-    private static readonly Color TextColor = Color.FromRgb(234, 241, 250);
+    private static readonly Color BackgroundColor = Color.FromRgb(245, 247, 250);
+    private static readonly Color PanelColor = Color.FromRgb(255, 255, 255);
+    private static readonly Color PanelAltColor = Color.FromRgb(247, 249, 252);
+    private static readonly Color AccentColor = Color.FromRgb(201, 30, 58);
+    private static readonly Color GreenColor = Color.FromRgb(22, 134, 91);
+    private static readonly Color MutedColor = Color.FromRgb(100, 116, 139);
+    private static readonly Color TextColor = Color.FromRgb(30, 41, 59);
 
-    private readonly PcDiagnosticsService _diagnostics = new();
+    private readonly PcDiagnosticsService    private readonly PcDiagnosticsService _diagnostics = new();
     private readonly SafeCacheCleanupService _cleanup = new();
     private readonly AppUsageService _usage = AppUsageService.Shared;
 
@@ -30,14 +30,16 @@ public sealed class PcCenterWindow : Window
     private TextBlock _status = null!;
     private PcHealthAssessment? _assessment;
     private CacheCleanupPlan? _cleanupPlan;
+    private readonly Dictionary<string, Button> _navButtons = new(StringComparer.Ordinal);
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD · PC Center";
-        Width = 1240;
-        Height = 840;
-        MinWidth = 980;
-        MinHeight = 680;
+        Title = "RED SHIELD 3.2 · PC Center";
+        Width = 1140;
+        Height = 780;
+        MinWidth = 800;
+        MinHeight = 560;
+        ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = Brush(BackgroundColor);
         Foreground = Brush(TextColor);
@@ -52,11 +54,11 @@ public sealed class PcCenterWindow : Window
 
     private UIElement BuildShell()
     {
-        var shell = new Grid { Background = Brush(BackgroundColor) };
-        shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(222) });
+        var shell = new Grid { Background = Brush(BackgroundColor), UseLayoutRounding = true, SnapsToDevicePixels = true };
+        shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(12, 21, 35)), Margin = new Thickness(0) };
+        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(255, 255, 255)), Margin = new Thickness(0) };
         var brand = new StackPanel { Margin = new Thickness(20, 22, 16, 25) };
         brand.Children.Add(new Border
         {
@@ -66,7 +68,7 @@ public sealed class PcCenterWindow : Window
             Background = Brush(AccentColor),
             Child = new TextBlock
             {
-                Text = "R",
+                Text = "D",
                 FontSize = 24,
                 FontWeight = FontWeights.Black,
                 Foreground = Brushes.White,
@@ -85,7 +87,7 @@ public sealed class PcCenterWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "PC CENTER  ·  3.1",
+            Text = "PC CENTER  ·  3.2",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(MutedColor)
@@ -104,8 +106,8 @@ public sealed class PcCenterWindow : Window
         var bottom = new StackPanel { Margin = new Thickness(17, 12, 17, 20) };
         bottom.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(24, 43, 51)),
-            BorderBrush = Brush(Color.FromRgb(44, 82, 78)),
+            Background = Brush(Color.FromRgb(235, 247, 244)),
+            BorderBrush = Brush(Color.FromRgb(191, 226, 216)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(11),
@@ -124,7 +126,7 @@ public sealed class PcCenterWindow : Window
         Grid.SetColumn(sidebar, 0);
         shell.Children.Add(sidebar);
 
-        var workspace = new Grid { Margin = new Thickness(25, 22, 25, 18) };
+        var workspace = new Grid { Margin = new Thickness(24, 20, 24, 16) };
         workspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         workspace.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
@@ -141,7 +143,7 @@ public sealed class PcCenterWindow : Window
         var statusBorder = new Border
         {
             Background = Brush(PanelColor),
-            BorderBrush = Brush(Color.FromRgb(40, 59, 82)),
+            BorderBrush = Brush(Color.FromRgb(226, 232, 240)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(11),
             Padding = new Thickness(12, 8, 12, 8),
@@ -172,7 +174,7 @@ public sealed class PcCenterWindow : Window
             Width = 28,
             FontSize = 15,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush(Color.FromRgb(237, 104, 119)),
+            Foreground = Brush(Color.FromRgb(128, 145, 165)),
             VerticalAlignment = VerticalAlignment.Center
         });
         content.Children.Add(new TextBlock
@@ -188,13 +190,16 @@ public sealed class PcCenterWindow : Window
         {
             Content = content,
             HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(12, 12, 10, 12),
+            Padding = new Thickness(12, 10, 10, 10),
             Margin = new Thickness(0, 0, 0, 5),
-            Background = Brush(Color.FromRgb(17, 28, 46)),
-            BorderThickness = new Thickness(0),
+            Background = Brushes.Transparent,
+            BorderBrush = Brushes.Transparent,
+            BorderThickness = new Thickness(1),
+            MinHeight = 42,
             Cursor = System.Windows.Input.Cursors.Hand
         };
         button.Click += (_, _) => Navigate(page);
+        _navButtons[page] = button;
         return button;
     }
 
@@ -228,15 +233,33 @@ public sealed class PcCenterWindow : Window
                 _pageHost.Content = BuildGuidePage();
                 break;
         }
+
+        RefreshNavigationState(page);
     }
 
-    private UIElement BuildHomePage()
+    private void RefreshNavigationState(string page)
+    {
+        foreach (var pair in _navButtons)
+        {
+            var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
+            var button = pair.Value;
+            button.Background = selected ? Brush(Color.FromRgb(255, 241, 244)) : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush(Color.FromRgb(246, 205, 213)) : Brushes.Transparent;
+            if (button.Content is StackPanel content && content.Children.Count > 0 &&
+                content.Children[0] is TextBlock icon)
+            {
+                icon.Foreground = Brush(selected ? AccentColor : Color.FromRgb(128, 145, 165));
+            }
+        }
+    }
+
+    private UIElement BuildHomePage()    private UIElement BuildHomePage()
     {
         var stack = NewPageStack();
         stack.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(29, 34, 59)),
-            BorderBrush = Brush(Color.FromRgb(70, 61, 95)),
+            Background = Brush(Color.FromRgb(255, 241, 244)),
+            BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(18),
             Padding = new Thickness(21),
@@ -245,9 +268,9 @@ public sealed class PcCenterWindow : Window
             {
                 Children =
                 {
-                    new TextBlock { Text = "PROACTIVE PC CARE", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(255, 157, 169)) },
+                    new TextBlock { Text = "PROACTIVE PC CARE", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(201, 30, 58)) },
                     new TextBlock { Text = "Hiểu rõ máy tính. Khắc phục đúng vấn đề.", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor), Margin = new Thickness(0,7,0,5) },
-                    new TextBlock { Text = "Đọc thông số thực tế, đánh giá các hạng mục an toàn và theo dõi mức sử dụng ứng dụng trong thời gian RED SHIELD hoạt động.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(190, 197, 217)) }
+                    new TextBlock { Text = "Đọc thông số thực tế, đánh giá các hạng mục an toàn và theo dõi mức sử dụng ứng dụng trong thời gian RED SHIELD hoạt động.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(71, 85, 105)) }
                 }
             }
         });
@@ -255,10 +278,10 @@ public sealed class PcCenterWindow : Window
         var cards = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, 0, 13) };
         var hw = _assessment?.Hardware;
         cards.Children.Add(MetricCard("PC HEALTH SCORE", _assessment is null ? "--" : _assessment.Score + "/100", _assessment?.Grade ?? "Chưa đánh giá", AccentColor));
-        cards.Children.Add(MetricCard("CPU", hw?.LogicalProcessors.ToString() ?? "--", "Logical processors", Color.FromRgb(97, 158, 236)));
+        cards.Children.Add(MetricCard("CPU", hw?.LogicalProcessors.ToString() ?? "--", "Logical processors", Color.FromRgb(72, 133, 204)));
         cards.Children.Add(MetricCard("RAM", hw is null ? "--" : FormatBytes(hw.TotalRamBytes), hw is null ? "Chưa đọc" : $"Đang dùng {_assessment!.MemoryLoadPercent}%", GreenColor));
         cards.Children.Add(MetricCard("Ổ HỆ THỐNG", hw?.Drives.FirstOrDefault(x => x.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } drive
-            ? $"{drive.FreePercent:F0}% trống" : "Chưa đọc", "Dung lượng còn lại", Color.FromRgb(229, 174, 90)));
+            ? $"{drive.FreePercent:F0}% trống" : "Chưa đọc", "Dung lượng còn lại", Color.FromRgb(185, 133, 42)));
         stack.Children.Add(cards);
 
         var actions = new Grid { Margin = new Thickness(0, 0, 0, 13) };
@@ -319,7 +342,7 @@ public sealed class PcCenterWindow : Window
             Minimum = 0, Maximum = 100, Value = _assessment?.Score ?? 0,
             Height = 9, Margin = new Thickness(0, 12, 0, 0),
             Foreground = Brush(_assessment is null ? MutedColor : ScoreColor(_assessment.Score)),
-            Background = Brush(Color.FromRgb(37, 53, 75))
+            Background = Brush(Color.FromRgb(226, 232, 240))
         };
         scoreStack.Children.Add(progress);
         var scoreCard = Card(scoreStack);
@@ -364,10 +387,10 @@ public sealed class PcCenterWindow : Window
             {
                 var accent = issue.Severity switch
                 {
-                    "critical" => Color.FromRgb(237, 95, 106),
-                    "warning" => Color.FromRgb(230, 178, 88),
+                    "critical" => Color.FromRgb(201, 30, 58),
+                    "warning" => Color.FromRgb(185, 133, 42),
                     "success" => GreenColor,
-                    _ => Color.FromRgb(99, 161, 231)
+                    _ => Color.FromRgb(72, 133, 204)
                 };
                 issueStack.Children.Add(IssueCard(issue.Severity.ToUpperInvariant(), issue.Title, issue.Detail, issue.Recommendation, accent));
             }
@@ -382,7 +405,7 @@ public sealed class PcCenterWindow : Window
         var stack = NewPageStack();
         var cards = new UniformGrid { Columns = 2, Margin = new Thickness(0, 0, 0, 13) };
         cards.Children.Add(MetricCard("HÔM NAY", FormatDuration(TimeSpan.FromSeconds(summary.DeviceActiveSecondsToday)), "Tổng thời gian ứng dụng foreground", GreenColor));
-        cards.Children.Add(MetricCard("7 NGÀY", FormatDuration(TimeSpan.FromSeconds(summary.DeviceActiveSecondsLast7Days)), "Tổng thời gian hoạt động đã ghi nhận", Color.FromRgb(97, 158, 236)));
+        cards.Children.Add(MetricCard("7 NGÀY", FormatDuration(TimeSpan.FromSeconds(summary.DeviceActiveSecondsLast7Days)), "Tổng thời gian hoạt động đã ghi nhận", Color.FromRgb(72, 133, 204)));
         stack.Children.Add(cards);
 
         var info = Card(new TextBlock
@@ -404,7 +427,7 @@ public sealed class PcCenterWindow : Window
             MinHeight = 34,
             Background = Brush(PanelAltColor),
             Foreground = Brush(TextColor),
-            BorderBrush = Brush(Color.FromRgb(55, 75, 100)),
+            BorderBrush = Brush(Color.FromRgb(203, 213, 225)),
             Padding = new Thickness(7),
             ItemsSource = summary.TodayApps.Concat(summary.Last7DaysApps)
                 .Select(x => x.Executable)
@@ -422,7 +445,7 @@ public sealed class PcCenterWindow : Window
             Padding = new Thickness(8),
             Background = Brush(PanelAltColor),
             Foreground = Brush(TextColor),
-            BorderBrush = Brush(Color.FromRgb(55, 75, 100)),
+            BorderBrush = Brush(Color.FromRgb(203, 213, 225)),
             VerticalContentAlignment = VerticalAlignment.Center,
             Margin = new Thickness(7, 0, 7, 0)
         };
@@ -576,7 +599,7 @@ public sealed class PcCenterWindow : Window
             Text = "Khuyến nghị: giữ Microsoft Defender Real-time Protection và Windows Firewall bật. Không làm theo hướng dẫn yêu cầu tắt các lớp bảo vệ này để “sửa lỗi”.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Brush(Color.FromRgb(239, 197, 124))
+            Foreground = Brush(Color.FromRgb(143, 94, 25))
         }));
         return NewScroll(stack);
     }
@@ -708,7 +731,7 @@ public sealed class PcCenterWindow : Window
         stack.Children.Add(new TextBlock { Text = value, FontSize = 23, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor), Margin = new Thickness(0, 7, 0, 3) });
         stack.Children.Add(new TextBlock { Text = caption, FontSize = 9, Foreground = Brush(MutedColor), TextWrapping = TextWrapping.Wrap });
         var border = Card(stack);
-        border.BorderBrush = Brush(Color.FromRgb(41, 60, 84));
+        border.BorderBrush = Brush(Color.FromRgb(226, 232, 240));
         border.Margin = new Thickness(0, 0, 7, 0);
         border.Padding = new Thickness(14);
         return border;
@@ -724,7 +747,7 @@ public sealed class PcCenterWindow : Window
         stack.Children.Add(new TextBlock { Text = recommendation, FontSize = 10, Foreground = Brush(TextColor), TextWrapping = TextWrapping.Wrap });
         var card = Card(stack);
         card.Margin = new Thickness(0, 7, 0, 0);
-        card.BorderBrush = Brush(Color.FromRgb(43, 60, 82));
+        card.BorderBrush = Brush(Color.FromRgb(226, 232, 240));
         return card;
     }
 
@@ -755,13 +778,13 @@ public sealed class PcCenterWindow : Window
                 Text = timeLabel,
                 FontSize = 9,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brush(exceeded ? Color.FromRgb(240, 105, 116) : GreenColor),
+                Foreground = Brush(exceeded ? Color.FromRgb(201, 30, 58) : GreenColor),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(time, 1);
             grid.Children.Add(time);
             panel.Children.Add(grid);
-            panel.Children.Add(new Border { Height = 1, Background = Brush(Color.FromRgb(38, 54, 75)) });
+            panel.Children.Add(new Border { Height = 1, Background = Brush(Color.FromRgb(226, 232, 240)) });
         }
     }
 
@@ -787,13 +810,13 @@ public sealed class PcCenterWindow : Window
             Width = 29,
             Height = 29,
             CornerRadius = new CornerRadius(9),
-            Background = Brush(Color.FromRgb(54, 38, 57)),
+            Background = Brush(Color.FromRgb(255, 241, 244)),
             Child = new TextBlock
             {
                 Text = number,
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brush(Color.FromRgb(255, 157, 169)),
+                Foreground = Brush(Color.FromRgb(201, 30, 58)),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             }
@@ -814,11 +837,13 @@ public sealed class PcCenterWindow : Window
         var button = new Button
         {
             Content = text,
-            Padding = new Thickness(13, 9, 13, 9),
+            Padding = new Thickness(14, 10, 14, 10),
             Margin = new Thickness(0, 0, 8, 8),
-            Background = Brush(primary ? AccentColor : PanelAltColor),
-            Foreground = Brushes.White,
-            BorderThickness = new Thickness(0),
+            Background = Brush(primary ? AccentColor : PanelColor),
+            Foreground = primary ? Brushes.White : Brush(TextColor),
+            BorderBrush = Brush(primary ? AccentColor : Color.FromRgb(226, 232, 240)),
+            BorderThickness = primary ? new Thickness(0) : new Thickness(1),
+            MinHeight = 36,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
             Cursor = System.Windows.Input.Cursors.Hand
@@ -827,7 +852,7 @@ public sealed class PcCenterWindow : Window
         return button;
     }
 
-    private static TextBlock SectionLabel(string value) => new()
+    private static TextBlock SectionLabel    private static TextBlock SectionLabel(string value) => new()
     {
         Text = value,
         FontSize = 9,
@@ -857,7 +882,7 @@ public sealed class PcCenterWindow : Window
     private Border Card(UIElement content) => new()
     {
         Background = Brush(PanelColor),
-        BorderBrush = Brush(Color.FromRgb(39, 57, 81)),
+        BorderBrush = Brush(Color.FromRgb(226, 232, 240)),
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(14),
         Padding = new Thickness(16),
@@ -869,7 +894,7 @@ public sealed class PcCenterWindow : Window
         new((Color)ColorConverter.ConvertFromString(color)!);
 
     private static Color ScoreColor(int score) =>
-        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(230, 178, 88) : Color.FromRgb(238, 100, 111);
+        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(185, 133, 42) : Color.FromRgb(201, 30, 58);
 
     private static string FormatBytes(ulong bytes) => bytes < 1024UL * 1024 * 1024
         ? $"{bytes / 1024d / 1024:F1} MB"
