@@ -113,15 +113,37 @@ public sealed class AiDefenseWindow : Window
         {
             Background = Brush("#0A1220"),
             BorderBrush = Brush("#26364D"),
+            BorderThickness = new Thickness(0),
             Foreground = Brush("#E8EEF8"),
-            Padding = new Thickness(4)
+            Padding = new Thickness(4),
+            FontSize = 11,
+            ItemContainerStyle = BuildTabItemStyle()
         };
-        tabs.Items.Add(new TabItem { Header = "Tổng quan AI", Content = BuildOverviewTab() });
-        tabs.Items.Add(new TabItem { Header = "Phân tích tệp", Content = BuildFileTab() });
-        tabs.Items.Add(new TabItem { Header = "AI Security Assistant", Content = BuildAssistantTab() });
+        tabs.Items.Add(new TabItem { Header = "01  ·  Tổng quan", Content = BuildOverviewTab() });
+        tabs.Items.Add(new TabItem { Header = "02  ·  Phân tích tệp", Content = BuildFileTab() });
+        tabs.Items.Add(new TabItem { Header = "03  ·  AI Assistant", Content = BuildAssistantTab() });
         Grid.SetRow(tabs, 1);
         root.Children.Add(tabs);
         return root;
+    }
+
+    private static Style BuildTabItemStyle()
+    {
+        var style = new Style(typeof(TabItem));
+        style.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#14243A")));
+        style.Setters.Add(new Setter(Control.ForegroundProperty, Brush("#A8B7CA")));
+        style.Setters.Add(new Setter(Control.BorderBrushProperty, Brush("#263A55")));
+        style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
+        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(16, 10, 16, 10)));
+        style.Setters.Add(new Setter(Control.MarginProperty, new Thickness(0, 0, 7, 0)));
+        style.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
+        style.Setters.Add(new Setter(Control.FontSizeProperty, 10d));
+        var selected = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
+        selected.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#C92B43")));
+        selected.Setters.Add(new Setter(Control.ForegroundProperty, Brushes.White));
+        selected.Setters.Add(new Setter(Control.BorderBrushProperty, Brush("#E35A6D")));
+        style.Triggers.Add(selected);
+        return style;
     }
 
     private UIElement BuildOverviewTab()
@@ -219,7 +241,15 @@ public sealed class AiDefenseWindow : Window
         var stack = new StackPanel { Margin = new Thickness(4, 12, 4, 12) };
         scroll.Content = stack;
 
-        stack.Children.Add(Label("CHỌN TỆP CẦN PHÂN TÍCH"));
+        stack.Children.Add(Label("CHỌN TỆP HOẶC THƯ MỤC CẦN KIỂM TRA"));
+        stack.Children.Add(new TextBlock
+        {
+            Text = "Phân tích tĩnh AI hỗ trợ nhiều loại tệp phổ thông. Muốn kiểm tra sâu toàn bộ nội dung hoặc quét cả thư mục, hãy chuyển mục đã chọn cho Microsoft Defender.",
+            FontSize = 11,
+            Foreground = Brush("#AAB8CA"),
+            TextWrapping = TextWrapping.Wrap,
+            Margin = new Thickness(0, 6, 0, 8)
+        });
         var pathRow = new Grid { Margin = new Thickness(0, 8, 0, 10) };
         pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         pathRow.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
@@ -288,7 +318,7 @@ public sealed class AiDefenseWindow : Window
 
         stack.Children.Add(new TextBlock
         {
-            Text = "Quan trọng: AI Risk Engine là bộ chấm điểm heuristic có giải thích, chưa phải mô hình học sâu đã được huấn luyện trên tập dữ liệu malware. Chữ ký hợp lệ, entropy cao hoặc vị trí lưu trữ riêng lẻ không chứng minh tệp an toàn hay độc hại.",
+            Text = "Minh bạch phạm vi: SHA-256 được tính trên toàn bộ tệp; phân tích tĩnh lấy tối đa 3 mẫu 1 MiB ở đầu/giữa/cuối. Đây không phải giải mã mọi định dạng hoặc quét runtime. Nút Quét sâu chuyển toàn bộ tệp/thư mục cho Microsoft Defender. AI Risk Engine là heuristic có giải thích, chưa phải mô hình ML malware được huấn luyện độc lập.",
             FontSize = 10,
             Foreground = Brush("#D5B779"),
             TextWrapping = TextWrapping.Wrap,
