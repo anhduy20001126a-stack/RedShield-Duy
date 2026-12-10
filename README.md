@@ -2,18 +2,19 @@
 
 **Tác giả: Nguyễn Anh Duy**
 
-RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a modern PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
+RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a modern PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
 ## What's new in 3.1
 
 - **PC Center**: redesigned dark workspace with overview, PC Health, App Usage, Safe Cache Cleanup and a built-in Vietnamese user guide.
-- **PC Health**: reads CPU, RAM, Windows, fixed-disk capacity, uptime, basic startup entries, Defender and Firewall posture, and active Defender threat history. Each issue includes evidence and a remediation suggestion.
-- **App Usage**: foreground-process time accounting while RED SHIELD is running. Stores executable names and durations only; no window titles, keystrokes, URLs or document content.
+- **PC Health**: reads CPU, GPU where available, RAM, Windows, fixed-disk capacity, uptime, basic startup entries, Defender and Firewall posture, and active Defender threat history. Each issue includes evidence and a remediation suggestion.
+- **Defender Full Scan**: a separate, user-confirmed full-system malware scan using Microsoft Defender. Defender may remediate detections according to Windows policy; review Protection History after the scan.
+- **App Usage**: foreground-process time accounting while RED SHIELD is running, plus per-app daily reminder limits. Stores executable names and durations only; no window titles, keystrokes, URLs or document content. Limits notify in PC Center and do not forcibly close apps.
 - **Safe Cache Cleanup**: allowlisted user temp, DirectX shader cache and Edge/Chrome Cache_Data; previews candidate files and estimated freed bytes before explicit confirmation. Documents, Downloads, cookies, browser history, passwords and profile data are not targets.
 - **AI Defense file picker**: filters for executables/scripts, Office/PDF, archives, images/media and all files; supports folder selection for Defender scanning.
 - **More transparent local triage**: SHA-256 covers the whole selected file; static heuristic samples up to 1 MiB from file head, middle and tail. The UI shows sampled bytes and analysis time.
 - **Deep scan**: a separate explicit Microsoft Defender scan of the full selected file/folder. Audit mode uses -DisableRemediation; normal remediation requires a separate confirmation.
-- Windows CI tests PC hardware reading, cache-plan allowlist, foreground usage service and multi-point AI sample detection.
+- Windows CI tests PC hardware reading, cache-plan allowlist, foreground usage service, daily-limit persistence and multi-point AI sample detection.
 
 ## Detection and score scope
 
