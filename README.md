@@ -1,29 +1,31 @@
-# RED SHIELD 3.0 AI Defense
+# RED SHIELD 3.1 – PC Center & AI Defense
 
 **Tác giả: Nguyễn Anh Duy**
 
-RED SHIELD is a Windows x64 security workspace that combines Microsoft Defender with an explainable local risk-analysis layer, process-location monitoring, a user-controlled quarantine, Vietnamese incident explanations, offline device-bound licensing, and verified software updates.
+RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a modern PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
-## What's new in 3.0
+## What's new in 3.1
 
-- **AI Defense Center**: a dedicated workspace for system posture, file analysis, process-location alerts, and a Vietnamese security assistant.
-- **Local AI Risk Engine**: SHA-256, PE-header inspection, Authenticode chain checks, sample entropy, suspicious script indicators, and path context. Every score is accompanied by the signals that produced it.
-- **Microsoft Defender audit**: selected-file scans use Defender in `-DisableRemediation` mode from the AI workspace, so the audit does not ask Defender to remediate automatically. The user can then inspect results and decide what to do.
-- **Verified user quarantine**: quarantine requires explicit confirmation and verifies SHA-256 before moving the original; existing restore capability remains available.
-- **Process watch**: while AI Defense Center is open, RED SHIELD checks for processes running from commonly abused user-writable locations and reports new observations.
-- **Optional cloud assistant**: configure an OpenAI-compatible chat-completions endpoint and a model. The API key is protected with Windows DPAPI for the current Windows user. Cloud mode is opt-in; only the question and a shortened security summary are sent, not file contents or full paths.
-- **3.0 release pipeline**: Windows installer, portable ZIP and SHA-256 sidecars are built by GitHub Actions.
+- **PC Center**: redesigned dark workspace with overview, PC Health, App Usage, Safe Cache Cleanup and a built-in Vietnamese user guide.
+- **PC Health**: reads CPU, GPU where available, RAM, Windows, fixed-disk capacity, uptime, basic startup entries, Defender and Firewall posture, and active Defender threat history. Each issue includes evidence and a remediation suggestion.
+- **Defender Full Scan**: a separate, user-confirmed full-system malware scan using Microsoft Defender. Defender may remediate detections according to Windows policy; review Protection History after the scan.
+- **App Usage**: foreground-process time accounting while RED SHIELD is running, plus per-app daily reminder limits. Stores executable names and durations only; no window titles, keystrokes, URLs or document content. Limits notify in PC Center and do not forcibly close apps.
+- **Safe Cache Cleanup**: allowlisted user temp, DirectX shader cache and Edge/Chrome Cache_Data; previews candidate files and estimated freed bytes before explicit confirmation. Documents, Downloads, cookies, browser history, passwords and profile data are not targets.
+- **AI Defense file picker**: filters for executables/scripts, Office/PDF, archives, images/media and all files; supports folder selection for Defender scanning.
+- **More transparent local triage**: SHA-256 covers the whole selected file; static heuristic samples up to 1 MiB from file head, middle and tail. The UI shows sampled bytes and analysis time.
+- **Deep scan**: a separate explicit Microsoft Defender scan of the full selected file/folder. Audit mode uses -DisableRemediation; normal remediation requires a separate confirmation.
+- Windows CI tests PC hardware reading, cache-plan allowlist, foreground usage service, daily-limit persistence and multi-point AI sample detection.
 
-## Important detection scope
+## Detection and score scope
 
-The local risk engine is an **explainable heuristic scorer**, not a trained neural-network malware classifier. It is a triage and explanation layer, not proof that a file is malicious or safe. Microsoft Defender remains the antivirus engine for malware scanning and remediation. The AI layer never silently deletes files, disables Defender/Firewall/Tamper Protection, or executes a sample.
+The AI Risk Engine is an explainable heuristic triage scorer, not a trained neural-network malware classifier. It does not prove a file malicious or clean. Microsoft Defender remains the antivirus engine for full-content malware scanning and remediation.
 
-The process watcher is user-mode polling and only runs while the AI Defense Center is open. It is not a kernel driver, an always-on service, or a guaranteed real-time antivirus monitor. Defender's own real-time protection should remain enabled.
+PC Health is an explainable checklist, not a CPU/GPU performance benchmark or a certification that the device is malware-free. App Usage only records foreground processes while RED SHIELD is running; it is not a parental-control service or an always-on Windows service.
 
-A trusted Authenticode signature is one positive signal, not a guarantee. Entropy, obfuscation strings, unsigned binaries, and user-writable file locations can also occur in legitimate software. Review evidence and Defender results before taking action.
+Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionally skips recent/locked files and reparse points; some cache may remain. No automated cleaner can promise zero impact for every third-party app, so the user sees and confirms the preview before deletion.
 
 ## Build
 
-Push to `main` or run **Actions → Build RED SHIELD 3.0 AI Defense Windows x64 → Run workflow**. GitHub-hosted Windows runners install Go, .NET 10 SDK and Inno Setup, reconstruct and verify the source bundle, build the WPF app and installer, run smoke tests, then publish the installer and portable package.
+Push to main or run **Actions → Build RED SHIELD 3.1 PC Center and AI Defense Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
-See `BUILD_GUIDE_VI.md` and `AI_DEFENSE_GUIDE_VI.md` for Vietnamese instructions.
+Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.

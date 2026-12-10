@@ -79,9 +79,26 @@ if (-not $mainXaml.Contains('x:Name="NavAiDefense"')) {
 
 Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
+$pcNavMarker = '      <Button x:Name="NavAiDefense"'
+if (-not $mainXaml.Contains('x:Name="NavPcCenter"')) {
+  if (-not $mainXaml.Contains($pcNavMarker)) { throw 'AI Defense navigation insertion point missing for PC Center.' }
+  $pcNavButton = '      <Button x:Name="NavPcCenter" Style="{StaticResource NavButton}" Tag="PcCenter" Click="OpenPcCenter_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="◫" FontSize="17" Width="28" Foreground="#69B8F2"/><TextBlock Text="PC Center" VerticalAlignment="Center"/></StackPanel></Button>'
+  $mainXaml = $mainXaml.Replace($pcNavMarker, $pcNavButton + [Environment]::NewLine + $pcNavMarker)
+}
+Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
 
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $mainCode = Get-Content -Raw $mainCodePath
+if (-not $mainCode.Contains('private readonly AppUsageService _appUsageService')) {
+  $usageFields = @'
+    private readonly AppUsageService _appUsageService = AppUsageService.Shared;
+    private bool _usageTrackingHooked;
+'@
+  $classPattern = '(public partial class MainWindow : Window\s*\{)'
+  if (-not [regex]::IsMatch($mainCode, $classPattern)) { throw 'MainWindow class declaration missing for usage tracking.' }
+  $mainCode = [regex]::Replace($mainCode, $classPattern, '$1' + [Environment]::NewLine + $usageFields, 1)
+}
 if (-not $mainCode.Contains('private readonly LicenseService _licenseService')) {
   $classPattern = '(public partial class MainWindow : Window\s*\{)'
   $licenseFields = @'
@@ -154,6 +171,7 @@ $licenseMethods = @'
         _licenseGateReady = true;
         RefreshLicenseUi();
         CurrentVersionText.Text = "Phiên bản đang dùng: " + GetCurrentVersion();
+        if (_licenseSnapshot?.IsActive == true) StartUsageTracking();
         if (_licenseSnapshot?.IsActive != true) ShowPage("License");
         return Task.CompletedTask;
     }
@@ -201,6 +219,7 @@ $licenseMethods = @'
         if (_licenseSnapshot.IsActive)
         {
             LicenseKeyInput.Clear();
+            StartUsageTracking();
             AddLog("Đã kích hoạt giấy phép RED SHIELD 90 ngày cho thiết bị này.");
             MessageBox.Show(this, "Kích hoạt thành công. Giấy phép có hiệu lực 90 ngày.",
                 "RED SHIELD", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -299,6 +318,21 @@ Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
 if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
   $aiWindowHandler = @'
+    private void StartUsageTracking()
+    {
+        _appUsageService.Start();
+        if (_usageTrackingHooked || Application.Current is null) return;
+        Application.Current.Exit += (_, _) => _appUsageService.Dispose();
+        _usageTrackingHooked = true;
+    }
+
+    private void OpenPcCenter_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureLicensed()) return;
+        var window = new PcCenterWindow { Owner = this };
+        window.ShowDialog();
+    }
+
     private void OpenAiDefense_Click(object sender, RoutedEventArgs e)
     {
         if (!EnsureLicensed()) return;
@@ -312,9 +346,7 @@ if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
 }
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
-$version = '3.0.0'
-
-$version = '3.0.0'
+$version = '3.1.0'
 if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $projectText = Get-Content -Raw $projectPath
