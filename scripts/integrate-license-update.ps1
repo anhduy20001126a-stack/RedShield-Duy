@@ -70,6 +70,16 @@ if (-not $mainXaml.Contains('x:Name="LicensePage"')) {
 }
 Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
 
+$aiNavMarker = '      <Button x:Name="NavLicense"'
+if (-not $mainXaml.Contains('x:Name="NavAiDefense"')) {
+  if (-not $mainXaml.Contains($aiNavMarker)) { throw 'License navigation insertion point missing for AI Defense.' }
+  $aiNavButton = '      <Button x:Name="NavAiDefense" Style="{StaticResource NavButton}" Tag="AiDefense" Click="OpenAiDefense_Click"><StackPanel Orientation="Horizontal"><TextBlock Text="✦" FontSize="17" Width="28" Foreground="#F06A78"/><TextBlock Text="AI Defense Center" VerticalAlignment="Center"/></StackPanel></Button>'
+  $mainXaml = $mainXaml.Replace($aiNavMarker, $aiNavButton + [Environment]::NewLine + $aiNavMarker)
+}
+
+Set-Content -Path $mainXamlPath -Value $mainXaml -Encoding utf8
+
+
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $mainCode = Get-Content -Raw $mainCodePath
 if (-not $mainCode.Contains('private readonly LicenseService _licenseService')) {
@@ -286,9 +296,25 @@ if (-not $mainCode.Contains('private Task InitializeLicenseGateAsync()')) {
 }
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
-$version = '2.1.0'
 
-$version = '2.1.0'
+if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
+  $aiWindowHandler = @'
+    private void OpenAiDefense_Click(object sender, RoutedEventArgs e)
+    {
+        if (!EnsureLicensed()) return;
+        var window = new AiDefenseWindow { Owner = this };
+        window.ShowDialog();
+    }
+'@
+  $endClass = $mainCode.LastIndexOf('}')
+  if ($endClass -lt 0) { throw 'MainWindow class closing brace missing for AI Defense handler.' }
+  $mainCode = $mainCode.Insert($endClass, [Environment]::NewLine + $aiWindowHandler + [Environment]::NewLine)
+}
+Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
+$version = '3.0.0'
+
+$version = '3.0.0'
 if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $projectText = Get-Content -Raw $projectPath
