@@ -57,12 +57,12 @@ public sealed class SafeCacheCleanupService
             {
                 cancellationToken.ThrowIfCancellationRequested();
                 var current = stack.Pop();
-                IEnumerable<string> directories;
-                IEnumerable<string> entries;
+                string[] directories;
+                string[] entries;
                 try
                 {
-                    entries = Directory.EnumerateFiles(current);
-                    directories = Directory.EnumerateDirectories(current);
+                    entries = Directory.EnumerateFiles(current).ToArray();
+                    directories = Directory.EnumerateDirectories(current).ToArray();
                 }
                 catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { continue; }
 
@@ -138,11 +138,12 @@ public sealed class SafeCacheCleanupService
         var deleted = 0;
         var skipped = 0;
         long freed = 0;
+        var allowedTargets = BuildTargets();
 
         foreach (var item in plan.Files)
         {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!IsAllowedFile(item))
+            if (!IsAllowedFile(item, allowedTargets))
             {
                 skipped++;
                 continue;
@@ -177,19 +178,29 @@ public sealed class SafeCacheCleanupService
         return new CacheCleanupResult(deleted, freed, skipped, DateTimeOffset.UtcNow);
     }
 
-    private static bool IsAllowedFile(CacheCleanupFile item)
+    private static bool IsAllowedFile(CacheCleanupFile item, IReadOnlyList<CacheCleanupTarget> targets)
     {
-        foreach (var target in BuildTargets())
+        var target = targets.FirstOrDefault(x =>
+            string.Equals(x.Name, item.TargetName, StringComparison.Ordinal) &&
+            IsWithin(item.Path, NormalizeDirectory(x.Path)));
+        if (target is null) return false;
+        if (DateTime.UtcNow - item.LastWriteTimeUtc < target.MinimumAge) return false;
+        if (IsTemporaryTarget(target.Name) &&
+            !TemporaryExtensions.Contains(Path.GetExtension(item.Path), StringComparer.OrdinalIgnoreCase))
+            return false;
+
+        var root = Path.GetFullPath(target.Path);
+        var current = Path.GetDirectoryName(Path.GetFullPath(item.Path));
+        while (!string.IsNullOrWhiteSpace(current) &&
+               current.StartsWith(root, StringComparison.OrdinalIgnoreCase))
         {
-            if (!string.Equals(target.Name, item.TargetName, StringComparison.Ordinal)) continue;
-            if (!IsWithin(item.Path, NormalizeDirectory(target.Path))) continue;
-            if (DateTime.UtcNow - item.LastWriteTimeUtc < target.MinimumAge) return false;
-            if (IsTemporaryTarget(target.Name) &&
-                !TemporaryExtensions.Contains(Path.GetExtension(item.Path), StringComparer.OrdinalIgnoreCase))
-                return false;
-            return true;
+            if (IsReparsePoint(current)) return false;
+            if (string.Equals(current.TrimEnd(Path.DirectorySeparatorChar), root.TrimEnd(Path.DirectorySeparatorChar),
+                StringComparison.OrdinalIgnoreCase))
+                break;
+            current = Path.GetDirectoryName(current);
         }
-        return false;
+        return !IsReparsePoint(item.Path);
     }
 
     private static IReadOnlyList<CacheCleanupTarget> BuildTargets()
