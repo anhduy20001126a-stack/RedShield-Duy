@@ -27,6 +27,7 @@ public sealed record PcHardwareSnapshot(
     string WindowsVersion,
     string Architecture,
     string CpuName,
+    string GpuName,
     int LogicalProcessors,
     ulong TotalRamBytes,
     ulong AvailableRamBytes,
@@ -120,6 +121,7 @@ public sealed class PcDiagnosticsService
             version,
             $"{RuntimeInformation.OSArchitecture} · {RuntimeInformation.ProcessArchitecture}",
             cpu,
+            ReadGpuNames(),
             Environment.ProcessorCount,
             memory.TotalPhysical,
             memory.AvailablePhysical,
@@ -317,6 +319,39 @@ public sealed class PcDiagnosticsService
         {
             return ("Windows", "Không đọc được phiên bản");
         }
+    }
+
+    private static string ReadGpuNames()
+    {
+        var found = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var videoRoot = Registry.LocalMachine.OpenSubKey(
+                @"SYSTEM\CurrentControlSet\Control\Video");
+            if (videoRoot is not null)
+            {
+                foreach (var adapter in videoRoot.GetSubKeyNames())
+                {
+                    using var adapterKey = videoRoot.OpenSubKey(adapter);
+                    if (adapterKey is null) continue;
+                    foreach (var instance in adapterKey.GetSubKeyNames())
+                    {
+                        using var instanceKey = adapterKey.OpenSubKey(instance);
+                        if (instanceKey is null) continue;
+                        var name = instanceKey.GetValue("DriverDesc") as string
+                            ?? instanceKey.GetValue("HardwareInformation.AdapterString") as string;
+                        if (!string.IsNullOrWhiteSpace(name) &&
+                            !name.Contains("Microsoft Basic Display", StringComparison.OrdinalIgnoreCase))
+                            found.Add(name.Trim());
+                    }
+                }
+            }
+        }
+        catch (Exception ex) when (ex is SecurityException or UnauthorizedAccessException or IOException) { }
+
+        return found.Count == 0
+            ? "Không đọc được tên GPU từ Registry"
+            : string.Join(" · ", found.Take(3));
     }
 
     private static string ReadCpuName()
