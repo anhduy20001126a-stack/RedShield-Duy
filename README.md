@@ -1,10 +1,13 @@
-# RED SHIELD 3.2 – PC Center & AI Defense
+# RED SHIELD 3.3 – PC Center & AI Defense
 
 **Tác giả: Nguyễn Anh Duy**
 
 RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a modern PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
-## What's new in 3.2
+## What's new in 3.3
+- **Unified desktop shell**: the AI Defense Center uses the same Vietnamese light design language as the main dashboard and PC Center, with a dedicated navigation rail instead of theme-dependent tabs.
+- **PC Center refinement**: compact device overview, visible hardware identity, a persistent refresh action, clearer information hierarchy and interactive action cards.
+- **Shared controls**: consistent typography, cards, input fields, lists, progress bars and tooltips across WPF surfaces.
 
 - **Unified interface**: consistent light visual language across Dashboard, AI Defense and PC Center; compact responsive windows; clear active navigation; styled controls and cards.
 - **AI Defense tabs**: explicit header template to prevent theme-dependent blank tabs; file analysis and assistant pages use matching cards, fields and buttons.
@@ -28,6 +31,6 @@ Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionall
 
 ## Build
 
-Push to main or run **Actions → Build RED SHIELD 3.2 Unified UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
+Push to main or run **Actions → Build RED SHIELD 3.3 Premium UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
 Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.
