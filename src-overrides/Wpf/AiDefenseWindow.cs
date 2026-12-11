@@ -42,10 +42,11 @@ public sealed class AiDefenseWindow : Window
     private AiSecuritySnapshot? _lastSnapshot;
     private AiFileAssessment? _lastFileAssessment;
     private bool _monitoring;
+    private string _currentSection = "Overview";
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.3 · Phòng thủ AI";
+        Title = "RED SHIELD 3.3.1 · Phòng thủ AI";
         Width = 1200;
         Height = 800;
         MinWidth = 920;
@@ -57,6 +58,7 @@ public sealed class AiDefenseWindow : Window
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildLayout();
 
+        Loaded += (_, _) => WindowLayoutHelper.FitToWorkArea(this, 1200, 800, 920, 620);
         Loaded += WindowLoaded;
         Closed += (_, _) => _monitorTimer.Stop();
         _monitorTimer.Tick += MonitorTick;
@@ -257,12 +259,23 @@ public sealed class AiDefenseWindow : Window
             FontFamily = new FontFamily("Segoe UI")
         };
         button.Click += (_, _) => NavigateSection(page);
+        button.MouseEnter += (_, _) =>
+        {
+            if (!string.Equals(_currentSection, page, StringComparison.Ordinal))
+                button.Background = Brush("#FFF7F8");
+        };
+        button.MouseLeave += (_, _) =>
+        {
+            if (!string.Equals(_currentSection, page, StringComparison.Ordinal))
+                button.Background = Brushes.Transparent;
+        };
         _sectionButtons[page] = button;
         return button;
     }
 
     private void NavigateSection(string page)
     {
+        _currentSection = page;
         switch (page)
         {
             case "Overview":
@@ -933,6 +946,8 @@ public sealed class AiDefenseWindow : Window
     {
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        CanContentScroll = false,
+        PanningMode = PanningMode.VerticalOnly,
         Background = Brush("#F4F6FA")
     };
 
