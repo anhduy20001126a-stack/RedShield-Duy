@@ -23,7 +23,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.3 · Phòng thủ AI',
+    'RED SHIELD 3.3.1 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -42,7 +42,7 @@ foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.3 · Trung tâm PC',
+    'RED SHIELD 3.3.1 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
