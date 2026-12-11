@@ -7,7 +7,7 @@ $pc = Get-Content -Raw '.\Wpf\PcCenterWindow.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.3', 'BẢO MẬT WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.3.1', 'BẢO MẬT WINDOWS')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
