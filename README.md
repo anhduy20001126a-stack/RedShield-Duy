@@ -1,10 +1,10 @@
-# RED SHIELD 3.3 – PC Center & AI Defense
+# RED SHIELD 3.4 – Compact Security & PC Center
 
 **Tác giả: Nguyễn Anh Duy**
 
-RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a modern PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
+RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a compact PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
-## What's new in 3.3
+## What's new in 3.4
 - **Unified desktop shell**: the AI Defense Center uses the same Vietnamese light design language as the main dashboard and PC Center, with a dedicated navigation rail instead of theme-dependent tabs.
 - **PC Center refinement**: compact device overview, visible hardware identity, a persistent refresh action, clearer information hierarchy and interactive action cards.
 - **Shared controls**: consistent typography, cards, input fields, lists, progress bars and tooltips across WPF surfaces.
@@ -20,6 +20,10 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 - **More transparent local triage**: SHA-256 covers the whole selected file; static heuristic samples up to 1 MiB from file head, middle and tail. The UI shows sampled bytes and analysis time.
 - **Deep scan**: a separate explicit Microsoft Defender scan of the full selected file/folder. Audit mode uses -DisableRemediation; normal remediation requires a separate confirmation.
 - Windows CI tests PC hardware reading, cache-plan allowlist, foreground usage service, daily-limit persistence and multi-point AI sample detection.
+
+## Compact desktop experience
+
+RED SHIELD 3.4 reorganizes the Windows workspace around a compact, utility-dense layout inspired by familiar Vietnamese security suites: grouped protection and scan navigation, smaller cards and controls, tighter spacing, and consistent sizing across the main dashboard, AI Defense and PC Center. The existing scan, reporting, device diagnostics and cleanup workflows remain available.
 
 ## Detection and score scope
 
