@@ -8,7 +8,7 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.3.1', 'BẢO MẬT WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.4.0', 'BẢO MẬT WINDOWS')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -24,7 +24,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.3.1 · Phòng thủ AI',
+    'RED SHIELD 3.4.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -34,6 +34,9 @@ foreach ($expected in @(
     'BuildFileTab()',
     'BuildAssistantTab()',
     'WindowLayoutHelper.FitToWorkArea',
+    'Width = 1160;',
+    'new GridLength(204)',
+    'Padding = new Thickness(12)',
     'CanContentScroll = false',
     'TimeSpan.FromSeconds(45)',
     '_monitorScanRunning'
@@ -47,13 +50,16 @@ foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.3.1 · Trung tâm PC',
+    'RED SHIELD 3.4.0 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
     'hw?.CpuName',
     'THIẾT BỊ ĐANG ĐƯỢC THEO DÕI',
     'WindowLayoutHelper.FitToWorkArea',
+    'Width = 1160;',
+    'new GridLength(204)',
+    'new Thickness(16, 14, 16, 12)',
     '_currentPage == "Health"',
     'CanContentScroll = false'
 )) {
@@ -63,4 +69,16 @@ foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Col
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
 
-Write-Host 'RED SHIELD 3.3.1 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
+
+foreach ($expected in @(
+    'CornerRadius" Value="10"',
+    'Padding" Value="12"',
+    'MinHeight" Value="32"'
+)) {
+    if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
+}
+foreach ($expected in @('BẢO VỆ', 'QUÉT &amp; KIỂM TRA')) {
+    if (-not $main.Contains($expected)) { throw "Main navigation group missing: $expected" }
+}
+
+Write-Host 'RED SHIELD 3.4.0 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'

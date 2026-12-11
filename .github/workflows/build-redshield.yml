@@ -1,4 +1,4 @@
-name: Build RED SHIELD 3.3.1 Responsive UI Windows x64
+name: Build RED SHIELD 3.4.0 Responsive UI Windows x64
 
 on:
   push:
@@ -115,7 +115,7 @@ jobs:
           $mainXamlPath = '.\\Wpf\\MainWindow.xaml'
           $mainXaml = Get-Content -Raw $mainXamlPath
           $oldWindowSpec = 'Title="RED SHIELD 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
-          $newWindowSpec = 'Title="RED SHIELD 3.3.1 · Trung tâm bảo vệ" Width="1260" Height="820" MinWidth="940" MinHeight="640" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
+          $newWindowSpec = 'Title="RED SHIELD 3.4.0 · Trung tâm bảo vệ" Width="1160" Height="760" MinWidth="900" MinHeight="600" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
           if (-not $mainXaml.Contains($oldWindowSpec)) { throw 'Unexpected MainWindow.xaml window declaration; refusing to patch.' }
           $mainXaml = $mainXaml.Replace($oldWindowSpec, $newWindowSpec)
           # Remove the former CenterScreen declaration; Manual is set exactly once above.
@@ -1181,7 +1181,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-3.3.1-Responsive-UI-startup-debug
+          name: RED-SHIELD-3.4.0-Responsive-UI-startup-debug
           path: |
             redshield-source.tar.gz
             ${{ runner.temp }}/redshield-startup-diagnostics/**
@@ -1193,7 +1193,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '3.3.1'
+          $version = '3.4.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("RedShield_" + $version + "_Setup_x64.exe")
@@ -1228,14 +1228,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.3.1' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.4.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
           $portable = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Portable_x64.zip' -File | Select-Object -First 1
           if (-not $setup -or -not $portable) { throw 'Release installer or portable package is missing.' }
           $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
-          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.3.1: cửa sổ AI Defense/PC Center tự khớp vùng hiển thị và DPI, sửa điều hướng trang con, tối giản hiệu ứng render, giảm tần suất giám sát nền, thanh điều hướng xanh than/đỏ đồng bộ. Có installer, bản Portable và SHA-256."
+          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.4.0: giao diện desktop gọn hơn theo hướng utility-dense, nhóm điều hướng Bảo vệ và Quét & Kiểm tra, thu gọn thẻ/nút/khoảng đệm, đồng bộ Dashboard, AI Defense và PC Center; giữ nguyên các luồng quét, chẩn đoán, dọn cache và báo cáo. Có installer, bản Portable và SHA-256."
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed: $LASTEXITCODE" }
 
 

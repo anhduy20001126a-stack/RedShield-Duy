@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-# RED SHIELD 3.3.1 responsive desktop design system. This runs only after source-parts has
+# RED SHIELD 3.4.0 compact desktop design system. This runs only after source-parts has
 # been reconstructed and after the license/update integration has completed.
 $appPath = '.\Wpf\App.xaml'
 $app = Get-Content -Raw -Path $appPath
@@ -19,8 +19,8 @@ $newCard = @'
    <Setter Property="Background" Value="White"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="CornerRadius" Value="15"/>
-   <Setter Property="Padding" Value="18"/>
+   <Setter Property="CornerRadius" Value="10"/>
+   <Setter Property="Padding" Value="12"/>
    <Setter Property="SnapsToDevicePixels" Value="True"/>
   </Style>
   <Style TargetType="TextBlock">
@@ -30,8 +30,8 @@ $newCard = @'
   </Style>
   <Style TargetType="Button">
    <Setter Property="FontFamily" Value="Segoe UI"/>
-   <Setter Property="FontSize" Value="11"/>
-   <Setter Property="MinHeight" Value="36"/>
+   <Setter Property="FontSize" Value="10"/>
+   <Setter Property="MinHeight" Value="32"/>
    <Setter Property="Cursor" Value="Hand"/>
    <Setter Property="SnapsToDevicePixels" Value="True"/>
   </Style>
@@ -40,10 +40,10 @@ $newCard = @'
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="10,8"/>
-   <Setter Property="MinHeight" Value="36"/>
+   <Setter Property="Padding" Value="8,6"/>
+   <Setter Property="MinHeight" Value="32"/>
    <Setter Property="FontFamily" Value="Segoe UI"/>
-   <Setter Property="FontSize" Value="12"/>
+   <Setter Property="FontSize" Value="11"/>
    <Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="SelectionBrush" Value="#C91E3A"/>
   </Style>
@@ -52,32 +52,32 @@ $newCard = @'
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="4"/>
-   <Setter Property="FontSize" Value="11"/>
+   <Setter Property="Padding" Value="3"/>
+   <Setter Property="FontSize" Value="10"/>
    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
   </Style>
   <Style TargetType="ListBoxItem">
-   <Setter Property="Padding" Value="8,6"/>
-   <Setter Property="Margin" Value="1,2"/>
+   <Setter Property="Padding" Value="6,4"/>
+   <Setter Property="Margin" Value="1,1"/>
    <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
   </Style>
   <Style TargetType="ComboBox">
    <Setter Property="Background" Value="#FFFFFF"/>
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-   <Setter Property="Padding" Value="8,6"/>
-   <Setter Property="MinHeight" Value="34"/>
+   <Setter Property="Padding" Value="7,5"/>
+   <Setter Property="MinHeight" Value="32"/>
    <Setter Property="FontFamily" Value="Segoe UI"/>
-   <Setter Property="FontSize" Value="11"/>
+   <Setter Property="FontSize" Value="10"/>
   </Style>
   <Style TargetType="CheckBox">
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="FontFamily" Value="Segoe UI"/>
-   <Setter Property="FontSize" Value="11"/>
-   <Setter Property="Margin" Value="0,4,0,4"/>
+   <Setter Property="FontSize" Value="10"/>
+   <Setter Property="Margin" Value="0,2,0,2"/>
   </Style>
   <Style TargetType="ProgressBar">
-   <Setter Property="Height" Value="8"/>
+   <Setter Property="Height" Value="6"/>
    <Setter Property="Foreground" Value="#C91E3A"/>
    <Setter Property="Background" Value="#E9EDF3"/>
    <Setter Property="BorderThickness" Value="0"/>
@@ -99,17 +99,30 @@ $main = Get-Content -Raw -Path $mainPath
 if (-not $main.Contains('x:Name="DashboardPage"') -or -not $main.Contains('x:Name="ActivityPage"')) {
     throw 'Unexpected MainWindow.xaml layout; refusing to modify the wrong screen.'
 }
-$main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.3.1')
+$securityNavMarker = '      <Button x:Name="NavSecurity"'
+$scanNavMarker = '      <Button x:Name="NavScan"'
+$securityNavLabel = '      <TextBlock Text="BẢO VỆ" FontSize="9" FontWeight="Bold" Foreground="#8FA4BE" Margin="8,7,0,5"/>'
+$scanNavLabel = '      <TextBlock Text="QUÉT &amp; KIỂM TRA" FontSize="9" FontWeight="Bold" Foreground="#8FA4BE" Margin="8,8,0,5"/>'
+if (-not $main.Contains($securityNavMarker) -or -not $main.Contains($scanNavMarker)) {
+    throw 'Expected grouped navigation insertion points are missing.'
+}
+if (-not $main.Contains('Text="BẢO VỆ"')) {
+    $main = $main.Replace($securityNavMarker, $securityNavLabel + [Environment]::NewLine + $securityNavMarker)
+}
+if (-not $main.Contains('Text="QUÉT &amp; KIỂM TRA"')) {
+    $main = $main.Replace($scanNavMarker, $scanNavLabel + [Environment]::NewLine + $scanNavMarker)
+}
+$main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.4.0')
 $main = $main.Replace('BẢN THỬ 2.0', 'BẢO MẬT WINDOWS')
-$main = $main.Replace('Width="236"', 'Width="228"')
-$main = $main.Replace('Grid.Column="1" Margin="28,24,28,22"', 'Grid.Column="1" Margin="24,20,24,18"')
+$main = $main.Replace('Width="236"', 'Width="204"')
+$main = $main.Replace('Grid.Column="1" Margin="28,24,28,22"', 'Grid.Column="1" Margin="16,14,16,12"')
 if (-not $main.Contains('<Grid>')) { throw 'Main window root grid not found.' }
-$main = [regex]::Replace($main, '<Grid>\s*<Grid.RowDefinitions><RowDefinition Height="76"', '<Grid UseLayoutRounding="True" SnapsToDevicePixels="True">' + [Environment]::NewLine + '  <Grid.RowDefinitions><RowDefinition Height="72"', 1)
-$main = $main.Replace('Grid Margin="28,0"', 'Grid Margin="24,0"')
-$main = $main.Replace('Margin="0,0,0,20"><TextBlock Text="TRUNG TÂM BẢO VỆ"', 'Margin="0,0,0,16"><TextBlock Text="TRUNG TÂM BẢO VỆ"')
-$main = $main.Replace('FontSize="28" FontWeight="Bold" Margin="0,3,0,4"', 'FontSize="27" FontWeight="Bold" Margin="0,3,0,4"')
+$main = [regex]::Replace($main, '<Grid>\s*<Grid.RowDefinitions><RowDefinition Height="76"', '<Grid UseLayoutRounding="True" SnapsToDevicePixels="True">' + [Environment]::NewLine + '  <Grid.RowDefinitions><RowDefinition Height="60"', 1)
+$main = $main.Replace('Grid Margin="28,0"', 'Grid Margin="16,0"')
+$main = $main.Replace('Margin="0,0,0,20"><TextBlock Text="TRUNG TÂM BẢO VỆ"', 'Margin="0,0,0,12"><TextBlock Text="TRUNG TÂM BẢO VỆ"')
+$main = $main.Replace('FontSize="28" FontWeight="Bold" Margin="0,3,0,4"', 'FontSize="23" FontWeight="Bold" Margin="0,2,0,3"')
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy branding remains in MainWindow.xaml.' }
-if (-not $main.Contains('RED SHIELD 3.3.1') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
+if (-not $main.Contains('RED SHIELD 3.4.0') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
 Set-Content -Path $mainPath -Value $main -Encoding utf8
 
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
@@ -123,4 +136,4 @@ Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 if (-not $app.Contains('<Style TargetType="TextBox">') -or -not $app.Contains('<Style TargetType="ListBox">')) {
     throw 'Shared controls were not styled.'
 }
-Write-Host 'RED SHIELD 3.3.1 responsive visual system applied; XAML parsing passed.'
+Write-Host 'RED SHIELD 3.4.0 compact BKAV-inspired visual system applied; XAML parsing passed.'
