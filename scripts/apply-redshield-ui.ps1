@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-# RED SHIELD 3.2 shared design system. This runs only after source-parts has
+# RED SHIELD 3.3 shared desktop design system. This runs only after source-parts has
 # been reconstructed and after the license/update integration has completed.
 $appPath = '.\Wpf\App.xaml'
 $app = Get-Content -Raw -Path $appPath
@@ -24,12 +24,26 @@ $newCard = @'
    <Setter Property="SnapsToDevicePixels" Value="True"/>
    <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#26344A" BlurRadius="18" ShadowDepth="1" Opacity="0.055"/></Setter.Value></Setter>
   </Style>
+  <Style TargetType="TextBlock">
+   <Setter Property="FontFamily" Value="Segoe UI"/>
+   <Setter Property="TextOptions.TextFormattingMode" Value="Display"/>
+   <Setter Property="SnapsToDevicePixels" Value="True"/>
+  </Style>
+  <Style TargetType="Button">
+   <Setter Property="FontFamily" Value="Segoe UI"/>
+   <Setter Property="FontSize" Value="11"/>
+   <Setter Property="MinHeight" Value="36"/>
+   <Setter Property="Cursor" Value="Hand"/>
+   <Setter Property="SnapsToDevicePixels" Value="True"/>
+  </Style>
   <Style TargetType="TextBox">
    <Setter Property="Background" Value="#FFFFFF"/>
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="9,7"/>
+   <Setter Property="Padding" Value="10,8"/>
+   <Setter Property="MinHeight" Value="36"/>
+   <Setter Property="FontFamily" Value="Segoe UI"/>
    <Setter Property="FontSize" Value="12"/>
    <Setter Property="VerticalContentAlignment" Value="Center"/>
    <Setter Property="SelectionBrush" Value="#C91E3A"/>
@@ -43,17 +57,38 @@ $newCard = @'
    <Setter Property="FontSize" Value="11"/>
    <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled"/>
   </Style>
+  <Style TargetType="ListBoxItem">
+   <Setter Property="Padding" Value="8,6"/>
+   <Setter Property="Margin" Value="1,2"/>
+   <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+  </Style>
   <Style TargetType="ComboBox">
    <Setter Property="Background" Value="#FFFFFF"/>
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="Padding" Value="8,6"/>
+   <Setter Property="MinHeight" Value="34"/>
+   <Setter Property="FontFamily" Value="Segoe UI"/>
    <Setter Property="FontSize" Value="11"/>
   </Style>
   <Style TargetType="CheckBox">
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
+   <Setter Property="FontFamily" Value="Segoe UI"/>
    <Setter Property="FontSize" Value="11"/>
    <Setter Property="Margin" Value="0,4,0,4"/>
+  </Style>
+  <Style TargetType="ProgressBar">
+   <Setter Property="Height" Value="8"/>
+   <Setter Property="Foreground" Value="#C91E3A"/>
+   <Setter Property="Background" Value="#E9EDF3"/>
+   <Setter Property="BorderThickness" Value="0"/>
+  </Style>
+  <Style TargetType="ToolTip">
+   <Setter Property="Background" Value="#172033"/>
+   <Setter Property="Foreground" Value="#FFFFFF"/>
+   <Setter Property="Padding" Value="9,6"/>
+   <Setter Property="FontFamily" Value="Segoe UI"/>
+   <Setter Property="FontSize" Value="10"/>
   </Style>
 '@
 if ($app.Contains($oldCard)) { $app = $app.Replace($oldCard, $newCard) }
@@ -65,7 +100,7 @@ $main = Get-Content -Raw -Path $mainPath
 if (-not $main.Contains('x:Name="DashboardPage"') -or -not $main.Contains('x:Name="ActivityPage"')) {
     throw 'Unexpected MainWindow.xaml layout; refusing to modify the wrong screen.'
 }
-$main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.2')
+$main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.3')
 $main = $main.Replace('BẢN THỬ 2.0', 'BẢO MẬT WINDOWS')
 $main = $main.Replace('Width="236"', 'Width="228"')
 $main = $main.Replace('Grid.Column="1" Margin="28,24,28,22"', 'Grid.Column="1" Margin="24,20,24,18"')
@@ -89,4 +124,4 @@ Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 if (-not $app.Contains('<Style TargetType="TextBox">') -or -not $app.Contains('<Style TargetType="ListBox">')) {
     throw 'Shared controls were not styled.'
 }
-Write-Host 'RED SHIELD 3.2 shared visual system applied; XAML parsing passed.'
+Write-Host 'RED SHIELD 3.3 premium visual system applied; XAML parsing passed.'
