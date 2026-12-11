@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Interop;
+using System.Runtime.InteropServices;
 
 namespace RedShield.Desktop;
 
@@ -31,10 +33,11 @@ public sealed class PcCenterWindow : Window
     private PcHealthAssessment? _assessment;
     private CacheCleanupPlan? _cleanupPlan;
     private readonly Dictionary<string, Button> _navButtons = new(StringComparer.Ordinal);
+    private string _currentPage = "Home";
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.3 · Trung tâm PC";
+        Title = "RED SHIELD 3.3.1 · Trung tâm PC";
         Width = 1260;
         Height = 840;
         MinWidth = 940;
@@ -47,6 +50,7 @@ public sealed class PcCenterWindow : Window
         Content = BuildShell();
         Loaded += async (_, _) =>
         {
+            WindowLayoutHelper.FitToWorkArea(this, 1260, 840, 940, 640);
             _usage.Start();
             await RefreshAssessmentAsync();
         };
@@ -211,12 +215,19 @@ public sealed class PcCenterWindow : Window
             Cursor = System.Windows.Input.Cursors.Hand
         };
         button.Click += (_, _) => Navigate(page);
+        button.MouseEnter += (_, _) =>
+        {
+            if (!string.Equals(_currentPage, page, StringComparison.Ordinal))
+                button.Background = Brush(Color.FromRgb(255, 247, 248));
+        };
+        button.MouseLeave += (_, _) => RefreshNavigationState(_currentPage);
         _navButtons[page] = button;
         return button;
     }
 
     private void Navigate(string page)
     {
+        _currentPage = page;
         switch (page)
         {
             case "Home":
@@ -648,10 +659,9 @@ public sealed class PcCenterWindow : Window
         {
             _assessment = await _diagnostics.RunFullAssessmentAsync();
             _status.Text = "●  ĐÃ CẬP NHẬT";
-            if (_pageTitle.Text.Contains("Sức khỏe", StringComparison.OrdinalIgnoreCase))
-                _pageHost.Content = BuildHealthPage();
-            else
-                _pageHost.Content = BuildHomePage();
+            // Keep the current page when the initial device read finishes asynchronously.
+            if (_currentPage == "Health") _pageHost.Content = BuildHealthPage();
+            else if (_currentPage == "Home") _pageHost.Content = BuildHomePage();
         }
         catch (Exception ex)
         {
@@ -759,10 +769,6 @@ public sealed class PcCenterWindow : Window
         border.ToolTip = detail;
         var normalBackground = Brush(PanelColor);
         var normalBorder = Brush(Color.FromRgb(226, 232, 240));
-        border.Effect = new System.Windows.Media.Effects.DropShadowEffect
-        {
-            Color = Color.FromRgb(30, 41, 59), BlurRadius = 13, ShadowDepth = 1, Opacity = 0.035
-        };
         border.MouseEnter += (_, _) =>
         {
             border.Background = Brush(Color.FromRgb(255, 250, 251));
@@ -796,7 +802,18 @@ public sealed class PcCenterWindow : Window
             ToolTip = value
         });
         stack.Children.Add(new TextBlock { Text = caption, FontSize = 9, Foreground = Brush(MutedColor), TextWrapping = TextWrapping.Wrap });
-        var border = Card(stack);
+        var metricContent = new StackPanel();
+        metricContent.Children.Add(new Border
+        {
+            Width = 28,
+            Height = 3,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = Brush(accent),
+            CornerRadius = new CornerRadius(2),
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+        metricContent.Children.Add(stack);
+        var border = Card(metricContent);
         border.BorderBrush = Brush(Color.FromRgb(226, 232, 240));
         border.Margin = new Thickness(0, 0, 7, 0);
         border.Padding = new Thickness(14);
@@ -942,6 +959,8 @@ public sealed class PcCenterWindow : Window
         Content = content,
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        CanContentScroll = false,
+        PanningMode = PanningMode.VerticalOnly,
         Background = Brushes.Transparent
     };
 
@@ -953,13 +972,6 @@ public sealed class PcCenterWindow : Window
         CornerRadius = new CornerRadius(14),
         Padding = new Thickness(16),
         SnapsToDevicePixels = true,
-        Effect = new System.Windows.Media.Effects.DropShadowEffect
-        {
-            Color = Color.FromRgb(30, 41, 59),
-            BlurRadius = 16,
-            ShadowDepth = 1,
-            Opacity = 0.045
-        },
         Child = content
     };
 
@@ -985,5 +997,89 @@ public sealed class PcCenterWindow : Window
         if (!Path.EndsInDirectorySeparator(normalized))
             normalized += Path.DirectorySeparatorChar;
         return Path.GetFullPath(path).StartsWith(normalized, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+/// <summary>
+/// Keeps secondary workspaces inside the usable area of the monitor that owns the
+/// parent window. Native monitor coordinates are converted to WPF device-independent
+/// units, preventing title bars and bottom actions from being clipped at high DPI.
+/// </summary>
+internal static class WindowLayoutHelper
+{
+    private const uint MonitorDefaultToNearest = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor;
+        public NativeRect Work;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    public static void FitToWorkArea(Window window, double desiredWidth, double desiredHeight,
+        double minimumWidth, double minimumHeight)
+    {
+        if (!window.IsLoaded) return;
+
+        var anchor = window.Owner ?? window;
+        var handle = new WindowInteropHelper(anchor).Handle;
+        var monitor = handle == IntPtr.Zero ? IntPtr.Zero : MonitorFromWindow(handle, MonitorDefaultToNearest);
+
+        double workLeft;
+        double workTop;
+        double workWidth;
+        double workHeight;
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1d;
+        var scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1d;
+
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info))
+        {
+            workLeft = info.Work.Left / scaleX;
+            workTop = info.Work.Top / scaleY;
+            workWidth = (info.Work.Right - info.Work.Left) / scaleX;
+            workHeight = (info.Work.Bottom - info.Work.Top) / scaleY;
+        }
+        else
+        {
+            var fallback = SystemParameters.WorkArea;
+            workLeft = fallback.Left;
+            workTop = fallback.Top;
+            workWidth = fallback.Width;
+            workHeight = fallback.Height;
+        }
+
+        // Leave room for the taskbar, resize border and non-client title bar.
+        var availableWidth = Math.Max(360, workWidth - 32);
+        var availableHeight = Math.Max(360, workHeight - 40);
+        window.SizeToContent = SizeToContent.Manual;
+        window.MaxWidth = availableWidth;
+        window.MaxHeight = availableHeight;
+        window.MinWidth = Math.Min(minimumWidth, availableWidth);
+        window.MinHeight = Math.Min(minimumHeight, availableHeight);
+        window.Width = Math.Min(desiredWidth, availableWidth);
+        window.Height = Math.Min(desiredHeight, availableHeight);
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = workLeft + Math.Max(0, (workWidth - window.Width) / 2);
+        window.Top = workTop + Math.Max(0, (workHeight - window.Height) / 2);
     }
 }
