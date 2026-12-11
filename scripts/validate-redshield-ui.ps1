@@ -3,6 +3,7 @@ $app = Get-Content -Raw '.\Wpf\App.xaml'
 $main = Get-Content -Raw '.\Wpf\MainWindow.xaml'
 $ai = Get-Content -Raw '.\Wpf\AiDefenseWindow.cs'
 $pc = Get-Content -Raw '.\Wpf\PcCenterWindow.cs'
+$usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 
 [xml]$null = $app
 [xml]$null = $main
@@ -33,10 +34,14 @@ foreach ($expected in @(
     'BuildFileTab()',
     'BuildAssistantTab()',
     'WindowLayoutHelper.FitToWorkArea',
-    'CanContentScroll = false'
+    'CanContentScroll = false',
+    'TimeSpan.FromSeconds(45)',
+    '_monitorScanRunning'
 )) {
     if (-not $ai.Contains($expected)) { throw "AI Defense workspace requirement missing: $expected" }
 }
+if (-not $usage.Contains('PollIntervalMilliseconds = 10_000')) { throw 'Foreground usage sampling must use the reduced 10-second interval.' }
+
 foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
     if ($ai.Contains($old)) { throw "Legacy dark AI palette token remains: $old" }
 }
