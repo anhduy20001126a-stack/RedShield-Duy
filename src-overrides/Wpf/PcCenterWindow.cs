@@ -34,11 +34,11 @@ public sealed class PcCenterWindow : Window
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.2 · Trung tâm PC";
-        Width = 1140;
-        Height = 780;
-        MinWidth = 800;
-        MinHeight = 560;
+        Title = "RED SHIELD 3.3 · Trung tâm PC";
+        Width = 1260;
+        Height = 840;
+        MinWidth = 940;
+        MinHeight = 640;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = Brush(BackgroundColor);
@@ -87,7 +87,7 @@ public sealed class PcCenterWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  3.2",
+            Text = "TRUNG TÂM PC  ·  3.3",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(MutedColor)
@@ -134,7 +134,15 @@ public sealed class PcCenterWindow : Window
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var headerText = new StackPanel();
-        _pageTitle = new TextBlock { Text = "Tổng quan máy tính", FontSize = 25, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor) };
+        headerText.Children.Add(new TextBlock
+        {
+            Text = "RED SHIELD  /  WINDOWS DEVICE CENTER",
+            FontSize = 8,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush(AccentColor),
+            Margin = new Thickness(0, 0, 0, 3)
+        });
+        _pageTitle = new TextBlock { Text = "Tổng quan máy tính", FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor) };
         _pageSubtitle = new TextBlock { Text = "Một góc nhìn rõ ràng về thiết bị và tình trạng sử dụng.", FontSize = 11, Foreground = Brush(MutedColor), Margin = new Thickness(0, 4, 0, 0) };
         headerText.Children.Add(_pageTitle);
         headerText.Children.Add(_pageSubtitle);
@@ -149,10 +157,14 @@ public sealed class PcCenterWindow : Window
             Padding = new Thickness(12, 8, 12, 8),
             VerticalAlignment = VerticalAlignment.Center
         };
-        _status = new TextBlock { Text = "●  ĐANG SẴN SÀNG", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) };
+        _status = new TextBlock { Text = "●  THIẾT BỊ CỤC BỘ", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) };
         statusBorder.Child = _status;
-        Grid.SetColumn(statusBorder, 1);
-        header.Children.Add(statusBorder);
+        statusBorder.Margin = new Thickness(9, 0, 0, 0);
+        var headerActions = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        headerActions.Children.Add(ActionButton("↻  Làm mới", async () => await RefreshAssessmentAsync()));
+        headerActions.Children.Add(statusBorder);
+        Grid.SetColumn(headerActions, 1);
+        header.Children.Add(headerActions);
 
         workspace.Children.Add(header);
         _pageHost = new ContentControl();
@@ -256,6 +268,27 @@ public sealed class PcCenterWindow : Window
     private UIElement BuildHomePage()
     {
         var stack = NewPageStack();
+        var heroGrid = new Grid();
+        heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        heroGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var heroText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        heroText.Children.Add(new TextBlock { Text = "CHĂM SÓC VÀ BẢO VỆ PC", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(AccentColor) });
+        heroText.Children.Add(new TextBlock { Text = "Hiểu rõ máy tính. Khắc phục đúng vấn đề.", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor), Margin = new Thickness(0,7,0,5) });
+        heroText.Children.Add(new TextBlock { Text = "Thông số phần cứng thực tế, đánh giá sức khỏe hệ thống và các công cụ bảo trì có xác nhận trước khi thực hiện.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(71, 85, 105)), MaxWidth = 650 });
+        heroGrid.Children.Add(heroText);
+        var heroMark = new Border
+        {
+            Width = 72,
+            Height = 72,
+            CornerRadius = new CornerRadius(22),
+            Background = Brushes.White,
+            BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
+            BorderThickness = new Thickness(1),
+            Margin = new Thickness(20, 0, 0, 0),
+            Child = new TextBlock { Text = "D", FontSize = 43, FontWeight = FontWeights.Black, Foreground = Brush(AccentColor), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center }
+        };
+        Grid.SetColumn(heroMark, 1);
+        heroGrid.Children.Add(heroMark);
         stack.Children.Add(new Border
         {
             Background = Brush(Color.FromRgb(255, 241, 244)),
@@ -264,25 +297,29 @@ public sealed class PcCenterWindow : Window
             CornerRadius = new CornerRadius(18),
             Padding = new Thickness(21),
             Margin = new Thickness(0, 0, 0, 13),
-            Child = new StackPanel
-            {
-                Children =
-                {
-                    new TextBlock { Text = "CHĂM SÓC VÀ BẢO VỆ PC", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(201, 30, 58)) },
-                    new TextBlock { Text = "Hiểu rõ máy tính. Khắc phục đúng vấn đề.", FontSize = 22, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor), Margin = new Thickness(0,7,0,5) },
-                    new TextBlock { Text = "Đọc thông số thực tế, đánh giá các hạng mục an toàn và theo dõi mức sử dụng ứng dụng trong thời gian RED SHIELD hoạt động.", FontSize = 11, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(71, 85, 105)) }
-                }
-            }
+            Child = heroGrid
         });
 
         var cards = new UniformGrid { Columns = 4, Margin = new Thickness(0, 0, 0, 13) };
         var hw = _assessment?.Hardware;
         cards.Children.Add(MetricCard("ĐIỂM SỨC KHỎE PC", _assessment is null ? "--" : _assessment.Score + "/100", _assessment?.Grade ?? "Chưa đánh giá", AccentColor));
-        cards.Children.Add(MetricCard("CPU", hw?.LogicalProcessors.ToString() ?? "--", "Logical processors", Color.FromRgb(72, 133, 204)));
+        cards.Children.Add(MetricCard("CPU", hw?.CpuName ?? "--", hw is null ? "Chưa đọc" : hw.LogicalProcessors.ToString() + " luồng xử lý", Color.FromRgb(72, 133, 204)));
         cards.Children.Add(MetricCard("RAM", hw is null ? "--" : FormatBytes(hw.TotalRamBytes), hw is null ? "Chưa đọc" : $"Đang dùng {_assessment!.MemoryLoadPercent}%", GreenColor));
         cards.Children.Add(MetricCard("Ổ HỆ THỐNG", hw?.Drives.FirstOrDefault(x => x.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } drive
             ? $"{drive.FreePercent:F0}% trống" : "Chưa đọc", "Dung lượng còn lại", Color.FromRgb(185, 133, 42)));
         stack.Children.Add(cards);
+
+        stack.Children.Add(Card(new StackPanel
+        {
+            Children =
+            {
+                SectionLabel("THIẾT BỊ ĐANG ĐƯỢC THEO DÕI"),
+                BodyText(hw is null
+                    ? "Chưa có thông tin thiết bị. Hãy làm mới để đọc cấu hình Windows, CPU, GPU, RAM và ổ đĩa."
+                    : hw.ComputerName + "  ·  " + hw.WindowsEdition + "  ·  " + hw.WindowsVersion + "  ·  GPU: " + hw.GpuName,
+                    10)
+            }
+        }));
 
         var actions = new Grid { Margin = new Thickness(0, 0, 0, 13) };
         actions.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -718,6 +755,24 @@ public sealed class PcCenterWindow : Window
         var border = Card(stack);
         border.Margin = new Thickness(column == 0 ? 0 : 6, row == 0 ? 0 : 6, column == 0 ? 6 : 0, row == 0 ? 6 : 0);
         border.Cursor = System.Windows.Input.Cursors.Hand;
+        border.Focusable = true;
+        border.ToolTip = detail;
+        var normalBackground = Brush(PanelColor);
+        var normalBorder = Brush(Color.FromRgb(226, 232, 240));
+        border.Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(30, 41, 59), BlurRadius = 13, ShadowDepth = 1, Opacity = 0.035
+        };
+        border.MouseEnter += (_, _) =>
+        {
+            border.Background = Brush(Color.FromRgb(255, 250, 251));
+            border.BorderBrush = Brush(Color.FromRgb(246, 205, 213));
+        };
+        border.MouseLeave += (_, _) =>
+        {
+            border.Background = normalBackground;
+            border.BorderBrush = normalBorder;
+        };
         border.MouseLeftButtonUp += (_, _) => action();
         Grid.SetRow(border, row);
         Grid.SetColumn(border, column);
@@ -728,7 +783,18 @@ public sealed class PcCenterWindow : Window
     {
         var stack = new StackPanel();
         stack.Children.Add(SectionLabel(label));
-        stack.Children.Add(new TextBlock { Text = value, FontSize = 23, FontWeight = FontWeights.Bold, Foreground = Brush(TextColor), Margin = new Thickness(0, 7, 0, 3) });
+        stack.Children.Add(new TextBlock
+        {
+            Text = value,
+            FontSize = value.Length > 17 ? 14 : 23,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush(TextColor),
+            Margin = new Thickness(0, 7, 0, 3),
+            TextWrapping = TextWrapping.Wrap,
+            TextTrimming = TextTrimming.CharacterEllipsis,
+            MaxHeight = 48,
+            ToolTip = value
+        });
         stack.Children.Add(new TextBlock { Text = caption, FontSize = 9, Foreground = Brush(MutedColor), TextWrapping = TextWrapping.Wrap });
         var border = Card(stack);
         border.BorderBrush = Brush(Color.FromRgb(226, 232, 240));
@@ -886,6 +952,14 @@ public sealed class PcCenterWindow : Window
         BorderThickness = new Thickness(1),
         CornerRadius = new CornerRadius(14),
         Padding = new Thickness(16),
+        SnapsToDevicePixels = true,
+        Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            Color = Color.FromRgb(30, 41, 59),
+            BlurRadius = 16,
+            ShadowDepth = 1,
+            Opacity = 0.045
+        },
         Child = content
     };
 

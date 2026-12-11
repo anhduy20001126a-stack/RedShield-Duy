@@ -192,7 +192,7 @@ $licenseMethods = @'
     private string GetCurrentVersion()
     {
         var version = typeof(MainWindow).Assembly.GetName().Version;
-        return version is null ? "3.2.0" : $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
+        return version is null ? "3.3.0" : $"{version.Major}.{version.Minor}.{Math.Max(0, version.Build)}";
     }
 
     private bool EnsureLicensed()
@@ -346,7 +346,7 @@ if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
 }
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
-$version = '3.2.0'
+$version = '3.3.0'
 if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $projectText = Get-Content -Raw $projectPath
