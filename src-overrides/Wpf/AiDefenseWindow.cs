@@ -76,7 +76,7 @@ public sealed class AiDefenseWindow : Window
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Consistent RED SHIELD navigation rail; content pages retain their existing workflows.
-        var sidebar = new DockPanel { Background = Brushes.White, LastChildFill = true };
+        var sidebar = new DockPanel { Background = Brush("#101B2D"), LastChildFill = true };
         var brand = new StackPanel { Margin = new Thickness(20, 22, 16, 24) };
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal };
         brandRow.Children.Add(new Border
@@ -102,14 +102,14 @@ public sealed class AiDefenseWindow : Window
             Text = "RED SHIELD",
             FontSize = 16,
             FontWeight = FontWeights.ExtraBold,
-            Foreground = Brush("#1E293B")
+            Foreground = Brushes.White
         });
         brandText.Children.Add(new TextBlock
         {
             Text = "AI DEFENSE CENTER",
             FontSize = 8,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#64748B"),
+            Foreground = Brush("#94A3B8"),
             Margin = new Thickness(0, 2, 0, 0)
         });
         brandRow.Children.Add(brandText);
@@ -119,7 +119,7 @@ public sealed class AiDefenseWindow : Window
             Text = "PHÒNG THỦ THÔNG MINH",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#C91E3A"),
+            Foreground = Brush("#F06A80"),
             Margin = new Thickness(1, 18, 0, 0)
         });
         DockPanel.SetDock(brand, Dock.Top);
@@ -127,8 +127,8 @@ public sealed class AiDefenseWindow : Window
 
         var localCard = new Border
         {
-            Background = Brush("#EEF8F3"),
-            BorderBrush = Brush("#BFE6D8"),
+            Background = Brush("#192B3F"),
+            BorderBrush = Brush("#324660"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(11),
@@ -137,8 +137,8 @@ public sealed class AiDefenseWindow : Window
             {
                 Children =
                 {
-                    new TextBlock { Text = "●  PHÂN TÍCH TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush("#16865B") },
-                    new TextBlock { Text = "Tệp được phân tích cục bộ. Chỉ trợ lý AI đám mây mới gửi ngữ cảnh khi bạn chủ động bật.", FontSize = 9, Foreground = Brush("#475569"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) }
+                    new TextBlock { Text = "●  PHÂN TÍCH TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush("#6EDCB4") },
+                    new TextBlock { Text = "Tệp được phân tích cục bộ. Chỉ trợ lý AI đám mây mới gửi ngữ cảnh khi bạn chủ động bật.", FontSize = 9, Foreground = Brush("#B8C6D8"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) }
                 }
             }
         };
@@ -151,7 +151,7 @@ public sealed class AiDefenseWindow : Window
             Text = "KHÔNG GIAN PHÒNG THỦ",
             FontSize = 8,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#94A3B8"),
+            Foreground = Brush("#8FA4BE"),
             Margin = new Thickness(9, 0, 0, 9)
         });
         nav.Children.Add(SectionButton("◉", "Tổng quan", "Trạng thái hệ thống", "Overview"));
@@ -236,12 +236,12 @@ public sealed class AiDefenseWindow : Window
             Width = 29,
             FontSize = 16,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#8291A5"),
+            Foreground = Brush("#94A3B8"),
             VerticalAlignment = VerticalAlignment.Center
         });
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Brush("#1E293B") });
-        text.Children.Add(new TextBlock { Text = description, FontSize = 8, Foreground = Brush("#8291A5"), Margin = new Thickness(0, 2, 0, 0) });
+        text.Children.Add(new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Brush("#E2E8F0") });
+        text.Children.Add(new TextBlock { Text = description, FontSize = 8, Foreground = Brush("#94A3B8"), Margin = new Thickness(0, 2, 0, 0) });
         content.Children.Add(text);
 
         var button = new Button
@@ -262,7 +262,7 @@ public sealed class AiDefenseWindow : Window
         button.MouseEnter += (_, _) =>
         {
             if (!string.Equals(_currentSection, page, StringComparison.Ordinal))
-                button.Background = Brush("#FFF7F8");
+                button.Background = Brush("#1B2A3E");
         };
         button.MouseLeave += (_, _) =>
         {
@@ -299,15 +299,15 @@ public sealed class AiDefenseWindow : Window
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush("#FFF1F4") : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush("#F6CDD5") : Brushes.Transparent;
+            button.Background = selected ? Brush("#27384E") : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush("#415876") : Brushes.Transparent;
             if (button.Content is StackPanel row && row.Children.Count >= 2)
             {
                 if (row.Children[0] is TextBlock glyph)
-                    glyph.Foreground = Brush(selected ? "#C91E3A" : "#8291A5");
+                    glyph.Foreground = Brush(selected ? "#F06A80" : "#94A3B8");
                 if (row.Children[1] is StackPanel label && label.Children.Count > 0 &&
                     label.Children[0] is TextBlock title)
-                    title.Foreground = Brush(selected ? "#C91E3A" : "#1E293B");
+                    title.Foreground = Brushes.White;
             }
         }
     }
