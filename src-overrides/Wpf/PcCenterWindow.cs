@@ -187,8 +187,8 @@ public sealed class PcCenterWindow : Window
         content.Children.Add(new TextBlock
         {
             Text = icon,
-            Width = 28,
-            FontSize = 15,
+            Width = 24,
+            FontSize = 14,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(Color.FromRgb(148, 163, 184)),
             VerticalAlignment = VerticalAlignment.Center
@@ -922,13 +922,13 @@ public sealed class PcCenterWindow : Window
         var button = new Button
         {
             Content = text,
-            Padding = new Thickness(14, 10, 14, 10),
+            Padding = new Thickness(12, 7, 12, 7),
             Margin = new Thickness(0, 0, 8, 8),
             Background = Brush(primary ? AccentColor : PanelColor),
             Foreground = primary ? Brushes.White : Brush(TextColor),
             BorderBrush = Brush(primary ? AccentColor : Color.FromRgb(226, 232, 240)),
             BorderThickness = primary ? new Thickness(0) : new Thickness(1),
-            MinHeight = 36,
+            MinHeight = 32,
             FontSize = 10,
             FontWeight = FontWeights.SemiBold,
             Cursor = System.Windows.Input.Cursors.Hand
