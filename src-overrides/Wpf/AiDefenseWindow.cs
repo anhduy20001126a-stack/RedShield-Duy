@@ -16,7 +16,7 @@ public sealed class AiDefenseWindow : Window
 {
     private readonly AiDefenseService _defense = new();
     private readonly AiAssistantService _assistant = new();
-    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(20) };
+    private readonly DispatcherTimer _monitorTimer = new() { Interval = TimeSpan.FromSeconds(45) };
     private readonly HashSet<int> _knownProcessIds = new();
 
     private TextBlock _scoreText = null!;
@@ -42,6 +42,7 @@ public sealed class AiDefenseWindow : Window
     private AiSecuritySnapshot? _lastSnapshot;
     private AiFileAssessment? _lastFileAssessment;
     private bool _monitoring;
+    private bool _monitorScanRunning;
     private string _currentSection = "Overview";
 
     public AiDefenseWindow()
@@ -659,7 +660,8 @@ public sealed class AiDefenseWindow : Window
 
     private async void MonitorTick(object? sender, EventArgs e)
     {
-        if (!_monitoring) return;
+        if (!_monitoring || _monitorScanRunning) return;
+        _monitorScanRunning = true;
         try
         {
             var current = await Task.Run(_defense.ReadRiskyProcessAlerts);
@@ -685,6 +687,10 @@ public sealed class AiDefenseWindow : Window
         catch (Exception ex)
         {
             _monitorStatus.Text = "Giám sát tạm thời không đọc được tiến trình: " + ex.Message;
+        }
+        finally
+        {
+            _monitorScanRunning = false;
         }
     }
 
