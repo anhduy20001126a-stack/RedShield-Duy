@@ -1181,7 +1181,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-3.3-Premium-UI-startup-debug
+          name: RED-SHIELD-3.3.1-Responsive-UI-startup-debug
           path: |
             redshield-source.tar.gz
             ${{ runner.temp }}/redshield-startup-diagnostics/**
@@ -1228,14 +1228,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.3.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.3.1' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
           $portable = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Portable_x64.zip' -File | Select-Object -First 1
           if (-not $setup -or -not $portable) { throw 'Release installer or portable package is missing.' }
           $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
-          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.3 với giao diện desktop đồng bộ, điều hướng AI Defense riêng, PC Center hoàn thiện hơn và bộ style dùng chung. Có installer, bản Portable và SHA-256."
+          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.3.1: cửa sổ AI Defense/PC Center tự khớp vùng hiển thị và DPI, sửa điều hướng trang con, tối giản hiệu ứng render, giảm tần suất giám sát nền, thanh điều hướng xanh than/đỏ đồng bộ. Có installer, bản Portable và SHA-256."
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed: $LASTEXITCODE" }
 
 
