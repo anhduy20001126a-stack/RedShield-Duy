@@ -47,11 +47,11 @@ public sealed class AiDefenseWindow : Window
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.3.1 · Phòng thủ AI";
-        Width = 1200;
-        Height = 800;
-        MinWidth = 920;
-        MinHeight = 620;
+        Title = "RED SHIELD 3.4.0 · Phòng thủ AI";
+        Width = 1160;
+        Height = 760;
+        MinWidth = 900;
+        MinHeight = 600;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = Brush("#F4F6FA");
@@ -59,7 +59,7 @@ public sealed class AiDefenseWindow : Window
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildLayout();
 
-        Loaded += (_, _) => WindowLayoutHelper.FitToWorkArea(this, 1200, 800, 920, 620);
+        Loaded += (_, _) => WindowLayoutHelper.FitToWorkArea(this, 1160, 760, 900, 600);
         Loaded += WindowLoaded;
         Closed += (_, _) => _monitorTimer.Stop();
         _monitorTimer.Tick += MonitorTick;
@@ -73,23 +73,23 @@ public sealed class AiDefenseWindow : Window
             UseLayoutRounding = true,
             SnapsToDevicePixels = true
         };
-        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(226) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Consistent RED SHIELD navigation rail; content pages retain their existing workflows.
         var sidebar = new DockPanel { Background = Brush("#101B2D"), LastChildFill = true };
-        var brand = new StackPanel { Margin = new Thickness(20, 22, 16, 24) };
+        var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 16) };
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal };
         brandRow.Children.Add(new Border
         {
-            Width = 42,
-            Height = 42,
-            CornerRadius = new CornerRadius(13),
+            Width = 36,
+            Height = 36,
+            CornerRadius = new CornerRadius(10),
             Background = Brush("#C91E3A"),
             Child = new TextBlock
             {
                 Text = "D",
-                FontSize = 24,
+                FontSize = 20,
                 FontWeight = FontWeights.Black,
                 Foreground = Brushes.White,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -97,7 +97,7 @@ public sealed class AiDefenseWindow : Window
                 TextAlignment = TextAlignment.Center
             }
         });
-        var brandText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 0, 0) };
+        var brandText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0) };
         brandText.Children.Add(new TextBlock
         {
             Text = "RED SHIELD",
@@ -121,7 +121,7 @@ public sealed class AiDefenseWindow : Window
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#F06A80"),
-            Margin = new Thickness(1, 18, 0, 0)
+            Margin = new Thickness(1, 12, 0, 0)
         });
         DockPanel.SetDock(brand, Dock.Top);
         sidebar.Children.Add(brand);
@@ -131,9 +131,9 @@ public sealed class AiDefenseWindow : Window
             Background = Brush("#192B3F"),
             BorderBrush = Brush("#324660"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
-            Padding = new Thickness(11),
-            Margin = new Thickness(14, 12, 14, 18),
+            CornerRadius = new CornerRadius(10),
+            Padding = new Thickness(9),
+            Margin = new Thickness(10, 10, 10, 12),
             Child = new StackPanel
             {
                 Children =
@@ -146,14 +146,14 @@ public sealed class AiDefenseWindow : Window
         DockPanel.SetDock(localCard, Dock.Bottom);
         sidebar.Children.Add(localCard);
 
-        var nav = new StackPanel { Margin = new Thickness(12, 0, 12, 0) };
+        var nav = new StackPanel { Margin = new Thickness(10, 0, 10, 0) };
         nav.Children.Add(new TextBlock
         {
             Text = "KHÔNG GIAN PHÒNG THỦ",
             FontSize = 8,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#8FA4BE"),
-            Margin = new Thickness(9, 0, 0, 9)
+            Margin = new Thickness(8, 0, 0, 6)
         });
         nav.Children.Add(SectionButton("◉", "Tổng quan", "Trạng thái hệ thống", "Overview"));
         nav.Children.Add(SectionButton("⌕", "Phân tích tệp", "Kiểm tra tệp và thư mục", "Files"));
@@ -163,11 +163,11 @@ public sealed class AiDefenseWindow : Window
         Grid.SetColumn(sidebar, 0);
         root.Children.Add(sidebar);
 
-        var workspace = new Grid { Margin = new Thickness(26, 21, 26, 20) };
+        var workspace = new Grid { Margin = new Thickness(18, 14, 18, 14) };
         workspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         workspace.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
 
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 17) };
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 11) };
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         var heading = new StackPanel();
@@ -181,7 +181,7 @@ public sealed class AiDefenseWindow : Window
         _sectionTitle = new TextBlock
         {
             Text = "Tổng quan bảo mật",
-            FontSize = 27,
+            FontSize = 23,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#1E293B"),
             Margin = new Thickness(0, 3, 0, 2)
@@ -189,7 +189,7 @@ public sealed class AiDefenseWindow : Window
         _sectionSubtitle = new TextBlock
         {
             Text = "Theo dõi tình trạng bảo vệ và hoạt động đáng chú ý trên thiết bị.",
-            FontSize = 11,
+            FontSize = 10,
             Foreground = Brush("#64748B"),
             TextWrapping = TextWrapping.Wrap
         };
@@ -241,7 +241,7 @@ public sealed class AiDefenseWindow : Window
             VerticalAlignment = VerticalAlignment.Center
         });
         var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        text.Children.Add(new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Brush("#E2E8F0") });
+        text.Children.Add(new TextBlock { Text = label, FontSize = 10, FontWeight = FontWeights.SemiBold, Foreground = Brush("#E2E8F0") });
         text.Children.Add(new TextBlock { Text = description, FontSize = 8, Foreground = Brush("#94A3B8"), Margin = new Thickness(0, 2, 0, 0) });
         content.Children.Add(text);
 
@@ -249,9 +249,9 @@ public sealed class AiDefenseWindow : Window
         {
             Content = content,
             HorizontalContentAlignment = HorizontalAlignment.Left,
-            Padding = new Thickness(12, 10, 8, 10),
+            Padding = new Thickness(10, 7, 8, 7),
             Margin = new Thickness(0, 0, 0, 6),
-            MinHeight = 48,
+            MinHeight = 42,
             Background = Brushes.Transparent,
             BorderBrush = Brushes.Transparent,
             BorderThickness = new Thickness(1),
@@ -316,7 +316,7 @@ public sealed class AiDefenseWindow : Window
     private UIElement BuildOverviewTab()
     {
         var scroll = NewScroll();
-        var stack = new StackPanel { Margin = new Thickness(4, 12, 4, 12) };
+        var stack = new StackPanel { Margin = new Thickness(4, 8, 4, 8) };
         scroll.Content = stack;
 
         var actions = new WrapPanel { Margin = new Thickness(0, 0, 0, 12) };
@@ -340,7 +340,7 @@ public sealed class AiDefenseWindow : Window
         {
             Text = "Điểm là chỉ báo tư thế bảo mật, không phải xác suất máy bị nhiễm mã độc.",
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 11,
+            FontSize = 10,
             Foreground = Brush("#64748B"),
             Margin = new Thickness(0, 10, 0, 0)
         });
@@ -354,7 +354,7 @@ public sealed class AiDefenseWindow : Window
         {
             Text = "Nhấn Phân tích hệ thống để đọc trạng thái Defender, Firewall, lịch sử phát hiện và tiến trình ở vị trí đáng chú ý.",
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 12,
+            FontSize = 11,
             Foreground = Brush("#475569"),
             Margin = new Thickness(0, 8, 0, 4)
         };
@@ -363,7 +363,7 @@ public sealed class AiDefenseWindow : Window
         {
             Text = "Giám sát sự kiện: chưa khởi động",
             Foreground = Brush("#16865B"),
-            FontSize = 11,
+            FontSize = 10,
             Margin = new Thickness(0, 10, 0, 0)
         };
         summaryPanel.Children.Add(_monitorStatus);
@@ -405,14 +405,14 @@ public sealed class AiDefenseWindow : Window
     private UIElement BuildFileTab()
     {
         var scroll = NewScroll();
-        var stack = new StackPanel { Margin = new Thickness(4, 12, 4, 12) };
+        var stack = new StackPanel { Margin = new Thickness(4, 8, 4, 8) };
         scroll.Content = stack;
 
         stack.Children.Add(Label("CHỌN TỆP HOẶC THƯ MỤC CẦN KIỂM TRA"));
         stack.Children.Add(new TextBlock
         {
             Text = "Phân tích tĩnh AI hỗ trợ nhiều loại tệp phổ thông. Muốn kiểm tra sâu toàn bộ nội dung hoặc quét cả thư mục, hãy chuyển mục đã chọn cho Microsoft Defender.",
-            FontSize = 11,
+            FontSize = 10,
             Foreground = Brush("#64748B"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 6, 0, 8)
@@ -426,8 +426,8 @@ public sealed class AiDefenseWindow : Window
             Background = Brush("#FFFFFF"),
             Foreground = Brush("#1E293B"),
             BorderBrush = Brush("#CBD5E1"),
-            Padding = new Thickness(10),
-            FontSize = 12,
+            Padding = new Thickness(8),
+            FontSize = 11,
             VerticalContentAlignment = VerticalAlignment.Center
         };
         pathRow.Children.Add(_filePath);
@@ -460,7 +460,7 @@ public sealed class AiDefenseWindow : Window
         _fileDetails = new TextBlock
         {
             Text = "Phân tích AI tĩnh lấy tối đa 3 mẫu 1 MiB ở đầu/giữa/cuối và tính SHA-256 trên toàn bộ tệp. Muốn quét toàn bộ nội dung tệp hoặc thư mục, hãy dùng Quét sâu toàn mục bằng Microsoft Defender. Nội dung tệp không được gửi lên Internet.",
-            FontSize = 11,
+            FontSize = 10,
             Foreground = Brush("#64748B"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 9, 0, 4)
@@ -498,7 +498,7 @@ public sealed class AiDefenseWindow : Window
     private UIElement BuildAssistantTab()
     {
         var scroll = NewScroll();
-        var stack = new StackPanel { Margin = new Thickness(4, 12, 4, 12) };
+        var stack = new StackPanel { Margin = new Thickness(4, 8, 4, 8) };
         scroll.Content = stack;
 
         stack.Children.Add(Label("KẾT NỐI MÔ HÌNH NGÔN NGỮ TÙY CHỌN"));
@@ -506,7 +506,7 @@ public sealed class AiDefenseWindow : Window
         {
             Text = "Có thể dùng trợ lý cục bộ không cần Internet, hoặc cấu hình API tương thích OpenAI để có hội thoại tự nhiên hơn. API key do người dùng tự cung cấp và được mã hóa bằng Windows DPAPI.",
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 11,
+            FontSize = 10,
             Foreground = Brush("#64748B"),
             Margin = new Thickness(0, 7, 0, 10)
         });
@@ -534,8 +534,8 @@ public sealed class AiDefenseWindow : Window
             Background = Brush("#FFFFFF"),
             Foreground = Brush("#1E293B"),
             BorderBrush = Brush("#CBD5E1"),
-            Padding = new Thickness(10),
-            FontSize = 12
+            Padding = new Thickness(8),
+            FontSize = 11
         };
         keyPanel.Children.Add(_apiKey);
         stack.Children.Add(keyPanel);
@@ -547,7 +547,7 @@ public sealed class AiDefenseWindow : Window
         {
             Content = "Cho phép gửi câu hỏi và metadata đã rút gọn tới nhà cung cấp AI",
             Foreground = Brush("#334155"),
-            FontSize = 11,
+            FontSize = 10,
             IsChecked = false,
             VerticalAlignment = VerticalAlignment.Center,
             Margin = new Thickness(10, 4, 0, 4)
@@ -561,7 +561,7 @@ public sealed class AiDefenseWindow : Window
             BorderBrush = Brush("#E8D3A7"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
-            Padding = new Thickness(11),
+            Padding = new Thickness(9),
             Child = new TextBlock
             {
                 Text = "Quyền riêng tư: RED SHIELD chỉ gửi câu hỏi, điểm/risk và các chỉ báo đã rút gọn; không gửi nội dung tệp, file bytes hay toàn bộ đường dẫn. Nhà cung cấp AI có thể tính phí API theo tài khoản của bạn. Không nhập thông tin cá nhân hoặc bí mật vào câu hỏi.",
@@ -577,8 +577,8 @@ public sealed class AiDefenseWindow : Window
             Background = Brush("#FFFFFF"),
             Foreground = Brush("#1E293B"),
             BorderBrush = Brush("#CBD5E1"),
-            Padding = new Thickness(11),
-            FontSize = 12,
+            Padding = new Thickness(9),
+            FontSize = 11,
             MinHeight = 70,
             AcceptsReturn = true,
             TextWrapping = TextWrapping.Wrap,
@@ -592,7 +592,7 @@ public sealed class AiDefenseWindow : Window
         {
             Text = "Trợ lý sẵn sàng. Hãy hỏi về điểm bảo mật, tiến trình đáng ngờ hoặc kết quả phân tích tệp.",
             TextWrapping = TextWrapping.Wrap,
-            FontSize = 12,
+            FontSize = 11,
             Foreground = Brush("#334155")
         };
         var answerPanel = new StackPanel();
@@ -971,8 +971,8 @@ public sealed class AiDefenseWindow : Window
         Background = Brush("#FFFFFF"),
         Foreground = Brush("#1E293B"),
         BorderBrush = Brush("#CBD5E1"),
-        Padding = new Thickness(10),
-        FontSize = 12
+        Padding = new Thickness(8),
+        FontSize = 11
     };
 
     private static Border Card(UIElement child) => new()
@@ -980,9 +980,9 @@ public sealed class AiDefenseWindow : Window
         Background = Brush("#FFFFFF"),
         BorderBrush = Brush("#E2E8F0"),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(12),
-        Padding = new Thickness(16),
-        Margin = new Thickness(0, 0, 0, 10),
+        CornerRadius = new CornerRadius(10),
+        Padding = new Thickness(12),
+        Margin = new Thickness(0, 0, 0, 8),
         Child = child
     };
 
@@ -991,15 +991,15 @@ public sealed class AiDefenseWindow : Window
         var button = new Button
         {
             Content = text,
-            Padding = new Thickness(15, 10, 15, 10),
+            Padding = new Thickness(12, 7, 12, 7),
             Margin = new Thickness(0, 0, 8, 8),
-            MinHeight = 38,
+            MinHeight = 34,
             Background = Brush(primary ? "#C91E3A" : "#FFFFFF"),
             Foreground = primary ? Brushes.White : Brush("#334155"),
             BorderBrush = Brush(primary ? "#C91E3A" : "#DCE3EC"),
             BorderThickness = primary ? new Thickness(0) : new Thickness(1),
             FontWeight = FontWeights.SemiBold,
-            FontSize = 11,
+            FontSize = 10,
             Cursor = System.Windows.Input.Cursors.Hand
         };
         button.Click += handler;
