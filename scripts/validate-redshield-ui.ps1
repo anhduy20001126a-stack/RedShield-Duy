@@ -17,7 +17,6 @@ foreach ($expected in @(
     '<Style TargetType="ListBox">',
     '<Style TargetType="ProgressBar">',
     '<Style TargetType="ToolTip">',
-    'DropShadowEffect',
     'TextFormattingMode'
 )) {
     if (-not $app.Contains($expected)) { throw "Shared visual style missing: $expected" }
@@ -32,7 +31,9 @@ foreach ($expected in @(
     'NavigateSection("Overview")',
     'BuildOverviewTab()',
     'BuildFileTab()',
-    'BuildAssistantTab()'
+    'BuildAssistantTab()',
+    'WindowLayoutHelper.FitToWorkArea',
+    'CanContentScroll = false'
 )) {
     if (-not $ai.Contains($expected)) { throw "AI Defense workspace requirement missing: $expected" }
 }
@@ -47,7 +48,9 @@ foreach ($expected in @(
     'ActionButton("↻  Làm mới"',
     'hw?.CpuName',
     'THIẾT BỊ ĐANG ĐƯỢC THEO DÕI',
-    'DropShadowEffect'
+    'WindowLayoutHelper.FitToWorkArea',
+    '_currentPage == "Health"',
+    'CanContentScroll = false'
 )) {
     if (-not $pc.Contains($expected)) { throw "PC Center workspace requirement missing: $expected" }
 }
@@ -55,4 +58,4 @@ foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Col
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
 
-Write-Host 'RED SHIELD 3.3 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
+Write-Host 'RED SHIELD 3.3.1 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
