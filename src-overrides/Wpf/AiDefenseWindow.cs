@@ -34,6 +34,10 @@ public sealed class AiDefenseWindow : Window
     private PasswordBox _apiKey = null!;
     private CheckBox _useCloud = null!;
     private ProgressBar _scoreBar = null!;
+    private ContentControl _sectionHost = null!;
+    private TextBlock _sectionTitle = null!;
+    private TextBlock _sectionSubtitle = null!;
+    private readonly Dictionary<string, Button> _sectionButtons = new(StringComparer.Ordinal);
 
     private AiSecuritySnapshot? _lastSnapshot;
     private AiFileAssessment? _lastFileAssessment;
@@ -41,11 +45,11 @@ public sealed class AiDefenseWindow : Window
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.2 · Phòng thủ AI";
-        Width = 1120;
-        Height = 760;
-        MinWidth = 780;
-        MinHeight = 540;
+        Title = "RED SHIELD 3.3 · Phòng thủ AI";
+        Width = 1200;
+        Height = 800;
+        MinWidth = 920;
+        MinHeight = 620;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = Brush("#F4F6FA");
@@ -60,122 +64,239 @@ public sealed class AiDefenseWindow : Window
 
     private UIElement BuildLayout()
     {
-        var root = new Grid { Margin = new Thickness(24), UseLayoutRounding = true, SnapsToDevicePixels = true };
-        root.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
-        root.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+        var root = new Grid
+        {
+            Background = Brush("#F4F6FA"),
+            UseLayoutRounding = true,
+            SnapsToDevicePixels = true
+        };
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(226) });
+        root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var header = new Grid { Margin = new Thickness(0, 0, 0, 18) };
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
-
-        var brand = new StackPanel();
+        // Consistent RED SHIELD navigation rail; content pages retain their existing workflows.
+        var sidebar = new DockPanel { Background = Brushes.White, LastChildFill = true };
+        var brand = new StackPanel { Margin = new Thickness(20, 22, 16, 24) };
+        var brandRow = new StackPanel { Orientation = Orientation.Horizontal };
+        brandRow.Children.Add(new Border
+        {
+            Width = 42,
+            Height = 42,
+            CornerRadius = new CornerRadius(13),
+            Background = Brush("#C91E3A"),
+            Child = new TextBlock
+            {
+                Text = "D",
+                FontSize = 24,
+                FontWeight = FontWeights.Black,
+                Foreground = Brushes.White,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+                TextAlignment = TextAlignment.Center
+            }
+        });
+        var brandText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(11, 0, 0, 0) };
+        brandText.Children.Add(new TextBlock
+        {
+            Text = "RED SHIELD",
+            FontSize = 16,
+            FontWeight = FontWeights.ExtraBold,
+            Foreground = Brush("#1E293B")
+        });
+        brandText.Children.Add(new TextBlock
+        {
+            Text = "AI DEFENSE CENTER",
+            FontSize = 8,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush("#64748B"),
+            Margin = new Thickness(0, 2, 0, 0)
+        });
+        brandRow.Children.Add(brandText);
+        brand.Children.Add(brandRow);
         brand.Children.Add(new TextBlock
         {
-            Text = "RED SHIELD  /  TRUNG TÂM PHÒNG THỦ AI",
-            FontSize = 11,
+            Text = "PHÒNG THỦ THÔNG MINH",
+            FontSize = 9,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush("#C91E3A"),
+            Margin = new Thickness(1, 18, 0, 0)
+        });
+        DockPanel.SetDock(brand, Dock.Top);
+        sidebar.Children.Add(brand);
+
+        var localCard = new Border
+        {
+            Background = Brush("#EEF8F3"),
+            BorderBrush = Brush("#BFE6D8"),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(12),
+            Padding = new Thickness(11),
+            Margin = new Thickness(14, 12, 14, 18),
+            Child = new StackPanel
+            {
+                Children =
+                {
+                    new TextBlock { Text = "●  PHÂN TÍCH TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush("#16865B") },
+                    new TextBlock { Text = "Tệp được phân tích cục bộ. Chỉ trợ lý AI đám mây mới gửi ngữ cảnh khi bạn chủ động bật.", FontSize = 9, Foreground = Brush("#475569"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) }
+                }
+            }
+        };
+        DockPanel.SetDock(localCard, Dock.Bottom);
+        sidebar.Children.Add(localCard);
+
+        var nav = new StackPanel { Margin = new Thickness(12, 0, 12, 0) };
+        nav.Children.Add(new TextBlock
+        {
+            Text = "KHÔNG GIAN PHÒNG THỦ",
+            FontSize = 8,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush("#94A3B8"),
+            Margin = new Thickness(9, 0, 0, 9)
+        });
+        nav.Children.Add(SectionButton("◉", "Tổng quan", "Trạng thái hệ thống", "Overview"));
+        nav.Children.Add(SectionButton("⌕", "Phân tích tệp", "Kiểm tra tệp và thư mục", "Files"));
+        nav.Children.Add(SectionButton("✦", "Trợ lý AI", "Giải thích và hỏi đáp", "Assistant"));
+        sidebar.Children.Add(nav);
+
+        Grid.SetColumn(sidebar, 0);
+        root.Children.Add(sidebar);
+
+        var workspace = new Grid { Margin = new Thickness(26, 21, 26, 20) };
+        workspace.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+        workspace.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
+
+        var header = new Grid { Margin = new Thickness(0, 0, 0, 17) };
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        var heading = new StackPanel();
+        heading.Children.Add(new TextBlock
+        {
+            Text = "RED SHIELD  /  TRUNG TÂM PHÒNG THỦ",
+            FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#C91E3A")
         });
-        brand.Children.Add(new TextBlock
+        _sectionTitle = new TextBlock
         {
-            Text = "Phòng thủ thông minh",
-            FontSize = 29,
+            Text = "Tổng quan bảo mật",
+            FontSize = 27,
             FontWeight = FontWeights.Bold,
-            Margin = new Thickness(0, 4, 0, 2)
-        });
-        brand.Children.Add(new TextBlock
+            Foreground = Brush("#1E293B"),
+            Margin = new Thickness(0, 3, 0, 2)
+        };
+        _sectionSubtitle = new TextBlock
         {
-            Text = "Phân tích tại máy · Microsoft Defender · Trợ lý AI tùy chọn",
-            FontSize = 12,
-            Foreground = Brush("#64748B")
-        });
-        header.Children.Add(brand);
+            Text = "Theo dõi tình trạng bảo vệ và hoạt động đáng chú ý trên thiết bị.",
+            FontSize = 11,
+            Foreground = Brush("#64748B"),
+            TextWrapping = TextWrapping.Wrap
+        };
+        heading.Children.Add(_sectionTitle);
+        heading.Children.Add(_sectionSubtitle);
+        header.Children.Add(heading);
 
         var privacy = new Border
         {
             Background = Brush("#EEF8F3"),
             BorderBrush = Brush("#BFE6D8"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
-            Padding = new Thickness(13, 9, 13, 9),
+            CornerRadius = new CornerRadius(11),
+            Padding = new Thickness(13, 10, 13, 10),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock
+            Child = new StackPanel
             {
-                Text = "●  PHÂN TÍCH TẠI MÁY",
-                Foreground = Brush("#16865B"),
-                FontSize = 10,
-                FontWeight = FontWeights.Bold
+                Children =
+                {
+                    new TextBlock { Text = "●  LOCAL-FIRST", Foreground = Brush("#16865B"), FontSize = 9, FontWeight = FontWeights.Bold },
+                    new TextBlock { Text = "Ưu tiên xử lý trên máy", Foreground = Brush("#475569"), FontSize = 9, Margin = new Thickness(0, 3, 0, 0) }
+                }
             }
         };
         Grid.SetColumn(privacy, 1);
         header.Children.Add(privacy);
-        root.Children.Add(header);
+        workspace.Children.Add(header);
 
-        var tabs = new TabControl
-        {
-            Background = Brush("#F4F6FA"),
-            BorderBrush = Brush("#E2E8F0"),
-            BorderThickness = new Thickness(0),
-            Foreground = Brush("#1E293B"),
-            Padding = new Thickness(0),
-            Margin = new Thickness(0, 0, 0, 4),
-            FontSize = 11,
-            SelectedIndex = 0,
-            ItemContainerStyle = BuildTabItemStyle()
-        };
-        tabs.Items.Add(new TabItem { Header = "01  ·  Tổng quan", Content = BuildOverviewTab() });
-        tabs.Items.Add(new TabItem { Header = "02  ·  Phân tích tệp", Content = BuildFileTab() });
-        tabs.Items.Add(new TabItem { Header = "03  ·  Trợ lý AI", Content = BuildAssistantTab() });
-        Grid.SetRow(tabs, 1);
-        root.Children.Add(tabs);
+        _sectionHost = new ContentControl { Background = Brushes.Transparent };
+        Grid.SetRow(_sectionHost, 1);
+        workspace.Children.Add(_sectionHost);
+        Grid.SetColumn(workspace, 1);
+        root.Children.Add(workspace);
+
+        NavigateSection("Overview");
         return root;
     }
 
-    private static Style BuildTabItemStyle()
+    private Button SectionButton(string glyph, string label, string description, string page)
     {
-        var style = new Style(typeof(TabItem));
-        style.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#F8FAFC")));
-        style.Setters.Add(new Setter(Control.ForegroundProperty, Brush("#475569")));
-        style.Setters.Add(new Setter(Control.BorderBrushProperty, Brush("#E2E8F0")));
-        style.Setters.Add(new Setter(Control.BorderThicknessProperty, new Thickness(1)));
-        style.Setters.Add(new Setter(Control.PaddingProperty, new Thickness(16, 10, 16, 10)));
-        style.Setters.Add(new Setter(Control.MarginProperty, new Thickness(0, 0, 7, 8)));
-        style.Setters.Add(new Setter(Control.FontWeightProperty, FontWeights.SemiBold));
-        style.Setters.Add(new Setter(Control.FontSizeProperty, 10d));
-
-        // Use an explicit header template so Windows theme/high-contrast defaults
-        // cannot turn the selected tab into an empty white rectangle.
-        var template = new ControlTemplate(typeof(TabItem));
-        var chrome = new FrameworkElementFactory(typeof(Border));
-        chrome.SetValue(Border.CornerRadiusProperty, new CornerRadius(9));
-        chrome.SetValue(Border.BorderThicknessProperty, new Thickness(1));
-        chrome.SetBinding(Border.BackgroundProperty, new Binding(nameof(Control.Background))
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
+        content.Children.Add(new TextBlock
         {
-            RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent)
+            Text = glyph,
+            Width = 29,
+            FontSize = 16,
+            FontWeight = FontWeights.Bold,
+            Foreground = Brush("#8291A5"),
+            VerticalAlignment = VerticalAlignment.Center
         });
-        chrome.SetBinding(Border.BorderBrushProperty, new Binding(nameof(Control.BorderBrush))
+        var text = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        text.Children.Add(new TextBlock { Text = label, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Brush("#1E293B") });
+        text.Children.Add(new TextBlock { Text = description, FontSize = 8, Foreground = Brush("#8291A5"), Margin = new Thickness(0, 2, 0, 0) });
+        content.Children.Add(text);
+
+        var button = new Button
         {
-            RelativeSource = new RelativeSource(RelativeSourceMode.TemplatedParent)
-        });
-        var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
-        presenter.SetValue(ContentPresenter.ContentSourceProperty, "Header");
-        presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
-        presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
-        chrome.AppendChild(presenter);
-        template.VisualTree = chrome;
-        style.Setters.Add(new Setter(Control.TemplateProperty, template));
+            Content = content,
+            HorizontalContentAlignment = HorizontalAlignment.Left,
+            Padding = new Thickness(12, 10, 8, 10),
+            Margin = new Thickness(0, 0, 0, 6),
+            MinHeight = 48,
+            Background = Brushes.Transparent,
+            BorderBrush = Brushes.Transparent,
+            BorderThickness = new Thickness(1),
+            Cursor = System.Windows.Input.Cursors.Hand,
+            ToolTip = description,
+            FontFamily = new FontFamily("Segoe UI")
+        };
+        button.Click += (_, _) => NavigateSection(page);
+        _sectionButtons[page] = button;
+        return button;
+    }
 
-        var hover = new Trigger { Property = UIElement.IsMouseOverProperty, Value = true };
-        hover.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#FFF5F6")));
-        hover.Setters.Add(new Setter(Control.BorderBrushProperty, Brush("#F0C6CE")));
-        style.Triggers.Add(hover);
+    private void NavigateSection(string page)
+    {
+        switch (page)
+        {
+            case "Overview":
+                _sectionTitle.Text = "Tổng quan bảo mật";
+                _sectionSubtitle.Text = "Theo dõi trạng thái Defender, tường lửa, cảnh báo và hoạt động đáng chú ý.";
+                _sectionHost.Content = BuildOverviewTab();
+                break;
+            case "Files":
+                _sectionTitle.Text = "Phân tích tệp và thư mục";
+                _sectionSubtitle.Text = "Kiểm tra tĩnh có giải thích hoặc chuyển tác vụ quét sâu cho Microsoft Defender.";
+                _sectionHost.Content = BuildFileTab();
+                break;
+            case "Assistant":
+                _sectionTitle.Text = "Trợ lý AI bảo mật";
+                _sectionSubtitle.Text = "Đặt câu hỏi về kết quả phân tích; kết nối dịch vụ đám mây là tùy chọn.";
+                _sectionHost.Content = BuildAssistantTab();
+                break;
+        }
 
-        var selected = new Trigger { Property = TabItem.IsSelectedProperty, Value = true };
-        selected.Setters.Add(new Setter(Control.BackgroundProperty, Brush("#C91E3A")));
-        selected.Setters.Add(new Setter(Control.ForegroundProperty, Brushes.White));
-        selected.Setters.Add(new Setter(Control.BorderBrushProperty, Brush("#C91E3A")));
-        style.Triggers.Add(selected);
-        return style;
+        foreach (var pair in _sectionButtons)
+        {
+            var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
+            var button = pair.Value;
+            button.Background = selected ? Brush("#FFF1F4") : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush("#F6CDD5") : Brushes.Transparent;
+            if (button.Content is StackPanel row && row.Children.Count >= 2)
+            {
+                if (row.Children[0] is TextBlock glyph)
+                    glyph.Foreground = Brush(selected ? "#C91E3A" : "#8291A5");
+                if (row.Children[1] is StackPanel label && label.Children.Count > 0 &&
+                    label.Children[0] is TextBlock title)
+                    title.Foreground = Brush(selected ? "#C91E3A" : "#1E293B");
+            }
+        }
     }
 
     private UIElement BuildOverviewTab()
