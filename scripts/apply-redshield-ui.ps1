@@ -40,7 +40,7 @@ $newCard = @'
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
-   <Setter Property="Padding" Value="6,4"/>
+   <Setter Property="Padding" Value="8,6"/>
    <Setter Property="MinHeight" Value="32"/>
    <Setter Property="FontFamily" Value="Segoe UI"/>
    <Setter Property="FontSize" Value="11"/>
@@ -65,10 +65,10 @@ $newCard = @'
    <Setter Property="Background" Value="#FFFFFF"/>
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
    <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-   <Setter Property="Padding" Value="6,4"/>
-   <Setter Property="MinHeight" Value="34"/>
+   <Setter Property="Padding" Value="7,5"/>
+   <Setter Property="MinHeight" Value="32"/>
    <Setter Property="FontFamily" Value="Segoe UI"/>
-   <Setter Property="FontSize" Value="11"/>
+   <Setter Property="FontSize" Value="10"/>
   </Style>
   <Style TargetType="CheckBox">
    <Setter Property="Foreground" Value="{StaticResource InkBrush}"/>
@@ -114,13 +114,13 @@ if (-not $main.Contains('Text="QUÉT &amp; KIỂM TRA"')) {
 }
 $main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.4.0')
 $main = $main.Replace('BẢN THỬ 2.0', 'BẢO MẬT WINDOWS')
-$main = $main.Replace('Width="204"', 'Width="228"')
-$main = $main.Replace('Grid.Column="1" Margin="16,14,16,12"', 'Grid.Column="1" Margin="24,20,24,18"')
+$main = $main.Replace('Width="236"', 'Width="204"')
+$main = $main.Replace('Grid.Column="1" Margin="28,24,28,22"', 'Grid.Column="1" Margin="16,14,16,12"')
 if (-not $main.Contains('<Grid>')) { throw 'Main window root grid not found.' }
-$main = [regex]::Replace($main, '<Grid>\s*<Grid.RowDefinitions><RowDefinition Height="60"', '<Grid UseLayoutRounding="True" SnapsToDevicePixels="True">' + [Environment]::NewLine + '  <Grid.RowDefinitions><RowDefinition Height="72"', 1)
-$main = $main.Replace('Grid Margin="16,0"', 'Grid Margin="24,0"')
-$main = $main.Replace('Margin="0,0,0,12"><TextBlock Text="TRUNG TÂM BẢO VỆ"', 'Margin="0,0,0,16"><TextBlock Text="TRUNG TÂM BẢO VỆ"')
-$main = $main.Replace('FontSize="23" FontWeight="Bold" Margin="0,2,0,3"', 'FontSize="27" FontWeight="Bold" Margin="0,3,0,4"')
+$main = [regex]::Replace($main, '<Grid>\s*<Grid.RowDefinitions><RowDefinition Height="76"', '<Grid UseLayoutRounding="True" SnapsToDevicePixels="True">' + [Environment]::NewLine + '  <Grid.RowDefinitions><RowDefinition Height="60"', 1)
+$main = $main.Replace('Grid Margin="28,0"', 'Grid Margin="16,0"')
+$main = $main.Replace('Margin="0,0,0,20"><TextBlock Text="TRUNG TÂM BẢO VỆ"', 'Margin="0,0,0,12"><TextBlock Text="TRUNG TÂM BẢO VỆ"')
+$main = $main.Replace('FontSize="28" FontWeight="Bold" Margin="0,3,0,4"', 'FontSize="23" FontWeight="Bold" Margin="0,2,0,3"')
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy branding remains in MainWindow.xaml.' }
 if (-not $main.Contains('RED SHIELD 3.4.0') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
 Set-Content -Path $mainPath -Value $main -Encoding utf8
