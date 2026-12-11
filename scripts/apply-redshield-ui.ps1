@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-# RED SHIELD 3.3 shared desktop design system. This runs only after source-parts has
+# RED SHIELD 3.3.1 responsive desktop design system. This runs only after source-parts has
 # been reconstructed and after the license/update integration has completed.
 $appPath = '.\Wpf\App.xaml'
 $app = Get-Content -Raw -Path $appPath
@@ -22,7 +22,6 @@ $newCard = @'
    <Setter Property="CornerRadius" Value="15"/>
    <Setter Property="Padding" Value="18"/>
    <Setter Property="SnapsToDevicePixels" Value="True"/>
-   <Setter Property="Effect"><Setter.Value><DropShadowEffect Color="#26344A" BlurRadius="18" ShadowDepth="1" Opacity="0.055"/></Setter.Value></Setter>
   </Style>
   <Style TargetType="TextBlock">
    <Setter Property="FontFamily" Value="Segoe UI"/>
@@ -100,7 +99,7 @@ $main = Get-Content -Raw -Path $mainPath
 if (-not $main.Contains('x:Name="DashboardPage"') -or -not $main.Contains('x:Name="ActivityPage"')) {
     throw 'Unexpected MainWindow.xaml layout; refusing to modify the wrong screen.'
 }
-$main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.3')
+$main = $main.Replace('RED SHIELD 2.0', 'RED SHIELD 3.3.1')
 $main = $main.Replace('BẢN THỬ 2.0', 'BẢO MẬT WINDOWS')
 $main = $main.Replace('Width="236"', 'Width="228"')
 $main = $main.Replace('Grid.Column="1" Margin="28,24,28,22"', 'Grid.Column="1" Margin="24,20,24,18"')
@@ -110,7 +109,7 @@ $main = $main.Replace('Grid Margin="28,0"', 'Grid Margin="24,0"')
 $main = $main.Replace('Margin="0,0,0,20"><TextBlock Text="TRUNG TÂM BẢO VỆ"', 'Margin="0,0,0,16"><TextBlock Text="TRUNG TÂM BẢO VỆ"')
 $main = $main.Replace('FontSize="28" FontWeight="Bold" Margin="0,3,0,4"', 'FontSize="27" FontWeight="Bold" Margin="0,3,0,4"')
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy branding remains in MainWindow.xaml.' }
-if (-not $main.Contains('RED SHIELD 3.3') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
+if (-not $main.Contains('RED SHIELD 3.3.1') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
 Set-Content -Path $mainPath -Value $main -Encoding utf8
 
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
@@ -124,4 +123,4 @@ Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 if (-not $app.Contains('<Style TargetType="TextBox">') -or -not $app.Contains('<Style TargetType="ListBox">')) {
     throw 'Shared controls were not styled.'
 }
-Write-Host 'RED SHIELD 3.3 premium visual system applied; XAML parsing passed.'
+Write-Host 'RED SHIELD 3.3.1 responsive visual system applied; XAML parsing passed.'

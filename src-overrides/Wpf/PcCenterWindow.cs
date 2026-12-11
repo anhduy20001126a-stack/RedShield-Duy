@@ -3,6 +3,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Interop;
+using System.Runtime.InteropServices;
 
 namespace RedShield.Desktop;
 
@@ -31,10 +33,11 @@ public sealed class PcCenterWindow : Window
     private PcHealthAssessment? _assessment;
     private CacheCleanupPlan? _cleanupPlan;
     private readonly Dictionary<string, Button> _navButtons = new(StringComparer.Ordinal);
+    private string _currentPage = "Home";
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.3 · Trung tâm PC";
+        Title = "RED SHIELD 3.3.1 · Trung tâm PC";
         Width = 1260;
         Height = 840;
         MinWidth = 940;
@@ -47,6 +50,7 @@ public sealed class PcCenterWindow : Window
         Content = BuildShell();
         Loaded += async (_, _) =>
         {
+            WindowLayoutHelper.FitToWorkArea(this, 1260, 840, 940, 640);
             _usage.Start();
             await RefreshAssessmentAsync();
         };
@@ -58,7 +62,7 @@ public sealed class PcCenterWindow : Window
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(255, 255, 255)), Margin = new Thickness(0) };
+        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(16, 27, 45)), Margin = new Thickness(0) };
         var brand = new StackPanel { Margin = new Thickness(20, 22, 16, 25) };
         brand.Children.Add(new Border
         {
@@ -82,15 +86,15 @@ public sealed class PcCenterWindow : Window
             Text = "RED SHIELD",
             FontSize = 17,
             FontWeight = FontWeights.ExtraBold,
-            Foreground = Brush(TextColor),
+            Foreground = Brushes.White,
             Margin = new Thickness(0, 13, 0, 1)
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  3.3",
+            Text = "TRUNG TÂM PC  ·  3.3.1",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush(MutedColor)
+            Foreground = Brush(Color.FromRgb(148, 163, 184))
         });
         DockPanel.SetDock(brand, Dock.Top);
         sidebar.Children.Add(brand);
@@ -106,8 +110,8 @@ public sealed class PcCenterWindow : Window
         var bottom = new StackPanel { Margin = new Thickness(17, 12, 17, 20) };
         bottom.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(235, 247, 244)),
-            BorderBrush = Brush(Color.FromRgb(191, 226, 216)),
+            Background = Brush(Color.FromRgb(25, 43, 63)),
+            BorderBrush = Brush(Color.FromRgb(50, 70, 96)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(11),
@@ -115,8 +119,8 @@ public sealed class PcCenterWindow : Window
             {
                 Children =
                 {
-                    new TextBlock { Text = "DỮ LIỆU LƯU TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) },
-                    new TextBlock { Text = "Dữ liệu phần cứng và thời gian ứng dụng được giữ trên máy.", FontSize = 10, TextWrapping = TextWrapping.Wrap, Foreground = Brush(MutedColor), Margin = new Thickness(0,5,0,0) }
+                    new TextBlock { Text = "DỮ LIỆU LƯU TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(110, 220, 180)) },
+                    new TextBlock { Text = "Dữ liệu phần cứng và thời gian ứng dụng được giữ trên máy.", FontSize = 10, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(185, 198, 216)), Margin = new Thickness(0,5,0,0) }
                 }
             }
         });
@@ -186,7 +190,7 @@ public sealed class PcCenterWindow : Window
             Width = 28,
             FontSize = 15,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush(Color.FromRgb(128, 145, 165)),
+            Foreground = Brush(Color.FromRgb(148, 163, 184)),
             VerticalAlignment = VerticalAlignment.Center
         });
         content.Children.Add(new TextBlock
@@ -194,7 +198,7 @@ public sealed class PcCenterWindow : Window
             Text = label,
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
-            Foreground = Brush(TextColor),
+            Foreground = Brush(Color.FromRgb(226, 232, 240)),
             VerticalAlignment = VerticalAlignment.Center
         });
 
@@ -211,12 +215,19 @@ public sealed class PcCenterWindow : Window
             Cursor = System.Windows.Input.Cursors.Hand
         };
         button.Click += (_, _) => Navigate(page);
+        button.MouseEnter += (_, _) =>
+        {
+            if (!string.Equals(_currentPage, page, StringComparison.Ordinal))
+                button.Background = Brush(Color.FromRgb(27, 42, 62));
+        };
+        button.MouseLeave += (_, _) => RefreshNavigationState(_currentPage);
         _navButtons[page] = button;
         return button;
     }
 
     private void Navigate(string page)
     {
+        _currentPage = page;
         switch (page)
         {
             case "Home":
@@ -255,13 +266,15 @@ public sealed class PcCenterWindow : Window
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush(Color.FromRgb(255, 241, 244)) : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush(Color.FromRgb(246, 205, 213)) : Brushes.Transparent;
+            button.Background = selected ? Brush(Color.FromRgb(39, 56, 78)) : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush(Color.FromRgb(65, 88, 118)) : Brushes.Transparent;
             if (button.Content is StackPanel content && content.Children.Count > 0 &&
                 content.Children[0] is TextBlock icon)
             {
-                icon.Foreground = Brush(selected ? AccentColor : Color.FromRgb(128, 145, 165));
+                icon.Foreground = Brush(selected ? AccentColor : Color.FromRgb(148, 163, 184));
             }
+            if (button.Content is StackPanel labelRow && labelRow.Children.Count > 1 && labelRow.Children[1] is TextBlock label)
+                label.Foreground = Brush(selected ? Colors.White : Color.FromRgb(226, 232, 240));
         }
     }
 
@@ -648,10 +661,9 @@ public sealed class PcCenterWindow : Window
         {
             _assessment = await _diagnostics.RunFullAssessmentAsync();
             _status.Text = "●  ĐÃ CẬP NHẬT";
-            if (_pageTitle.Text.Contains("Sức khỏe", StringComparison.OrdinalIgnoreCase))
-                _pageHost.Content = BuildHealthPage();
-            else
-                _pageHost.Content = BuildHomePage();
+            // Keep the current page when the initial device read finishes asynchronously.
+            if (_currentPage == "Health") _pageHost.Content = BuildHealthPage();
+            else if (_currentPage == "Home") _pageHost.Content = BuildHomePage();
         }
         catch (Exception ex)
         {
@@ -759,10 +771,6 @@ public sealed class PcCenterWindow : Window
         border.ToolTip = detail;
         var normalBackground = Brush(PanelColor);
         var normalBorder = Brush(Color.FromRgb(226, 232, 240));
-        border.Effect = new System.Windows.Media.Effects.DropShadowEffect
-        {
-            Color = Color.FromRgb(30, 41, 59), BlurRadius = 13, ShadowDepth = 1, Opacity = 0.035
-        };
         border.MouseEnter += (_, _) =>
         {
             border.Background = Brush(Color.FromRgb(255, 250, 251));
@@ -796,7 +804,18 @@ public sealed class PcCenterWindow : Window
             ToolTip = value
         });
         stack.Children.Add(new TextBlock { Text = caption, FontSize = 9, Foreground = Brush(MutedColor), TextWrapping = TextWrapping.Wrap });
-        var border = Card(stack);
+        var metricContent = new StackPanel();
+        metricContent.Children.Add(new Border
+        {
+            Width = 28,
+            Height = 3,
+            HorizontalAlignment = HorizontalAlignment.Left,
+            Background = Brush(accent),
+            CornerRadius = new CornerRadius(2),
+            Margin = new Thickness(0, 0, 0, 10)
+        });
+        metricContent.Children.Add(stack);
+        var border = Card(metricContent);
         border.BorderBrush = Brush(Color.FromRgb(226, 232, 240));
         border.Margin = new Thickness(0, 0, 7, 0);
         border.Padding = new Thickness(14);
@@ -942,6 +961,8 @@ public sealed class PcCenterWindow : Window
         Content = content,
         VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+        CanContentScroll = false,
+        PanningMode = PanningMode.VerticalOnly,
         Background = Brushes.Transparent
     };
 
@@ -953,13 +974,6 @@ public sealed class PcCenterWindow : Window
         CornerRadius = new CornerRadius(14),
         Padding = new Thickness(16),
         SnapsToDevicePixels = true,
-        Effect = new System.Windows.Media.Effects.DropShadowEffect
-        {
-            Color = Color.FromRgb(30, 41, 59),
-            BlurRadius = 16,
-            ShadowDepth = 1,
-            Opacity = 0.045
-        },
         Child = content
     };
 
@@ -985,5 +999,89 @@ public sealed class PcCenterWindow : Window
         if (!Path.EndsInDirectorySeparator(normalized))
             normalized += Path.DirectorySeparatorChar;
         return Path.GetFullPath(path).StartsWith(normalized, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+/// <summary>
+/// Keeps secondary workspaces inside the usable area of the monitor that owns the
+/// parent window. Native monitor coordinates are converted to WPF device-independent
+/// units, preventing title bars and bottom actions from being clipped at high DPI.
+/// </summary>
+internal static class WindowLayoutHelper
+{
+    private const uint MonitorDefaultToNearest = 2;
+
+    [StructLayout(LayoutKind.Sequential)]
+    private struct NativeRect
+    {
+        public int Left;
+        public int Top;
+        public int Right;
+        public int Bottom;
+    }
+
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Auto)]
+    private struct MonitorInfo
+    {
+        public int Size;
+        public NativeRect Monitor;
+        public NativeRect Work;
+        public uint Flags;
+    }
+
+    [DllImport("user32.dll", ExactSpelling = true)]
+    private static extern IntPtr MonitorFromWindow(IntPtr hwnd, uint flags);
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    private static extern bool GetMonitorInfo(IntPtr monitor, ref MonitorInfo info);
+
+    public static void FitToWorkArea(Window window, double desiredWidth, double desiredHeight,
+        double minimumWidth, double minimumHeight)
+    {
+        if (!window.IsLoaded) return;
+
+        var anchor = window.Owner ?? window;
+        var handle = new WindowInteropHelper(anchor).Handle;
+        var monitor = handle == IntPtr.Zero ? IntPtr.Zero : MonitorFromWindow(handle, MonitorDefaultToNearest);
+
+        double workLeft;
+        double workTop;
+        double workWidth;
+        double workHeight;
+        var dpi = VisualTreeHelper.GetDpi(window);
+        var scaleX = dpi.DpiScaleX > 0 ? dpi.DpiScaleX : 1d;
+        var scaleY = dpi.DpiScaleY > 0 ? dpi.DpiScaleY : 1d;
+
+        var info = new MonitorInfo { Size = Marshal.SizeOf<MonitorInfo>() };
+        if (monitor != IntPtr.Zero && GetMonitorInfo(monitor, ref info))
+        {
+            workLeft = info.Work.Left / scaleX;
+            workTop = info.Work.Top / scaleY;
+            workWidth = (info.Work.Right - info.Work.Left) / scaleX;
+            workHeight = (info.Work.Bottom - info.Work.Top) / scaleY;
+        }
+        else
+        {
+            var fallback = SystemParameters.WorkArea;
+            workLeft = fallback.Left;
+            workTop = fallback.Top;
+            workWidth = fallback.Width;
+            workHeight = fallback.Height;
+        }
+
+        // Leave room for the taskbar, resize border and non-client title bar.
+        var availableWidth = Math.Max(360, workWidth - 32);
+        var availableHeight = Math.Max(360, workHeight - 40);
+        window.SizeToContent = SizeToContent.Manual;
+        window.MaxWidth = availableWidth;
+        window.MaxHeight = availableHeight;
+        window.MinWidth = Math.Min(minimumWidth, availableWidth);
+        window.MinHeight = Math.Min(minimumHeight, availableHeight);
+        window.Width = Math.Min(desiredWidth, availableWidth);
+        window.Height = Math.Min(desiredHeight, availableHeight);
+        window.WindowStartupLocation = WindowStartupLocation.Manual;
+        window.Left = workLeft + Math.Max(0, (workWidth - window.Width) / 2);
+        window.Top = workTop + Math.Max(0, (workHeight - window.Height) / 2);
     }
 }

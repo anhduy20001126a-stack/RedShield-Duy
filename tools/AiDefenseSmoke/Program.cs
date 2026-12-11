@@ -57,7 +57,7 @@ try
         throw new InvalidOperationException("App usage summary returned invalid values.");
 
     Console.WriteLine(
-        $"RED SHIELD 3.1 smoke tests passed. benign={safe.RiskScore}, suspicious={risky.RiskScore}, " +
+        $"RED SHIELD 3.3.1 smoke tests passed. benign={safe.RiskScore}, suspicious={risky.RiskScore}, " +
         $"multiPointSamples={multiPoint.SampledBytes}, cpuThreads={hardware.LogicalProcessors}, " +
         $"drives={hardware.Drives.Count}, cacheFiles={cachePlan.Files.Count}, trackedApps={usageSummary.TodayApps.Count}.");
 }

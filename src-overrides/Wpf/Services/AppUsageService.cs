@@ -26,7 +26,7 @@ public sealed class AppUsageService : IDisposable
     private static readonly string DataPath = Path.Combine(DataRoot, "app-usage.json");
     private static readonly string LimitsPath = Path.Combine(DataRoot, "app-limits.json");
     public static AppUsageService Shared { get; } = new();
-    private const int PollIntervalMilliseconds = 5000;
+    private const int PollIntervalMilliseconds = 10_000;
     private const uint IdleThresholdMilliseconds = 120_000;
 
     private readonly object _sync = new();
@@ -167,7 +167,7 @@ public sealed class AppUsageService : IDisposable
         lock (_sync)
         {
             if (!_started) return;
-            var elapsed = Math.Clamp((now - _lastSampleUtc).TotalSeconds, 0, 10);
+            var elapsed = Math.Clamp((now - _lastSampleUtc).TotalSeconds, 0, 15);
             _lastSampleUtc = now;
 
             if (elapsed <= 0 || GetIdleMilliseconds() >= IdleThresholdMilliseconds)
