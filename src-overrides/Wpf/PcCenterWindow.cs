@@ -62,7 +62,7 @@ public sealed class PcCenterWindow : Window
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(216) });
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(255, 255, 255)), Margin = new Thickness(0) };
+        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(16, 27, 45)), Margin = new Thickness(0) };
         var brand = new StackPanel { Margin = new Thickness(20, 22, 16, 25) };
         brand.Children.Add(new Border
         {
@@ -86,15 +86,15 @@ public sealed class PcCenterWindow : Window
             Text = "RED SHIELD",
             FontSize = 17,
             FontWeight = FontWeights.ExtraBold,
-            Foreground = Brush(TextColor),
+            Foreground = Brushes.White,
             Margin = new Thickness(0, 13, 0, 1)
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  3.3",
+            Text = "TRUNG TÂM PC  ·  3.3.1",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush(MutedColor)
+            Foreground = Brush(Color.FromRgb(148, 163, 184))
         });
         DockPanel.SetDock(brand, Dock.Top);
         sidebar.Children.Add(brand);
@@ -110,8 +110,8 @@ public sealed class PcCenterWindow : Window
         var bottom = new StackPanel { Margin = new Thickness(17, 12, 17, 20) };
         bottom.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(235, 247, 244)),
-            BorderBrush = Brush(Color.FromRgb(191, 226, 216)),
+            Background = Brush(Color.FromRgb(25, 43, 63)),
+            BorderBrush = Brush(Color.FromRgb(50, 70, 96)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(12),
             Padding = new Thickness(11),
@@ -119,8 +119,8 @@ public sealed class PcCenterWindow : Window
             {
                 Children =
                 {
-                    new TextBlock { Text = "DỮ LIỆU LƯU TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(GreenColor) },
-                    new TextBlock { Text = "Dữ liệu phần cứng và thời gian ứng dụng được giữ trên máy.", FontSize = 10, TextWrapping = TextWrapping.Wrap, Foreground = Brush(MutedColor), Margin = new Thickness(0,5,0,0) }
+                    new TextBlock { Text = "DỮ LIỆU LƯU TẠI MÁY", FontSize = 9, FontWeight = FontWeights.Bold, Foreground = Brush(Color.FromRgb(110, 220, 180)) },
+                    new TextBlock { Text = "Dữ liệu phần cứng và thời gian ứng dụng được giữ trên máy.", FontSize = 10, TextWrapping = TextWrapping.Wrap, Foreground = Brush(Color.FromRgb(185, 198, 216)), Margin = new Thickness(0,5,0,0) }
                 }
             }
         });
@@ -190,7 +190,7 @@ public sealed class PcCenterWindow : Window
             Width = 28,
             FontSize = 15,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush(Color.FromRgb(128, 145, 165)),
+            Foreground = Brush(Color.FromRgb(148, 163, 184)),
             VerticalAlignment = VerticalAlignment.Center
         });
         content.Children.Add(new TextBlock
@@ -198,7 +198,7 @@ public sealed class PcCenterWindow : Window
             Text = label,
             FontSize = 11,
             FontWeight = FontWeights.SemiBold,
-            Foreground = Brush(TextColor),
+            Foreground = Brush(Color.FromRgb(226, 232, 240)),
             VerticalAlignment = VerticalAlignment.Center
         });
 
@@ -218,7 +218,7 @@ public sealed class PcCenterWindow : Window
         button.MouseEnter += (_, _) =>
         {
             if (!string.Equals(_currentPage, page, StringComparison.Ordinal))
-                button.Background = Brush(Color.FromRgb(255, 247, 248));
+                button.Background = Brush(Color.FromRgb(27, 42, 62));
         };
         button.MouseLeave += (_, _) => RefreshNavigationState(_currentPage);
         _navButtons[page] = button;
@@ -266,13 +266,15 @@ public sealed class PcCenterWindow : Window
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush(Color.FromRgb(255, 241, 244)) : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush(Color.FromRgb(246, 205, 213)) : Brushes.Transparent;
+            button.Background = selected ? Brush(Color.FromRgb(39, 56, 78)) : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush(Color.FromRgb(65, 88, 118)) : Brushes.Transparent;
             if (button.Content is StackPanel content && content.Children.Count > 0 &&
                 content.Children[0] is TextBlock icon)
             {
-                icon.Foreground = Brush(selected ? AccentColor : Color.FromRgb(128, 145, 165));
+                icon.Foreground = Brush(selected ? AccentColor : Color.FromRgb(148, 163, 184));
             }
+            if (button.Content is StackPanel labelRow && labelRow.Children.Count > 1 && labelRow.Children[1] is TextBlock label)
+                label.Foreground = Brush(selected ? Colors.White : Color.FromRgb(226, 232, 240));
         }
     }
 
