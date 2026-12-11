@@ -110,7 +110,7 @@ $main = $main.Replace('Grid Margin="28,0"', 'Grid Margin="24,0"')
 $main = $main.Replace('Margin="0,0,0,20"><TextBlock Text="TRUNG TÂM BẢO VỆ"', 'Margin="0,0,0,16"><TextBlock Text="TRUNG TÂM BẢO VỆ"')
 $main = $main.Replace('FontSize="28" FontWeight="Bold" Margin="0,3,0,4"', 'FontSize="27" FontWeight="Bold" Margin="0,3,0,4"')
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy branding remains in MainWindow.xaml.' }
-if (-not $main.Contains('RED SHIELD 3.2') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
+if (-not $main.Contains('RED SHIELD 3.3') -or -not $main.Contains('BẢO MẬT WINDOWS')) { throw 'Current product branding is missing.' }
 Set-Content -Path $mainPath -Value $main -Encoding utf8
 
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
