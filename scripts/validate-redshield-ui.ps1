@@ -7,23 +7,52 @@ $pc = Get-Content -Raw '.\Wpf\PcCenterWindow.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.2', 'BẢO MẬT WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.3', 'BẢO MẬT WINDOWS')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
-foreach ($expected in @('<Style TargetType="TextBox">', '<Style TargetType="ListBox">', 'DropShadowEffect')) {
+
+foreach ($expected in @(
+    '<Style TargetType="TextBox">',
+    '<Style TargetType="ListBox">',
+    '<Style TargetType="ProgressBar">',
+    '<Style TargetType="ToolTip">',
+    'DropShadowEffect',
+    'TextFormattingMode'
+)) {
     if (-not $app.Contains($expected)) { throw "Shared visual style missing: $expected" }
 }
-foreach ($expected in @('SelectedIndex = 0', 'ContentSourceProperty', 'RED SHIELD 3.2 · Phòng thủ AI')) {
-    if (-not $ai.Contains($expected)) { throw "AI Defense UI requirement missing: $expected" }
+
+foreach ($expected in @(
+    'RED SHIELD 3.3 · Phòng thủ AI',
+    'private ContentControl _sectionHost',
+    'SectionButton("◉", "Tổng quan"',
+    'SectionButton("⌕", "Phân tích tệp"',
+    'SectionButton("✦", "Trợ lý AI"',
+    'NavigateSection("Overview")',
+    'BuildOverviewTab()',
+    'BuildFileTab()',
+    'BuildAssistantTab()'
+)) {
+    if (-not $ai.Contains($expected)) { throw "AI Defense workspace requirement missing: $expected" }
 }
 foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
-    if ($ai.Contains($old)) { throw "AI Defense dark palette token remains: $old" }
+    if ($ai.Contains($old)) { throw "Legacy dark AI palette token remains: $old" }
 }
-foreach ($expected in @('RED SHIELD 3.2 · Trung tâm PC', 'RefreshNavigationState(page)', '_navButtons[page]')) {
-    if (-not $pc.Contains($expected)) { throw "PC Center UI requirement missing: $expected" }
+
+foreach ($expected in @(
+    'RED SHIELD 3.3 · Trung tâm PC',
+    'RefreshNavigationState(page)',
+    '_navButtons[page]',
+    'ActionButton("↻  Làm mới"',
+    'hw?.CpuName',
+    'THIẾT BỊ ĐANG ĐƯỢC THEO DÕI',
+    'DropShadowEffect'
+)) {
+    if (-not $pc.Contains($expected)) { throw "PC Center workspace requirement missing: $expected" }
 }
 foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Color.FromRgb(22, 36, 57)')) {
-    if ($pc.Contains($old)) { throw "PC Center dark palette remains: $old" }
+    if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
-Write-Host 'Unified UI validation passed: XAML, branding, controls, AI tabs and PC navigation.'
+
+Write-Host 'RED SHIELD 3.3 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
