@@ -1190,6 +1190,10 @@ jobs:
           name: RED-SHIELD-3.6.0-Refined-Red-startup-debug
           path: |
             redshield-source.tar.gz
+            Wpf/MainWindow.xaml.cs
+            Wpf/MainWindow.xaml
+            Wpf/App.xaml
+            build.ps1
             ${{ runner.temp }}/redshield-startup-diagnostics/**
             ${{ runner.temp }}/redshield-report-smoke.pdf
           if-no-files-found: warn
