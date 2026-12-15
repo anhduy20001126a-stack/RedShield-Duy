@@ -15,7 +15,7 @@ function Replace-NamedNode([System.Xml.XmlDocument]$Document, [System.Xml.XmlNam
 }
 
 function Set-StyleValue([System.Xml.XmlNode]$Resources, [string]$Key, [string]$Property, [string]$Value) {
-    $style = $Resources.SelectSingleNode("./*[local-name()='Style' and @x:Key='$Key']")
+    $style = $Resources.SelectSingleNode("./*[local-name()='Style' and @*[local-name()='Key']='$Key']")
     if ($null -eq $style) { throw "Không tìm thấy Style: $Key" }
     $setter = $style.SelectSingleNode("./*[local-name()='Setter' and @Property='$Property']")
     if ($null -eq $setter) { throw "Style $Key thiếu Setter $Property" }
@@ -25,7 +25,7 @@ function Set-StyleValue([System.Xml.XmlNode]$Resources, [string]$Key, [string]$P
 function Replace-Style([System.Xml.XmlNode]$Resources, [System.Xml.XmlDocument]$Document, [string]$Key, [string]$Markup) {
     $newStyle = New-XamlNode $Document $Markup
     $xamlNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml'
-    $existing = $Resources.SelectSingleNode("./*[local-name()='Style' and @x:Key='$Key']")
+    $existing = $Resources.SelectSingleNode("./*[local-name()='Style' and @*[local-name()='Key']='$Key']")
     if ($null -eq $existing) { throw "Không tìm thấy Style cần thay: $Key" }
     [void]$Resources.ReplaceChild($newStyle, $existing)
 }
@@ -400,8 +400,8 @@ Set-StyleValue $resources 'SecondaryButton' 'Padding' '9,5'
 Set-StyleValue $resources 'ScanCircleButton' 'Width' '158'
 Set-StyleValue $resources 'ScanCircleButton' 'Height' '158'
 Set-StyleValue $resources 'ScanCircleButton' 'FontSize' '18'
-$circleStyle = $resources.SelectSingleNode("./*[local-name()='Style' and @x:Key='ScanCircleButton']")
-$circleBorder = $circleStyle.SelectSingleNode(".//*[@x:Name='ScanCircleBd']")
+$circleStyle = $resources.SelectSingleNode("./*[local-name()='Style' and @*[local-name()='Key']='ScanCircleButton']")
+$circleBorder = $circleStyle.SelectSingleNode(".//*[@*[local-name()='Name']='ScanCircleBd']")
 if ($null -eq $circleBorder) { throw 'Không tìm thấy vòng tròn nút quét trong Style.' }
 $circleBorder.SetAttribute('Width', '152')
 $circleBorder.SetAttribute('Height', '152')
