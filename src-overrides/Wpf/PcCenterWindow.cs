@@ -14,10 +14,10 @@ namespace RedShield.Desktop;
 /// </summary>
 public sealed class PcCenterWindow : Window
 {
-    private static readonly Color BackgroundColor = Color.FromRgb(245, 247, 250);
+    private static readonly Color BackgroundColor = Color.FromRgb(241, 243, 244);
     private static readonly Color PanelColor = Color.FromRgb(255, 255, 255);
     private static readonly Color PanelAltColor = Color.FromRgb(247, 249, 252);
-    private static readonly Color AccentColor = Color.FromRgb(201, 30, 58);
+    private static readonly Color AccentColor = Color.FromRgb(240, 120, 30);
     private static readonly Color GreenColor = Color.FromRgb(22, 134, 91);
     private static readonly Color MutedColor = Color.FromRgb(100, 116, 139);
     private static readonly Color TextColor = Color.FromRgb(30, 41, 59);
@@ -37,7 +37,7 @@ public sealed class PcCenterWindow : Window
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.4.0 · Trung tâm PC";
+        Title = "RED SHIELD 3.5.0 · Trung tâm PC";
         Width = 1160;
         Height = 780;
         MinWidth = 900;
@@ -62,13 +62,13 @@ public sealed class PcCenterWindow : Window
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(16, 27, 45)), Margin = new Thickness(0) };
+        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(119, 129, 135)), Margin = new Thickness(0) };
         var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 18) };
         brand.Children.Add(new Border
         {
             Width = 36,
             Height = 36,
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(5),
             Background = Brush(AccentColor),
             Child = new TextBlock
             {
@@ -91,7 +91,7 @@ public sealed class PcCenterWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  3.4.0",
+            Text = "TRUNG TÂM PC  ·  3.5.0",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(Color.FromRgb(148, 163, 184))
@@ -110,10 +110,10 @@ public sealed class PcCenterWindow : Window
         var bottom = new StackPanel { Margin = new Thickness(12, 10, 12, 12) };
         bottom.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(25, 43, 63)),
-            BorderBrush = Brush(Color.FromRgb(50, 70, 96)),
+            Background = Brush(Color.FromRgb(86, 96, 101)),
+            BorderBrush = Brush(Color.FromRgb(119, 137, 142)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(5),
             Padding = new Thickness(9),
             Child = new StackPanel
             {
@@ -157,7 +157,7 @@ public sealed class PcCenterWindow : Window
             Background = Brush(PanelColor),
             BorderBrush = Brush(Color.FromRgb(226, 232, 240)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(11),
+            CornerRadius = new CornerRadius(5),
             Padding = new Thickness(10, 6, 10, 6),
             VerticalAlignment = VerticalAlignment.Center
         };
@@ -293,7 +293,7 @@ public sealed class PcCenterWindow : Window
         {
             Width = 52,
             Height = 52,
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(5),
             Background = Brushes.White,
             BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
             BorderThickness = new Thickness(1),
@@ -304,10 +304,10 @@ public sealed class PcCenterWindow : Window
         heroGrid.Children.Add(heroMark);
         stack.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(255, 241, 244)),
+            Background = Brush(Color.FromRgb(255, 243, 233)),
             BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(12),
+            CornerRadius = new CornerRadius(5),
             Padding = new Thickness(14),
             Margin = new Thickness(0, 0, 0, 9),
             Child = heroGrid
@@ -437,7 +437,7 @@ public sealed class PcCenterWindow : Window
             {
                 var accent = issue.Severity switch
                 {
-                    "critical" => Color.FromRgb(201, 30, 58),
+                    "critical" => Color.FromRgb(240, 120, 30),
                     "warning" => Color.FromRgb(185, 133, 42),
                     "success" => GreenColor,
                     _ => Color.FromRgb(72, 133, 204)
@@ -863,7 +863,7 @@ public sealed class PcCenterWindow : Window
                 Text = timeLabel,
                 FontSize = 9,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brush(exceeded ? Color.FromRgb(201, 30, 58) : GreenColor),
+                Foreground = Brush(exceeded ? Color.FromRgb(240, 120, 30) : GreenColor),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(time, 1);
@@ -895,13 +895,13 @@ public sealed class PcCenterWindow : Window
             Width = 29,
             Height = 29,
             CornerRadius = new CornerRadius(9),
-            Background = Brush(Color.FromRgb(255, 241, 244)),
+            Background = Brush(Color.FromRgb(255, 243, 233)),
             Child = new TextBlock
             {
                 Text = number,
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brush(Color.FromRgb(201, 30, 58)),
+                Foreground = Brush(Color.FromRgb(240, 120, 30)),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             }
@@ -971,7 +971,7 @@ public sealed class PcCenterWindow : Window
         Background = Brush(PanelColor),
         BorderBrush = Brush(Color.FromRgb(226, 232, 240)),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(10),
+        CornerRadius = new CornerRadius(5),
         Padding = new Thickness(12),
         SnapsToDevicePixels = true,
         Child = content
@@ -982,7 +982,7 @@ public sealed class PcCenterWindow : Window
         new((Color)ColorConverter.ConvertFromString(color)!);
 
     private static Color ScoreColor(int score) =>
-        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(185, 133, 42) : Color.FromRgb(201, 30, 58);
+        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(185, 133, 42) : Color.FromRgb(240, 120, 30);
 
     private static string FormatBytes(ulong bytes) => bytes < 1024UL * 1024 * 1024
         ? $"{bytes / 1024d / 1024:F1} MB"
