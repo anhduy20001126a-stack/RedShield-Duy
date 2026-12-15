@@ -8,7 +8,7 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.5.0', 'BẢO MẬT WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.5.0', 'BẢO VỆ WINDOWS')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -72,6 +72,8 @@ foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Col
 
 foreach ($expected in @(
     'CornerRadius" Value="5"',
+    'x:Key="BottomNavButton"',
+    'x:Key="ScanCircleButton"',
     'Padding" Value="12"',
     'MinHeight" Value="32"'
 )) {
@@ -81,7 +83,7 @@ foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'Click="OfficeDe
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
 foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'RefreshBottomNavigation(page);')) {
-    if (-not (Get-Content -Raw '.\\Wpf\\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
+    if (-not (Get-Content -Raw '.\Wpf\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
 }
 
 foreach ($expected in @('BẢO VỆ', 'QUÉT &amp; KIỂM TRA')) {
