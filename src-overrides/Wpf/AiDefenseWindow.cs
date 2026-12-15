@@ -47,14 +47,14 @@ public sealed class AiDefenseWindow : Window
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.4.0 · Phòng thủ AI";
+        Title = "RED SHIELD 3.5.0 · Phòng thủ AI";
         Width = 1160;
         Height = 760;
         MinWidth = 900;
         MinHeight = 600;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brush("#F4F6FA");
+        Background = Brush("#F1F3F4");
         Foreground = Brush("#1E293B");
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildLayout();
@@ -69,7 +69,7 @@ public sealed class AiDefenseWindow : Window
     {
         var root = new Grid
         {
-            Background = Brush("#F4F6FA"),
+            Background = Brush("#F1F3F4"),
             UseLayoutRounding = true,
             SnapsToDevicePixels = true
         };
@@ -77,15 +77,15 @@ public sealed class AiDefenseWindow : Window
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Consistent RED SHIELD navigation rail; content pages retain their existing workflows.
-        var sidebar = new DockPanel { Background = Brush("#101B2D"), LastChildFill = true };
+        var sidebar = new DockPanel { Background = Brush("#778187"), LastChildFill = true };
         var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 16) };
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal };
         brandRow.Children.Add(new Border
         {
             Width = 36,
             Height = 36,
-            CornerRadius = new CornerRadius(10),
-            Background = Brush("#C91E3A"),
+            CornerRadius = new CornerRadius(5),
+            Background = Brush("#F0781E"),
             Child = new TextBlock
             {
                 Text = "D",
@@ -120,7 +120,7 @@ public sealed class AiDefenseWindow : Window
             Text = "PHÒNG THỦ THÔNG MINH",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#F06A80"),
+            Foreground = Brush("#F3A36B"),
             Margin = new Thickness(1, 12, 0, 0)
         });
         DockPanel.SetDock(brand, Dock.Top);
@@ -128,10 +128,10 @@ public sealed class AiDefenseWindow : Window
 
         var localCard = new Border
         {
-            Background = Brush("#192B3F"),
-            BorderBrush = Brush("#324660"),
+            Background = Brush("#5A6469"),
+            BorderBrush = Brush("#8C969B"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(10),
+            CornerRadius = new CornerRadius(5),
             Padding = new Thickness(9),
             Margin = new Thickness(10, 10, 10, 12),
             Child = new StackPanel
@@ -176,7 +176,7 @@ public sealed class AiDefenseWindow : Window
             Text = "RED SHIELD  /  TRUNG TÂM PHÒNG THỦ",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#C91E3A")
+            Foreground = Brush("#F0781E")
         });
         _sectionTitle = new TextBlock
         {
@@ -202,7 +202,7 @@ public sealed class AiDefenseWindow : Window
             Background = Brush("#EEF8F3"),
             BorderBrush = Brush("#BFE6D8"),
             BorderThickness = new Thickness(1),
-            CornerRadius = new CornerRadius(11),
+            CornerRadius = new CornerRadius(5),
             Padding = new Thickness(13, 10, 13, 10),
             VerticalAlignment = VerticalAlignment.Center,
             Child = new StackPanel
@@ -629,11 +629,11 @@ public sealed class AiDefenseWindow : Window
             _scoreBar.Value = _lastSnapshot.SecurityScore;
             _scoreBar.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#C91E3A");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#F0781E");
             _statusText.Text = _lastSnapshot.Status;
             _statusText.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#C91E3A");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#F0781E");
             _systemSummary.Text = _lastSnapshot.Summary;
 
             var rows = new List<string>
@@ -763,7 +763,7 @@ public sealed class AiDefenseWindow : Window
             _lastFileAssessment = await _defense.AnalyzeFileAsync(path);
             _fileSummary.Text = _lastFileAssessment.DisplaySummary;
             _fileSummary.Foreground = _lastFileAssessment.RiskScore >= 70
-                ? Brush("#C91E3A")
+                ? Brush("#F0781E")
                 : _lastFileAssessment.RiskScore >= 45 ? Brush("#946200") : Brush("#16865B");
             _fileDetails.Text =
                 $"Tệp: {_lastFileAssessment.FileName}{Environment.NewLine}" +
@@ -954,7 +954,7 @@ public sealed class AiDefenseWindow : Window
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         CanContentScroll = false,
         PanningMode = PanningMode.VerticalOnly,
-        Background = Brush("#F4F6FA")
+        Background = Brush("#F1F3F4")
     };
 
     private static TextBlock Label(string text) => new()
@@ -980,7 +980,7 @@ public sealed class AiDefenseWindow : Window
         Background = Brush("#FFFFFF"),
         BorderBrush = Brush("#E2E8F0"),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(10),
+        CornerRadius = new CornerRadius(5),
         Padding = new Thickness(12),
         Margin = new Thickness(0, 0, 0, 8),
         Child = child

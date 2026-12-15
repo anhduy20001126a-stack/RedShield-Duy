@@ -1,6 +1,6 @@
 $ErrorActionPreference = 'Stop'
 
-# RED SHIELD 3.4.0 compact desktop design system. This runs only after source-parts has
+# RED SHIELD 3.5.0 compact pre-layout design system. This runs only after source-parts has
 # been reconstructed and after the license/update integration has completed.
 $appPath = '.\Wpf\App.xaml'
 $app = Get-Content -Raw -Path $appPath
@@ -136,4 +136,4 @@ Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 if (-not $app.Contains('<Style TargetType="TextBox">') -or -not $app.Contains('<Style TargetType="ListBox">')) {
     throw 'Shared controls were not styled.'
 }
-Write-Host 'RED SHIELD 3.4.0 compact BKAV-inspired visual system applied; XAML parsing passed.'
+Write-Host 'RED SHIELD 3.5.0 compact pre-layout visual system applied; XAML parsing passed.'
