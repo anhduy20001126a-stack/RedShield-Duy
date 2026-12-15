@@ -33,7 +33,7 @@ $main = $main.Replace('Foreground="#C91E3A"', 'Foreground="#F0781E"')
 $main = $main.Replace('Foreground="#9097A5"', 'Foreground="#E6EAEC"')
 $main = $main.Replace('Background="#FFF4E5"', 'Background="#F0781E"')
 $main = $main.Replace('Foreground="#93621A"', 'Foreground="#FFFFFF"')
-$main = [regex]::Replace($main, '(<TextBlock Text="RED SHIELD 3\.5\.0"[^>]*)(/?>)', '$1 Foreground="#FFFFFF"$2', 1)
+$main = [regex]::Replace($main, '(<TextBlock Text="RED SHIELD 3\.5\.0"[^>]*?)(\s*/>)', '$1 Foreground="#FFFFFF"$2', 1)
 $main = [regex]::Replace($main, '(<TextBlock Text="Tác giả: Nguyễn Anh Duy"[^>]*Foreground=")[^"]+(")', '$1#FFFFFF$2', 1)
 $main = $main.Replace('Text="BẢO MẬT WINDOWS"', 'Text="BẢO VỆ WINDOWS"')
 
