@@ -111,7 +111,7 @@ foreach ($expected in @(
 foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Color.FromRgb(22, 36, 57)')) {
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'AccentColor = Color.FromRgb(24, 183, 164)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'AccentColor = Color.FromRgb(13, 105, 117)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $pc.Contains($expected)) { throw "PC Center visual/motion requirement missing: $expected" }
 }
 if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(119, 129, 135)')) {
