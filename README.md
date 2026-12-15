@@ -41,7 +41,7 @@ Configure these repository-level GitHub Actions secrets under **Settings → Sec
 - `RED_SHIELD_SIGNING_CERT_BASE64` — Base64 content of the genuine CA-issued PFX file.
 - `RED_SHIELD_SIGNING_CERT_PASSWORD` — the PFX password.
 
-The pipeline rejects self-signed or expired certificates, checks the Code Signing EKU, signs both application executables and the Setup, and verifies each signature. It does not store the PFX or password in the repository. If the secrets are not configured, CI can still build test artifacts, but the official GitHub Release is skipped so an unsigned build is not presented as publisher-verified. A trusted Authenticode signature identifies the publisher; it does not replace malware scanning or guarantee that all SmartScreen reputation warnings disappear.
+When a valid CA-issued Code Signing PFX is configured, the pipeline checks its validity and Code Signing EKU, signs the application executables and Setup, and verifies each signature. The PFX and password are not stored in the repository. If no certificate is configured, CI still publishes the Setup and Portable packages as **unsigned**, and the release notes explicitly warn that Windows may display `Unknown Publisher`; the publisher identity is not cryptographically verified. This unsigned release path is intentional and does not imply that Windows trusts the publisher. A trusted Authenticode signature identifies the publisher; it does not replace malware scanning or guarantee that all SmartScreen reputation warnings disappear.
 
 ## Detection and score scope
 
