@@ -31,7 +31,7 @@ if (-not $installerMetadata.Contains('AppPublisher=Nguyễn Anh Duy')) {
     throw 'Installer publisher display metadata must identify Nguyễn Anh Duy.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.1.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
@@ -42,10 +42,10 @@ if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
 if (-not $app.Contains('KsvFocusVisual') -or -not $app.Contains('FocusVisualStyle')) {
     throw 'Keyboard focus visual is missing.'
 }
-if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.0.0')) {
+if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.1.0')) {
     throw 'Assembly product/author/version metadata is incomplete.'
 }
-if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.0.0')) {
+if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.1.0')) {
     throw 'Installer publisher/version metadata is incomplete.'
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -63,7 +63,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'KHÁNG SINH VIRUS 4.0.0 · Phòng thủ AI',
+    'KHÁNG SINH VIRUS 4.1.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -87,13 +87,13 @@ if (-not $usage.Contains('PollIntervalMilliseconds = 10_000')) { throw 'Foregrou
 foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
     if ($ai.Contains($old)) { throw "Legacy dark AI palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'Background = Brush("#0B1B2E")', 'Background = Brush("#18B7A4")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.1.0', 'Background = Brush("#0A1D31")', 'Background = Brush("#42D8C0")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $ai.Contains($expected)) { throw "AI Defense visual/motion requirement missing: $expected" }
 }
 if ($ai.Contains('#F0781E') -or $ai.Contains('#778187')) { throw 'Legacy orange/gray AI palette remains.' }
 
 foreach ($expected in @(
-    'KHÁNG SINH VIRUS 4.0.0 · Trung tâm PC',
+    'KHÁNG SINH VIRUS 4.1.0 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
@@ -111,7 +111,7 @@ foreach ($expected in @(
 foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Color.FromRgb(22, 36, 57)')) {
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'AccentColor = Color.FromRgb(13, 105, 117)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.1.0', 'AccentColor = Color.FromRgb(15, 147, 136)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $pc.Contains($expected)) { throw "PC Center visual/motion requirement missing: $expected" }
 }
 if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(119, 129, 135)')) {
@@ -120,21 +120,24 @@ if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(
 
 
 foreach ($expected in @(
-    'CornerRadius" Value="5"',
+    'CornerRadius" Value="16"',
     'x:Key="BottomNavButton"',
     'x:Key="ScanCircleButton"',
-    'Padding" Value="12"',
+    'Padding" Value="18"',
     'MinHeight" Value="32"'
 )) {
     if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
 }
-foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Checked="ScanMode_Changed"', 'ScanTargetPickerPanel', 'ScanModeHint', 'Visibility="Collapsed"', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Click="GoSecurity_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanTargetText', 'ScanProgress', 'ScanResultSummaryText', 'CẦN HỖ TRỢ?', 'HƯỚNG DẪN', 'ScanResultsList', 'ScanHistoryList')) {
+foreach ($expected in @('AppShell', 'PageViewport', 'NavItems', 'HeaderLicenseBanner', 'BottomNavigation', 'ScanCircleButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Checked="ScanMode_Changed"', 'ScanTargetPickerPanel', 'ScanModeHint', 'Visibility="Collapsed"', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Click="GoSecurity_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanTargetText', 'ScanProgress', 'ScanResultSummaryText', 'LÁ CHẮN MIỄN DỊCH SỐ', 'PHẠM VI QUÉT', 'TIẾN TRÌNH QUÉT', 'BẢO VỆ CHỦ ĐỘNG', 'ScanResultsList', 'ScanHistoryList')) {
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
 foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'private void ScanMode_Changed(', 'private void UpdateScanModeLayout()', 'UpdateScanModeLayout();', 'private void StartSelectedScanMode_Click(', 'ScanModePanel.IsEnabled = !busy;', 'ScanTargetPickerPanel.IsEnabled = !busy;', 'ScanCustomOption.IsChecked = true;', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HeaderLicenseStatusText.ToolTip =', 'CHƯA KÍCH HOẠT', 'ScanModeHint.Text =', 'UpdateScanModeLayout();', 'HelpPage.Visibility = page == "Help"')) {
     if (-not (Get-Content -Raw '.\Wpf\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
 }
 
+foreach ($expected in @('Width="238"', 'x:Name="PageViewport"', 'Background="#0A1D31"', 'FontSize="27"', 'x:Name="DashboardPage"', 'x:Name="ProtectionStatusText"', 'CornerRadius="20"', 'Microsoft Defender')) {
+    if (-not $main.Contains($expected)) { throw "Premium main workspace component missing: $expected" }
+}
 foreach ($expected in @('ScanStartButton', 'CancelScanButton', 'ScanElapsedText', 'ScanTargetText', 'ScanExitCodeText', 'ScanProtectionText')) {
     if (-not $main.Contains($expected)) { throw "Scan workspace detail missing: $expected" }
 }
@@ -143,6 +146,6 @@ foreach ($oldColor in @('#F0781E', '#DB6817')) {
         throw "Orange product accent token remains: $oldColor"
     }
 }
-if (-not $app.Contains('#18B7A4')) { throw 'Primary teal brand accent missing.' }
+if (-not $app.Contains('#0F9388')) { throw 'Primary teal brand accent missing.' }
 
-Write-Host 'KHÁNG SINH VIRUS 4.0.0 validation passed: crafted flat scan modes, conditional custom picker, compact header, teal primary action, five-item navigation and retained security/PC workspaces.'
+Write-Host 'KHÁNG SINH VIRUS 4.1.0 validation passed: premium vertical navigation, security hero, redesigned scan workspace, shared style system and retained protection workflows.'

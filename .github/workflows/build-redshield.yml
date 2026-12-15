@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.0.0 Digital Immunity Windows x64
+name: Build KHÁNG SINH VIRUS 4.1.0 Premium WPF Redesign Windows x64
 
 on:
   push:
@@ -981,6 +981,7 @@ jobs:
           & (Join-Path $PWD 'scripts\apply-redshield-3.8-crafted-bkav-layout.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.9-ui-motion.ps1')
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.0-branding.ps1')
+          & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.1-premium-ui.ps1')
           & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
 
       - name: Validate unified desktop UI source
@@ -1210,7 +1211,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.0.0-Digital-Immunity-debug
+          name: KHANG-SINH-VIRUS-4.1.0-Premium-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1226,7 +1227,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.0.0'
+          $version = '4.1.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1293,7 +1294,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.0.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.1.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1306,7 +1307,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.0.0: đổi nhận diện sản phẩm sang Digital Immunity, giao diện navy–teal–cyan không dùng màu đỏ làm màu thương hiệu, làm mới tiêu đề và bảng màu đồng nhất ở màn hình chính, AI Defense và Trung tâm PC. Các luồng quét Microsoft Defender, Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center được giữ nguyên.'
+            'KHÁNG SINH VIRUS 4.1.0 Premium UI: tái thiết kế bố cục WPF thật với sidebar navy dọc, thanh tiêu đề gọn, dashboard hero, thẻ trạng thái, công cụ truy cập nhanh và không gian quét hiện đại; đồng bộ AI Defense và Trung tâm PC bằng hệ thống navy–teal–cyan. Biểu tượng khiên mới được nhúng vào tài nguyên ứng dụng. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký, AI Defense và PC Center.'
             ''
             $signatureNote
             ''
