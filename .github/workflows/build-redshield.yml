@@ -977,6 +977,7 @@ jobs:
           & (Join-Path $PWD 'scripts\apply-redshield-ui.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.5-bkav-layout.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.6-refinement.ps1')
+          & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
 
       - name: Validate unified desktop UI source
         shell: pwsh
@@ -1011,6 +1012,9 @@ jobs:
 
       - name: Run tests and build Setup EXE
         shell: pwsh
+        env:
+          RED_SHIELD_SIGNING_CERT_BASE64: ${{ secrets.RED_SHIELD_SIGNING_CERT_BASE64 }}
+          RED_SHIELD_SIGNING_CERT_PASSWORD: ${{ secrets.RED_SHIELD_SIGNING_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
           ./build.ps1
@@ -1223,8 +1227,39 @@ jobs:
           compression-level: 0
           retention-days: 30
       
+      - name: Verify Authenticode signature before release
+        id: authenticode
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $marker = Join-Path $PWD 'dist\RED-SHIELD-AUTHENTICODE-SIGNED.txt'
+          $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
+          $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
+          $binaries = @(
+            (Join-Path $publish 'RedShield.exe'),
+            (Join-Path $publish 'Tools\RedShield.OfficeEngine.exe')
+          )
+          $signed = (Test-Path $marker) -and ($null -ne $setup)
+          foreach ($file in @($setup.FullName) + $binaries) {
+            if (-not (Test-Path $file)) { $signed = $false; continue }
+            $signature = Get-AuthenticodeSignature -FilePath $file
+            if ($signature.Status -ne 'Valid' -or $null -eq $signature.SignerCertificate) {
+              Write-Warning "Missing or invalid Authenticode signature: $file ($($signature.Status))"
+              $signed = $false
+            } else {
+              Write-Host "Verified publisher: $($signature.SignerCertificate.Subject)"
+            }
+          }
+          if ($signed) {
+            "signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host 'Release is eligible: all RED SHIELD executables have valid Authenticode signatures.'
+          } else {
+            "signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Warning 'Release skipped: configure a CA-issued code-signing PFX in RED_SHIELD_SIGNING_CERT_BASE64 and RED_SHIELD_SIGNING_CERT_PASSWORD. Unsigned CI artifacts remain available for testing.'
+          }
+
       - name: Publish GitHub Release for version tags
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && steps.authenticode.outputs.signed == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
