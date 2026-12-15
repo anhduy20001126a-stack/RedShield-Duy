@@ -8,7 +8,7 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.6.0', 'BẢO VỆ WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.6.0', 'BẢO VỆ THIẾT BỊ')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
