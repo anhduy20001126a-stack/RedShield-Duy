@@ -53,12 +53,14 @@ if (-not $main.Contains('Click="OfficeDefenderScan_Click"')) {
 
 $bottomNavigation = @'
   <Border Grid.Row="2" Background="#555F64" BorderBrush="#465055" BorderThickness="0,1,0,0">
-   <UniformGrid x:Name="BottomNavigation" Columns="5" Margin="10,4">
+   <UniformGrid x:Name="BottomNavigation" Columns="7" Margin="8,4">
     <Button Style="{StaticResource BottomNavButton}" Tag="Dashboard" Click="BottomNav_Click"><StackPanel><TextBlock Text="⌂" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Tổng quan" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
     <Button Style="{StaticResource BottomNavButton}" Tag="Scan" Click="BottomNav_Click"><StackPanel><TextBlock Text="◉" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Quét virus" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
     <Button Style="{StaticResource BottomNavButton}" Tag="Office" Click="BottomNav_Click"><StackPanel><TextBlock Text="▤" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Office &amp; Macro" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
+    <Button Style="{StaticResource BottomNavButton}" Tag="Security" Click="BottomNav_Click"><StackPanel><TextBlock Text="⛨" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Bảo vệ" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
     <Button Style="{StaticResource BottomNavButton}" Tag="Quarantine" Click="BottomNav_Click"><StackPanel><TextBlock Text="▣" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Cách ly" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
     <Button Style="{StaticResource BottomNavButton}" Tag="Activity" Click="BottomNav_Click"><StackPanel><TextBlock Text="≋" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Nhật ký" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
+    <Button Style="{StaticResource BottomNavButton}" Tag="License" Click="BottomNav_Click"><StackPanel><TextBlock Text="©" FontSize="19" HorizontalAlignment="Center"/><TextBlock Text="Bản quyền" FontSize="10" HorizontalAlignment="Center"/></StackPanel></Button>
    </UniformGrid>
   </Border>
 '@
@@ -104,8 +106,8 @@ $additionalStyles = @'
    </Setter>
   </Style>
   <Style TargetType="Button" x:Key="ScanCircleButton">
-   <Setter Property="Width" Value="112"/>
-   <Setter Property="Height" Value="112"/>
+   <Setter Property="Width" Value="96"/>
+   <Setter Property="Height" Value="96"/>
    <Setter Property="Foreground" Value="White"/>
    <Setter Property="Background" Value="#F0781E"/>
    <Setter Property="FontSize" Value="18"/>
@@ -114,7 +116,7 @@ $additionalStyles = @'
    <Setter Property="Template">
     <Setter.Value>
      <ControlTemplate TargetType="Button">
-      <Border x:Name="ScanCircleBd" Width="104" Height="104" CornerRadius="52" Background="{TemplateBinding Background}" BorderBrush="#F9B17B" BorderThickness="4">
+      <Border x:Name="ScanCircleBd" Width="90" Height="90" CornerRadius="45" Background="{TemplateBinding Background}" BorderBrush="#F9B17B" BorderThickness="4">
        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
       </Border>
       <ControlTemplate.Triggers>
@@ -253,6 +255,9 @@ if (-not $code.Contains('private async void OfficeDefenderScan_Click(')) {
 # Version title/logs and validation.
 $code = $code.Replace('RED SHIELD 2.0 đã khởi động', 'RED SHIELD 3.5.0 đã khởi động')
 $code = $code.Replace('Engine quét mã độc: Microsoft Defender; engine Office: RedShield.OfficeEngine.', 'Engine quét mã độc: Microsoft Defender; kiểm tra cấu trúc Office: RedShield.OfficeEngine.')
+if (-not $code.Contains('Startup defaults to the scan workspace')) {
+    $code = [regex]::Replace($code, '(?m)^        ShowPage\("Dashboard"\);', '        ShowPage("Scan");', 1)
+}
 Set-Content -Path $appPath -Value $app -Encoding utf8
 Set-Content -Path $mainPath -Value $main -Encoding utf8
 Set-Content -Path $codePath -Value $code -Encoding utf8
