@@ -1,4 +1,4 @@
-name: Build RED SHIELD 3.5.0 BKAV-inspired UI Windows x64
+name: Build RED SHIELD 3.6.0 Refined Red Security UI Windows x64
 
 on:
   push:
@@ -976,6 +976,8 @@ jobs:
           & (Join-Path $PWD 'scripts\integrate-license-update.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-ui.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.5-bkav-layout.ps1')
+          & (Join-Path $PWD 'scripts\apply-redshield-3.6-refinement.ps1')
+          & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
 
       - name: Validate unified desktop UI source
         shell: pwsh
@@ -1010,6 +1012,9 @@ jobs:
 
       - name: Run tests and build Setup EXE
         shell: pwsh
+        env:
+          RED_SHIELD_SIGNING_CERT_BASE64: ${{ secrets.RED_SHIELD_SIGNING_CERT_BASE64 }}
+          RED_SHIELD_SIGNING_CERT_PASSWORD: ${{ secrets.RED_SHIELD_SIGNING_CERT_PASSWORD }}
         run: |
           $ErrorActionPreference = 'Stop'
           ./build.ps1
@@ -1182,9 +1187,13 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-3.5.0-BKAV-inspired-startup-debug
+          name: RED-SHIELD-3.6.0-Refined-Red-startup-debug
           path: |
             redshield-source.tar.gz
+            Wpf/MainWindow.xaml.cs
+            Wpf/MainWindow.xaml
+            Wpf/App.xaml
+            build.ps1
             ${{ runner.temp }}/redshield-startup-diagnostics/**
             ${{ runner.temp }}/redshield-report-smoke.pdf
           if-no-files-found: warn
@@ -1194,7 +1203,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '3.5.0'
+          $version = '3.6.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("RedShield_" + $version + "_Setup_x64.exe")
@@ -1222,21 +1231,52 @@ jobs:
           compression-level: 0
           retention-days: 30
       
+      - name: Verify Authenticode signature before release
+        id: authenticode
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $marker = Join-Path $PWD 'dist\RED-SHIELD-AUTHENTICODE-SIGNED.txt'
+          $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
+          $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
+          $binaries = @(
+            (Join-Path $publish 'RedShield.exe'),
+            (Join-Path $publish 'Tools\RedShield.OfficeEngine.exe')
+          )
+          $signed = (Test-Path $marker) -and ($null -ne $setup)
+          foreach ($file in @($setup.FullName) + $binaries) {
+            if (-not (Test-Path $file)) { $signed = $false; continue }
+            $signature = Get-AuthenticodeSignature -FilePath $file
+            if ($signature.Status -ne 'Valid' -or $null -eq $signature.SignerCertificate) {
+              Write-Warning "Missing or invalid Authenticode signature: $file ($($signature.Status))"
+              $signed = $false
+            } else {
+              Write-Host "Verified publisher: $($signature.SignerCertificate.Subject)"
+            }
+          }
+          if ($signed) {
+            "signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Host 'Release is eligible: all RED SHIELD executables have valid Authenticode signatures.'
+          } else {
+            "signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
+            Write-Warning 'Release skipped: configure a CA-issued code-signing PFX in RED_SHIELD_SIGNING_CERT_BASE64 and RED_SHIELD_SIGNING_CERT_PASSWORD. Unsigned CI artifacts remain available for testing.'
+          }
+
       - name: Publish GitHub Release for version tags
-        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
+        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && steps.authenticode.outputs.signed == 'true'
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.5.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.6.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
           $portable = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Portable_x64.zip' -File | Select-Object -First 1
           if (-not $setup -or -not $portable) { throw 'Release installer or portable package is missing.' }
           $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
-          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.5.0: giao diện học theo bố cục thanh tiêu đề xám, vùng làm việc trắng, nút Quét tròn màu cam và thanh điều hướng dưới; thêm quét tài liệu Office/Macro bằng Microsoft Defender; giữ kiểm tra cấu trúc Office và tạo bản sao không macro có giữ nguyên bản gốc."
+          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.6.0: giao diện RED tông đỏ-trắng-xám, bố cục quét chi tiết hai cột, thanh điều hướng dưới 5 mục Quét/Nâng cao/Nhật ký/Bản quyền/Trợ giúp, đồng hồ và tóm tắt kết quả lấy từ Microsoft Defender; giữ công cụ Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center."
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed: $LASTEXITCODE" }
 
 

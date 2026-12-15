@@ -8,7 +8,7 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.5.0', 'BẢO VỆ WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.6.0', 'BẢO VỆ THIẾT BỊ')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -24,7 +24,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.5.0 · Phòng thủ AI',
+    'RED SHIELD 3.6.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -50,7 +50,7 @@ foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.5.0 · Trung tâm PC',
+    'RED SHIELD 3.6.0 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
@@ -79,15 +79,21 @@ foreach ($expected in @(
 )) {
     if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
 }
-foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'Click="OfficeDefenderScan_Click"', 'Columns="7"', 'Tag="Security"', 'Tag="License"')) {
+foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'Click="OfficeDefenderScan_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanResultSummaryText')) {
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
-foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");')) {
+foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HelpPage.Visibility = page == "Help"')) {
     if (-not (Get-Content -Raw '.\Wpf\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
 }
 
-foreach ($expected in @('BẢO VỆ', 'QUÉT &amp; KIỂM TRA')) {
-    if (-not $main.Contains($expected)) { throw "Main navigation group missing: $expected" }
+foreach ($expected in @('ScanStartButton', 'CancelScanButton', 'ScanElapsedText', 'ScanTargetText', 'ScanExitCodeText', 'ScanProtectionText')) {
+    if (-not $main.Contains($expected)) { throw "Scan workspace detail missing: $expected" }
 }
+foreach ($oldColor in @('#F0781E', '#DB6817')) {
+    if ($main.Contains($oldColor) -or $app.Contains($oldColor) -or $ai.Contains($oldColor)) {
+        throw "Orange product accent token remains: $oldColor"
+    }
+}
+if (-not $app.Contains('#C91E3A')) { throw 'Primary RED accent missing.' }
 
-Write-Host 'RED SHIELD 3.5.0 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
+Write-Host 'RED SHIELD 3.6.0 validation passed: compact five-item shell, red design system, scan state, Office/Macro and retained security/PC workspaces.'
