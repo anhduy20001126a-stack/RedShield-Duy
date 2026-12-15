@@ -1,17 +1,18 @@
-# KHÁNG SINH VIRUS 4.0.0 — Digital Immunity
+# KHÁNG SINH VIRUS 4.1.0 — Premium Digital Immunity
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.0 introduces a unified navy, teal and cyan visual identity, replacing the previous red brand accent while retaining the established protection workflows.
+KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.1 is a substantial redesign of the **actual WPF application interface**, not a static concept screen.
 
-## 4.0 — Digital Immunity redesign
+## 4.1 — Premium WPF redesign
 
-- **New product identity:** KHÁNG SINH VIRUS, with the Vietnamese descriptor “Lá chắn miễn dịch số”.
-- **Unified visual system:** deep navy navigation, teal primary actions, cyan highlights, soft cloud-gray surfaces and restrained interaction feedback. Red is no longer used as the brand accent.
-- **Consistent workspaces:** the main scan dashboard, AI Defense and PC Center share the new brand identity and palette.
-- **Installer and metadata:** product display name, assembly metadata, setup display name, package filenames and release title identify KHÁNG SINH VIRUS 4.0.0. The stable installer AppId is retained so existing installations can upgrade.
-- **Existing protection workflows remain:** Microsoft Defender scanning and remediation, Windows Security posture, Office/Macro checks, Quarantine, AI Defense and PC Center.
-- **Publisher status remains transparent:** unless a CA-issued Code Signing certificate is configured, Setup and Portable packages remain unsigned and Windows may display Unknown Publisher.
+- **New application shell:** a full-height navy sidebar, dedicated vertical navigation, a compact white title bar, a spacious workspace and a restrained footer.
+- **Main dashboard:** a shield-led Digital Immunity hero, clear status cards, quick access to protection tools, live task progress and recent activity.
+- **Scan workspace:** a redesigned security hero, prominent scan action, three scan modes, conditional custom-target picker, progress feedback and result summary.
+- **Consistent secondary workspaces:** AI Defense and PC Center share the same navy, teal and cyan visual language, updated card surfaces and softer geometry.
+- **New product shield:** the application icon and in-app shield mark use a coordinated navy/teal identity. Brand red has been removed.
+- **Function-preserving layout work:** existing page names, event handlers, license gate, scan actions, Microsoft Defender integration, Office/Macro, Windows Security, Quarantine, Activity, AI Defense and PC Center services remain wired to their existing workflows.
+- **Window sizing:** the main interface is designed for modern laptop/desktop work areas and adapts to smaller work areas using the existing window layout logic.
 
 ## Existing capabilities and scope
 
@@ -25,7 +26,7 @@ KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.0 i
 
 ## Build and release
 
-Push to main or run Actions → Build KHÁNG SINH VIRUS 4.0.0 Digital Immunity Windows x64. Windows CI reconstructs and verifies the source bundle, builds the WPF application and installer, then runs UI validation and compatibility smoke tests.
+Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.1.0 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
 
 The release packages include SHA-256 sidecar files. Passing CI is not an independent malware certification. Microsoft Defender remains the primary malware-scanning engine.
 
