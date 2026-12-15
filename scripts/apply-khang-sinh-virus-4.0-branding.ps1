@@ -72,14 +72,40 @@ foreach ($propertyName in @('Version', 'AssemblyVersion', 'FileVersion', 'Inform
     $property.InnerText = '4.0.0'
 }
 $projectXml.Save((Resolve-Path $projectPath))
-$installer = (Get-Content -Raw $installerPath).Replace('3.9.0', '4.0.0')
-$installer = [regex]::Replace($installer, '(?m)^AppName=.*$', 'AppName=KHÁNG SINH VIRUS')
-$installer = [regex]::Replace($installer, '(?m)^AppVersion=.*$', 'AppVersion=4.0.0')
-$installer = [regex]::Replace($installer, '(?m)^DefaultGroupName=.*$', 'DefaultGroupName=KHÁNG SINH VIRUS')
-$installer = [regex]::Replace($installer, '(?m)^UninstallDisplayName=.*$', 'UninstallDisplayName=KHÁNG SINH VIRUS')
-$installer = [regex]::Replace($installer, 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
-if ($installer -notmatch '(?m)^AppPublisher=Nguyễn Anh Duy$') { throw 'Installer publisher metadata is missing.' }
-if ($installer -notmatch '(?m)^AppName=KHÁNG SINH VIRUS$' -or $installer -notmatch '(?m)^AppVersion=4\.0\.0$') { throw 'Installer product identity/version was not updated.' }
+$installerLines = [System.Collections.Generic.List[string]]::new()
+foreach ($line in (Get-Content -Path $installerPath)) { $installerLines.Add($line) }
+
+$installerFields = @{
+    AppName = 'AppName=KHÁNG SINH VIRUS'
+    AppVersion = 'AppVersion=4.0.0'
+    AppPublisher = 'AppPublisher=Nguyễn Anh Duy'
+    DefaultGroupName = 'DefaultGroupName=KHÁNG SINH VIRUS'
+    UninstallDisplayName = 'UninstallDisplayName=KHÁNG SINH VIRUS'
+}
+foreach ($field in $installerFields.Keys) {
+    $fieldIndex = -1
+    for ($index = 0; $index -lt $installerLines.Count; $index++) {
+        if ($installerLines[$index] -match ('^\s*' + [regex]::Escape($field) + '\s*=')) {
+            $fieldIndex = $index
+            break
+        }
+    }
+    if ($fieldIndex -ge 0) {
+        $installerLines[$fieldIndex] = $installerFields[$field]
+    } else {
+        $installerLines.Add($installerFields[$field])
+    }
+}
+
+for ($index = 0; $index -lt $installerLines.Count; $index++) {
+    $installerLines[$index] = [regex]::Replace($installerLines[$index], 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
+}
+$installer = [string]::Join([Environment]::NewLine, $installerLines)
+foreach ($requiredLine in @('AppName=KHÁNG SINH VIRUS', 'AppVersion=4.0.0', 'AppPublisher=Nguyễn Anh Duy')) {
+    if (-not ($installerLines | Where-Object { $_.Trim() -eq $requiredLine })) {
+        throw "Installer metadata was not updated: $requiredLine"
+    }
+}
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 $build = (Get-Content -Raw $buildPath).Replace('3.9.0', '4.0.0')
 $build = [regex]::Replace($build, 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
