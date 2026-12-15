@@ -541,6 +541,215 @@ Set-Content -Path $buildPath -Value $build -Encoding utf8
 $installerPath = '.\Installer\RedShield.iss'
 $installer = Get-Content -Raw $installerPath
 $installer = $installer.Replace('3.7.0', '3.8.0')
+# Inno Setup publisher text is informational metadata, not a digital signature.
+if ($installer -match '(?m)^AppPublisher=.*
+
+# Parse and assert the final UI, event wiring and retained technical fields.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $codePath
+foreach ($expected in @(
+    'RED SHIELD 3.8.0',
+    'KHU VỰC QUÉT',
+    'ScanQuickOption',
+    'ScanFullOption',
+    'ScanCustomOption',
+    'Visibility="Collapsed"',
+    'ScanTargetPickerPanel',
+    'ScanModeHint',
+    'Click="StartSelectedScanMode_Click"',
+    'Click="GoSecurity_Click"',
+    'HeaderLicenseStatusText',
+    'BottomNavigation',
+    'Columns="5"',
+    'ScanElapsedText',
+    'ScanTargetText',
+    'ScanProgress',
+    'ScanProgressText',
+    'ScanResultSummaryText',
+    'ScanExitCodeText',
+    'ScanProtectionText'
+)) {
+    if (-not $finalMain.Contains($expected)) { throw "Giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($expected in @(
+    'private void ScanMode_Changed(',
+    'private void UpdateScanModeLayout()',
+    'UpdateScanModeLayout();',
+    'ScanModeHint.Text =',
+    'private void StartSelectedScanMode_Click(',
+    'ScanModePanel.IsEnabled = !busy;',
+    'ScanTargetPickerPanel.IsEnabled = !busy;',
+    'ScanCustomOption.IsChecked = true;',
+    'RefreshBottomNavigation(page);'
+)) {
+    if (-not $finalCode.Contains($expected)) { throw "Hành vi giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($oldColor in @('#F0781E', '#DB6817')) {
+    if ($finalMain.Contains($oldColor) -or $appXml.OuterXml.Contains($oldColor)) {
+        throw "Màu cam cũ còn xuất hiện: $oldColor"
+    }
+}
+Write-Host 'RED SHIELD 3.8.0 crafted scan workspace applied: clean flat scan modes, conditional custom picker, compact license header, prominent RED action and five-item navigation.'
+) {
+    $installer = [regex]::Replace($installer, '(?m)^AppPublisher=.*
+
+# Parse and assert the final UI, event wiring and retained technical fields.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $codePath
+foreach ($expected in @(
+    'RED SHIELD 3.8.0',
+    'KHU VỰC QUÉT',
+    'ScanQuickOption',
+    'ScanFullOption',
+    'ScanCustomOption',
+    'Visibility="Collapsed"',
+    'ScanTargetPickerPanel',
+    'ScanModeHint',
+    'Click="StartSelectedScanMode_Click"',
+    'Click="GoSecurity_Click"',
+    'HeaderLicenseStatusText',
+    'BottomNavigation',
+    'Columns="5"',
+    'ScanElapsedText',
+    'ScanTargetText',
+    'ScanProgress',
+    'ScanProgressText',
+    'ScanResultSummaryText',
+    'ScanExitCodeText',
+    'ScanProtectionText'
+)) {
+    if (-not $finalMain.Contains($expected)) { throw "Giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($expected in @(
+    'private void ScanMode_Changed(',
+    'private void UpdateScanModeLayout()',
+    'UpdateScanModeLayout();',
+    'ScanModeHint.Text =',
+    'private void StartSelectedScanMode_Click(',
+    'ScanModePanel.IsEnabled = !busy;',
+    'ScanTargetPickerPanel.IsEnabled = !busy;',
+    'ScanCustomOption.IsChecked = true;',
+    'RefreshBottomNavigation(page);'
+)) {
+    if (-not $finalCode.Contains($expected)) { throw "Hành vi giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($oldColor in @('#F0781E', '#DB6817')) {
+    if ($finalMain.Contains($oldColor) -or $appXml.OuterXml.Contains($oldColor)) {
+        throw "Màu cam cũ còn xuất hiện: $oldColor"
+    }
+}
+Write-Host 'RED SHIELD 3.8.0 crafted scan workspace applied: clean flat scan modes, conditional custom picker, compact license header, prominent RED action and five-item navigation.'
+, 'AppPublisher=Nguyễn Anh Duy')
+} else {
+    $installer = [regex]::Replace($installer, '(?m)^(AppName=.*)
+
+# Parse and assert the final UI, event wiring and retained technical fields.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $codePath
+foreach ($expected in @(
+    'RED SHIELD 3.8.0',
+    'KHU VỰC QUÉT',
+    'ScanQuickOption',
+    'ScanFullOption',
+    'ScanCustomOption',
+    'Visibility="Collapsed"',
+    'ScanTargetPickerPanel',
+    'ScanModeHint',
+    'Click="StartSelectedScanMode_Click"',
+    'Click="GoSecurity_Click"',
+    'HeaderLicenseStatusText',
+    'BottomNavigation',
+    'Columns="5"',
+    'ScanElapsedText',
+    'ScanTargetText',
+    'ScanProgress',
+    'ScanProgressText',
+    'ScanResultSummaryText',
+    'ScanExitCodeText',
+    'ScanProtectionText'
+)) {
+    if (-not $finalMain.Contains($expected)) { throw "Giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($expected in @(
+    'private void ScanMode_Changed(',
+    'private void UpdateScanModeLayout()',
+    'UpdateScanModeLayout();',
+    'ScanModeHint.Text =',
+    'private void StartSelectedScanMode_Click(',
+    'ScanModePanel.IsEnabled = !busy;',
+    'ScanTargetPickerPanel.IsEnabled = !busy;',
+    'ScanCustomOption.IsChecked = true;',
+    'RefreshBottomNavigation(page);'
+)) {
+    if (-not $finalCode.Contains($expected)) { throw "Hành vi giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($oldColor in @('#F0781E', '#DB6817')) {
+    if ($finalMain.Contains($oldColor) -or $appXml.OuterXml.Contains($oldColor)) {
+        throw "Màu cam cũ còn xuất hiện: $oldColor"
+    }
+}
+Write-Host 'RED SHIELD 3.8.0 crafted scan workspace applied: clean flat scan modes, conditional custom picker, compact license header, prominent RED action and five-item navigation.'
+, '$1' + [Environment]::NewLine + 'AppPublisher=Nguyễn Anh Duy', 1)
+}
+if ($installer -notmatch '(?m)^AppPublisher=Nguyễn Anh Duy
+
+# Parse and assert the final UI, event wiring and retained technical fields.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $codePath
+foreach ($expected in @(
+    'RED SHIELD 3.8.0',
+    'KHU VỰC QUÉT',
+    'ScanQuickOption',
+    'ScanFullOption',
+    'ScanCustomOption',
+    'Visibility="Collapsed"',
+    'ScanTargetPickerPanel',
+    'ScanModeHint',
+    'Click="StartSelectedScanMode_Click"',
+    'Click="GoSecurity_Click"',
+    'HeaderLicenseStatusText',
+    'BottomNavigation',
+    'Columns="5"',
+    'ScanElapsedText',
+    'ScanTargetText',
+    'ScanProgress',
+    'ScanProgressText',
+    'ScanResultSummaryText',
+    'ScanExitCodeText',
+    'ScanProtectionText'
+)) {
+    if (-not $finalMain.Contains($expected)) { throw "Giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($expected in @(
+    'private void ScanMode_Changed(',
+    'private void UpdateScanModeLayout()',
+    'UpdateScanModeLayout();',
+    'ScanModeHint.Text =',
+    'private void StartSelectedScanMode_Click(',
+    'ScanModePanel.IsEnabled = !busy;',
+    'ScanTargetPickerPanel.IsEnabled = !busy;',
+    'ScanCustomOption.IsChecked = true;',
+    'RefreshBottomNavigation(page);'
+)) {
+    if (-not $finalCode.Contains($expected)) { throw "Hành vi giao diện 3.8 thiếu thành phần: $expected" }
+}
+foreach ($oldColor in @('#F0781E', '#DB6817')) {
+    if ($finalMain.Contains($oldColor) -or $appXml.OuterXml.Contains($oldColor)) {
+        throw "Màu cam cũ còn xuất hiện: $oldColor"
+    }
+}
+Write-Host 'RED SHIELD 3.8.0 crafted scan workspace applied: clean flat scan modes, conditional custom picker, compact license header, prominent RED action and five-item navigation.'
+) {
+    throw 'Could not set the installer publisher display metadata.'
+}
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 
 # Parse and assert the final UI, event wiring and retained technical fields.
