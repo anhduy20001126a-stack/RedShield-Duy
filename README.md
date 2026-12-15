@@ -8,7 +8,8 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 - **Scan workspace redesigned with a precise hierarchy**: flat scan-mode rows on the left, one prominent RED scan action on the right, quiet status/progress below the action, and five stable navigation destinations.
 - **Custom target panel is contextual**: the file/folder list stays hidden for Quick Scan and Full Scan, and appears only after the user selects “Chọn tệp hoặc thư mục”.
 - **Less visual noise**: the oversized always-visible target box and dense scan-statistics card are removed from the idle home screen; detailed scan records remain in Nhật ký.
-- **Header refined**: compact RED SHIELD identity, narrower license state and direct Bảo mật/Công cụ/Trợ giúp shortcuts.
+- **Header refined**: compact RED SHIELD identity, short license state with a full tooltip and direct Bảo mật/Công cụ/Trợ giúp shortcuts.
+- **Support and setup area**: a compact help strip occupies the former dead space on the left; scan configuration remains a separate, aligned action row.
 - **Typography and controls**: flat radio states, consistent Segoe UI hierarchy, precise spacing, restrained borders and a single RED primary-action treatment.
 - **Five-item navigation retained**: Quét, Nâng cao, Nhật ký, Bản quyền and Trợ giúp.
 - **Publisher status remains transparent**: without a CA-issued certificate, the Setup and Portable packages are unsigned and Windows may display Unknown Publisher.
