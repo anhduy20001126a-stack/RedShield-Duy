@@ -79,10 +79,10 @@ foreach ($expected in @(
 )) {
     if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
 }
-foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'Click="OfficeDefenderScan_Click"')) {
+foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'Click="OfficeDefenderScan_Click"', 'Columns="7"', 'Tag="Security"', 'Tag="License"')) {
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
-foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'RefreshBottomNavigation(page);')) {
+foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");')) {
     if (-not (Get-Content -Raw '.\Wpf\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
 }
 
