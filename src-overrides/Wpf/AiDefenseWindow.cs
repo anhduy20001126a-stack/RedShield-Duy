@@ -47,7 +47,7 @@ public sealed class AiDefenseWindow : Window
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.5.0 · Phòng thủ AI";
+        Title = "RED SHIELD 3.9.0 · Phòng thủ AI";
         Width = 1160;
         Height = 760;
         MinWidth = 900;
@@ -59,7 +59,11 @@ public sealed class AiDefenseWindow : Window
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildLayout();
 
-        Loaded += (_, _) => WindowLayoutHelper.FitToWorkArea(this, 1160, 760, 900, 600);
+        Loaded += (_, _) =>
+        {
+            WindowLayoutHelper.FitToWorkArea(this, 1160, 760, 900, 600);
+            RedShieldUiMotion.AttachButtons(this);
+        };
         Loaded += WindowLoaded;
         Closed += (_, _) => _monitorTimer.Stop();
         _monitorTimer.Tick += MonitorTick;
@@ -77,7 +81,7 @@ public sealed class AiDefenseWindow : Window
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
         // Consistent RED SHIELD navigation rail; content pages retain their existing workflows.
-        var sidebar = new DockPanel { Background = Brush("#778187"), LastChildFill = true };
+        var sidebar = new DockPanel { Background = Brush("#42494D"), LastChildFill = true };
         var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 16) };
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal };
         brandRow.Children.Add(new Border
@@ -85,7 +89,7 @@ public sealed class AiDefenseWindow : Window
             Width = 36,
             Height = 36,
             CornerRadius = new CornerRadius(5),
-            Background = Brush("#F0781E"),
+            Background = Brush("#C91E3A"),
             Child = new TextBlock
             {
                 Text = "D",
@@ -120,7 +124,7 @@ public sealed class AiDefenseWindow : Window
             Text = "PHÒNG THỦ THÔNG MINH",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#F3A36B"),
+            Foreground = Brush("#F2A1AE"),
             Margin = new Thickness(1, 12, 0, 0)
         });
         DockPanel.SetDock(brand, Dock.Top);
@@ -128,8 +132,8 @@ public sealed class AiDefenseWindow : Window
 
         var localCard = new Border
         {
-            Background = Brush("#5A6469"),
-            BorderBrush = Brush("#8C969B"),
+            Background = Brush("#353C40"),
+            BorderBrush = Brush("#596267"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
             Padding = new Thickness(9),
@@ -158,7 +162,15 @@ public sealed class AiDefenseWindow : Window
         nav.Children.Add(SectionButton("◉", "Tổng quan", "Trạng thái hệ thống", "Overview"));
         nav.Children.Add(SectionButton("⌕", "Phân tích tệp", "Kiểm tra tệp và thư mục", "Files"));
         nav.Children.Add(SectionButton("✦", "Trợ lý AI", "Giải thích và hỏi đáp", "Assistant"));
-        sidebar.Children.Add(nav);
+        sidebar.Children.Add(new ScrollViewer
+        {
+            Content = nav,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            CanContentScroll = false,
+            PanningMode = PanningMode.VerticalOnly,
+            Background = Brushes.Transparent
+        });
 
         Grid.SetColumn(sidebar, 0);
         root.Children.Add(sidebar);
@@ -176,7 +188,7 @@ public sealed class AiDefenseWindow : Window
             Text = "RED SHIELD  /  TRUNG TÂM PHÒNG THỦ",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#F0781E")
+            Foreground = Brush("#C91E3A")
         });
         _sectionTitle = new TextBlock
         {
@@ -263,7 +275,7 @@ public sealed class AiDefenseWindow : Window
         button.MouseEnter += (_, _) =>
         {
             if (!string.Equals(_currentSection, page, StringComparison.Ordinal))
-                button.Background = Brush("#1B2A3E");
+                button.Background = Brush("#4B3036");
         };
         button.MouseLeave += (_, _) =>
         {
@@ -296,12 +308,20 @@ public sealed class AiDefenseWindow : Window
                 break;
         }
 
+        if (_sectionHost.Content is UIElement activeContent)
+        {
+            RedShieldUiMotion.Reveal(activeContent);
+            RedShieldUiMotion.AttachButtons(activeContent);
+        }
+
+        RedShieldUiMotion.AttachButtons(this);
+
         foreach (var pair in _sectionButtons)
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush("#27384E") : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush("#415876") : Brushes.Transparent;
+            button.Background = selected ? Brush("#572832") : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush("#8A3B4D") : Brushes.Transparent;
             if (button.Content is StackPanel row && row.Children.Count >= 2)
             {
                 if (row.Children[0] is TextBlock glyph)
@@ -629,11 +649,11 @@ public sealed class AiDefenseWindow : Window
             _scoreBar.Value = _lastSnapshot.SecurityScore;
             _scoreBar.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#F0781E");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#C91E3A");
             _statusText.Text = _lastSnapshot.Status;
             _statusText.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#F0781E");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#C91E3A");
             _systemSummary.Text = _lastSnapshot.Summary;
 
             var rows = new List<string>
@@ -763,7 +783,7 @@ public sealed class AiDefenseWindow : Window
             _lastFileAssessment = await _defense.AnalyzeFileAsync(path);
             _fileSummary.Text = _lastFileAssessment.DisplaySummary;
             _fileSummary.Foreground = _lastFileAssessment.RiskScore >= 70
-                ? Brush("#F0781E")
+                ? Brush("#C91E3A")
                 : _lastFileAssessment.RiskScore >= 45 ? Brush("#946200") : Brush("#16865B");
             _fileDetails.Text =
                 $"Tệp: {_lastFileAssessment.FileName}{Environment.NewLine}" +

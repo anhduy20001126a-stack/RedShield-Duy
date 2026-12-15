@@ -1,10 +1,10 @@
-# RED SHIELD 3.8 – Crafted Red Security UI
+# RED SHIELD 3.9 – Unified Motion & Interaction
 
 **Tác giả: Nguyễn Anh Duy**
 
 RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a compact PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
-## What's new in 3.8
+## What's new in 3.9
 - **Scan workspace redesigned with a precise hierarchy**: flat scan-mode rows on the left, one prominent RED scan action on the right, quiet status/progress below the action, and five stable navigation destinations.
 - **Custom target panel is contextual**: the file/folder list stays hidden for Quick Scan and Full Scan, and appears only after the user selects “Chọn tệp hoặc thư mục”.
 - **Less visual noise**: the oversized always-visible target box and dense scan-statistics card are removed from the idle home screen; detailed scan records remain in Nhật ký.
@@ -28,11 +28,19 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 - **Deep scan**: a separate explicit Microsoft Defender scan of the full selected file/folder. Audit mode uses -DisableRemediation; normal remediation requires a separate confirmation.
 - Windows CI tests PC hardware reading, cache-plan allowlist, foreground usage service, daily-limit persistence and multi-point AI sample detection.
 
+## RED SHIELD 3.9 UI polish
+
+- **Unified design language across every workspace**: red brand accent, graphite navigation rails, consistent selected states, neutral content surfaces and readable status colors in the main window, AI Defense and PC Center.
+- **Short, restrained transitions**: pages use a 175–190 ms fade/slide reveal; buttons give a brief press response. Animations automatically disable when the Windows client-area animation preference is off.
+- **Keyboard accessibility**: a visible red focus ring for buttons and clearer hover/selected states for list items.
+- **Better small-screen behavior**: AI Defense and PC Center navigation rails scroll independently when the window or work area is short; content panes keep vertical scrolling and disable horizontal overflow.
+- **Version consistency**: main window, AI Defense, PC Center, assembly metadata, build script and installer all identify 3.9.0.
+
 ## Product comparison and roadmap
 
-See [BKAV_GAP_ANALYSIS_VI.md](BKAV_GAP_ANALYSIS_VI.md) for the Bkav Pro UI reference, published feature inventory, a capability-by-capability comparison with RED SHIELD 3.8.0, and a phased roadmap. The app's visible footer, assembly metadata and installer publisher display name identify **Nguyễn Anh Duy**; this descriptive attribution does not replace Authenticode signing.
+See [BKAV_GAP_ANALYSIS_VI.md](BKAV_GAP_ANALYSIS_VI.md) for the Bkav Pro UI reference, published feature inventory, a capability-by-capability comparison with RED SHIELD 3.9.0, and a phased roadmap. The app's visible footer, assembly metadata and installer publisher display name identify **Nguyễn Anh Duy**; this descriptive attribution does not replace Authenticode signing.
 
-## Refined desktop experience
+## Unified desktop experience
 
 RED SHIELD 3.8 gives the scan task a deliberate visual order: choose a scan scope at the left, use the single red QUÉT/DỪNG action at the right, and read only the live status needed to understand the current task. The custom path list is revealed only for custom scans. The idle screen no longer reserves space for an empty list or exposes technical result codes as primary content. Header shortcuts and the five-item lower navigation are aligned to a compact grid. The redesign studies Bkav's publicly documented scan hierarchy while retaining RED SHIELD's independent branding, colors, wording, assets and Microsoft Defender engine.
 
@@ -60,6 +68,6 @@ Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionall
 
 ## Build
 
-Push to main or run **Actions → Build RED SHIELD 3.8.0 Refined Red Security UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
+Push to main or run **Actions → Build RED SHIELD 3.9.0 Refined Red Security UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
 Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.
