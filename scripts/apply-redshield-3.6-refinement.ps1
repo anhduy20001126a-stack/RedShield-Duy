@@ -59,8 +59,8 @@ $licensePage = $licensePage.Replace('FontSize="28"', 'FontSize="20"').Replace('M
 
 $scanPage = @'
 <Grid x:Name="ScanPage" Visibility="Visible">
- <TextBlock x:Name="ScanStatus" Visibility="Collapsed" Text="Sẵn sàng"/>
  <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+ <TextBlock x:Name="ScanStatus" Visibility="Collapsed" Text="Sẵn sàng"/>
  <StackPanel Grid.Row="0" Margin="2,0,2,10">
   <TextBlock Text="QUÉT VIRUS" FontSize="10" FontWeight="Bold" Foreground="#C91E3A"/>
   <TextBlock Text="Trung tâm quét bảo vệ" FontSize="21" FontWeight="Bold" Foreground="#282B30" Margin="0,2,0,3"/>
