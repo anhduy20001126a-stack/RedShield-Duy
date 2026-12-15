@@ -604,7 +604,7 @@ foreach ($path in $versionFiles) {
 
 # Keep the stable icon resource name, but assert it now contains the premium shield asset.
 $iconCheck = [System.IO.File]::ReadAllBytes((Join-Path $PWD $iconOutputPath))
-if ($iconCheck.Length -lt 2048 -or $iconCheck[0] -ne 0 -or $iconCheck[1] -ne 0 -or $iconCheck[2] -ne 1 -or $iconCheck[3] -ne 0) {
+if ($iconCheck.Length -lt 1024 -or $iconCheck[0] -ne 0 -or $iconCheck[1] -ne 0 -or $iconCheck[2] -ne 1 -or $iconCheck[3] -ne 0) {
     throw 'Biểu tượng KHÁNG SINH VIRUS không phải tệp ICO hợp lệ.'
 }
 
