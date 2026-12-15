@@ -80,7 +80,6 @@ $installerFields = @{
     AppVersion = 'AppVersion=4.0.0'
     AppPublisher = 'AppPublisher=Nguyễn Anh Duy'
     DefaultGroupName = 'DefaultGroupName=KHÁNG SINH VIRUS'
-    UninstallDisplayName = 'UninstallDisplayName=KHÁNG SINH VIRUS'
 }
 foreach ($field in $installerFields.Keys) {
     $fieldIndex = -1
