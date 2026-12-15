@@ -342,6 +342,13 @@ $shellMarkup = @'
  </Grid>
 </Grid>
 '@
+foreach ($label in @('Tổng quan','Quét bảo vệ','Bảo mật Windows','Công cụ bảo vệ','Office &amp; Macro','Khu cách ly','Nhật ký hoạt động','Bản quyền','Trợ giúp')) {
+    $shellMarkup = $shellMarkup.Replace(('Text="' + $label + '"'), ('Text="' + $label + '" Foreground="#BDCAD8"'))
+}
+foreach ($glyph in @('⌂','◎','◈','▦','▤','▣','≋','✧','?')) {
+    $shellMarkup = $shellMarkup.Replace(('Text="' + $glyph + '"'), ('Text="' + $glyph + '" Foreground="#BDCAD8"'))
+}
+
 $newShell = New-XamlNode $mainXml $shellMarkup
 [void]$oldShell.ParentNode.ReplaceChild($newShell, $oldShell)
 $viewport = $mainXml.SelectSingleNode("//*[@x:Name='PageViewport']", $ns)
@@ -397,7 +404,7 @@ $scanMarkup = @'
       <Ellipse Width="116" Height="116" Fill="#0F9388" Stroke="#C8FFF4" StrokeThickness="4"/>
       <Path Data="M58,13 L98,27 L96,61 C94,83 78,101 58,111 C38,101 22,83 20,61 L18,27 Z" Fill="#F2FFFC" Width="54" Height="58" Stretch="Fill"/>
       <Button x:Name="ScanStartButton" Width="152" Height="152" Style="{StaticResource ScanCircleButton}" Click="StartSelectedScanMode_Click" Background="#159F94" BorderBrush="#B5F7EC" HorizontalAlignment="Center" VerticalAlignment="Center">
-       <StackPanel HorizontalAlignment="Center"><TextBlock Text="QUÉT" FontSize="19" FontWeight="ExtraBold" Foreground="#FFFFFF" HorizontalAlignment="Center"/><TextBlock Text="NGAY" FontSize="9" FontWeight="Bold" Foreground="#D5FFF8" HorizontalAlignment="Center"/></StackPanel>
+       <StackPanel HorizontalAlignment="Center"><TextBlock Text="⛨" FontSize="17" FontWeight="Bold" Foreground="#D5FFF8" HorizontalAlignment="Center"/><TextBlock Text="QUÉT" FontSize="18" FontWeight="ExtraBold" Foreground="#FFFFFF" HorizontalAlignment="Center"/><TextBlock Text="NGAY" FontSize="8" FontWeight="Bold" Foreground="#D5FFF8" HorizontalAlignment="Center"/></StackPanel>
       </Button>
       <Button x:Name="CancelScanButton" Width="152" Height="152" Style="{StaticResource ScanCircleButton}" Background="#0F766E" Click="CancelScan_Click" IsEnabled="False" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
        <StackPanel HorizontalAlignment="Center"><TextBlock Text="DỪNG" FontSize="18" FontWeight="ExtraBold" Foreground="#FFFFFF" HorizontalAlignment="Center"/><TextBlock Text="TÁC VỤ" FontSize="9" FontWeight="Bold" Foreground="#D5FFF8" HorizontalAlignment="Center"/></StackPanel>
@@ -547,6 +554,11 @@ $newNav = @'
             nav.Background = selected ? new SolidColorBrush(Color.FromRgb(23, 59, 83)) : Brushes.Transparent;
             nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(45, 102, 119)) : Brushes.Transparent;
             nav.Foreground = selected ? new SolidColorBrush(Color.FromRgb(93, 229, 207)) : new SolidColorBrush(Color.FromRgb(189, 202, 216));
+            if (nav.Content is Grid navContent)
+            {
+                foreach (var label in navContent.Children.OfType<TextBlock>())
+                    label.Foreground = nav.Foreground;
+            }
         }
 '@
 $navPattern = '(?s)        foreach \(var nav in NavItems\.Children\.OfType<Button>\(\)\)\s*\{.*?        \}'
