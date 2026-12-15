@@ -8,7 +8,7 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.4.0', 'BẢO MẬT WINDOWS')) {
+foreach ($expected in @('RED SHIELD 3.5.0', 'BẢO MẬT WINDOWS')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -24,7 +24,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.4.0 · Phòng thủ AI',
+    'RED SHIELD 3.5.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -50,7 +50,7 @@ foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.4.0 · Trung tâm PC',
+    'RED SHIELD 3.5.0 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
@@ -71,14 +71,21 @@ foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Col
 
 
 foreach ($expected in @(
-    'CornerRadius" Value="10"',
+    'CornerRadius" Value="5"',
     'Padding" Value="12"',
     'MinHeight" Value="32"'
 )) {
     if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
 }
+foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'Click="OfficeDefenderScan_Click"')) {
+    if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
+}
+foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'RefreshBottomNavigation(page);')) {
+    if (-not (Get-Content -Raw '.\\Wpf\\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
+}
+
 foreach ($expected in @('BẢO VỆ', 'QUÉT &amp; KIỂM TRA')) {
     if (-not $main.Contains($expected)) { throw "Main navigation group missing: $expected" }
 }
 
-Write-Host 'RED SHIELD 3.4.0 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
+Write-Host 'RED SHIELD 3.5.0 UI validation passed: XAML, unified brand, shared controls, AI navigation and PC Center.'
