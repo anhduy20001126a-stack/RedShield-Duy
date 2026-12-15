@@ -28,6 +28,10 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 - **Deep scan**: a separate explicit Microsoft Defender scan of the full selected file/folder. Audit mode uses -DisableRemediation; normal remediation requires a separate confirmation.
 - Windows CI tests PC hardware reading, cache-plan allowlist, foreground usage service, daily-limit persistence and multi-point AI sample detection.
 
+## Product comparison and roadmap
+
+See [BKAV_GAP_ANALYSIS_VI.md](BKAV_GAP_ANALYSIS_VI.md) for the Bkav Pro UI reference, published feature inventory, a capability-by-capability comparison with RED SHIELD 3.8.0, and a phased roadmap. The app's visible footer, assembly metadata and installer publisher display name identify **Nguyễn Anh Duy**; this descriptive attribution does not replace Authenticode signing.
+
 ## Refined desktop experience
 
 RED SHIELD 3.8 gives the scan task a deliberate visual order: choose a scan scope at the left, use the single red QUÉT/DỪNG action at the right, and read only the live status needed to understand the current task. The custom path list is revealed only for custom scans. The idle screen no longer reserves space for an empty list or exposes technical result codes as primary content. Header shortcuts and the five-item lower navigation are aligned to a compact grid. The redesign studies Bkav's publicly documented scan hierarchy while retaining RED SHIELD's independent branding, colors, wording, assets and Microsoft Defender engine.
