@@ -346,7 +346,7 @@ if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
 }
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
-$version = '3.4.0'
+$version = '3.5.0'
 if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $projectText = Get-Content -Raw $projectPath
