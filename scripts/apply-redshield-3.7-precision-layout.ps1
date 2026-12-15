@@ -102,8 +102,8 @@ $scanPage = @'
    <Grid Width="154" Height="154" HorizontalAlignment="Center">
     <Ellipse Fill="#F7F0F2" Stroke="#E7D7DB" StrokeThickness="1"/>
     <Ellipse Margin="7" Fill="#FFFFFF" Stroke="#E7E9EA" StrokeThickness="1"/>
-    <Button x:Name="ScanStartButton" Width="138" Height="138" Style="{StaticResource ScanCircleButton}" Click="StartSelectedScanMode_Click" Content="QUÉT"/>
-    <Button x:Name="CancelScanButton" Width="138" Height="138" Style="{StaticResource ScanCircleButton}" Background="#A91531" Click="CancelScan_Click" Content="DỪNG" IsEnabled="False" Visibility="Collapsed"/>
+    <Button x:Name="ScanStartButton" Width="138" Height="138" Style="{StaticResource ScanCircleButton}" Click="StartSelectedScanMode_Click"><TextBlock Text="QUÉT" Foreground="#FFFFFF" FontSize="18" FontWeight="Bold"/></Button>
+    <Button x:Name="CancelScanButton" Width="138" Height="138" Style="{StaticResource ScanCircleButton}" Background="#A91531" Click="CancelScan_Click" IsEnabled="False" Visibility="Collapsed"><TextBlock Text="DỪNG" Foreground="#FFFFFF" FontSize="18" FontWeight="Bold"/></Button>
    </Grid>
    <TextBlock Text="Bảo vệ máy tính theo cách an toàn" FontSize="12" FontWeight="SemiBold" Foreground="#C91E3A" HorizontalAlignment="Center" Margin="0,10,0,3"/>
    <TextBlock Text="Microsoft Defender thực hiện quét nội dung và xử lý theo chính sách bảo vệ Windows." FontSize="10" Foreground="#737B81" TextAlignment="Center" TextWrapping="Wrap" HorizontalAlignment="Center" Margin="8,0,8,13"/>
