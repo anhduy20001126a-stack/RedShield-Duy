@@ -38,6 +38,17 @@ $activityPage = Set-PageVisibility (Get-PageMarkup 'ActivityPage') 'Collapsed'
 $securityPage = Set-PageVisibility (Get-PageMarkup 'SecurityPage') 'Collapsed'
 $licensePage = Set-PageVisibility (Get-PageMarkup 'LicensePage') 'Collapsed'
 
+# Normalize retained 3.5 page markup to the product RED palette as well.
+function Set-RedAccent([string]$Markup) {
+    return $Markup.Replace('#F0781E', '#C91E3A').Replace('#DB6817', '#A91531').Replace('#FFF3E9', '#FBECEF')
+}
+$dashboardPage = Set-RedAccent $dashboardPage
+$officePage = Set-RedAccent $officePage
+$quarantinePage = Set-RedAccent $quarantinePage
+$activityPage = Set-RedAccent $activityPage
+$securityPage = Set-RedAccent $securityPage
+$licensePage = Set-RedAccent $licensePage
+
 # Tighten spacing and type hierarchy on retained pages without changing handlers.
 $dashboardPage = $dashboardPage.Replace('FontSize="28"', 'FontSize="20"').Replace('FontSize="23"', 'FontSize="18"').Replace('Margin="0,0,0,20"', 'Margin="0,0,0,12"')
 $officePage = $officePage.Replace('FontSize="28"', 'FontSize="20"').Replace('FontSize="23"', 'FontSize="18"').Replace('Margin="0,0,0,20"', 'Margin="0,0,0,12"')
