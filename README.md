@@ -10,7 +10,7 @@ KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.1 i
 - **Main dashboard:** a shield-led Digital Immunity hero, clear status cards, quick access to protection tools, live task progress and recent activity.
 - **Scan workspace:** a redesigned security hero, prominent scan action, three scan modes, conditional custom-target picker, progress feedback and result summary.
 - **Consistent secondary workspaces:** AI Defense and PC Center share the same navy, teal and cyan visual language, updated card surfaces and softer geometry.
-- **New product shield:** the in-app shield mark is drawn as native WPF vector artwork in a coordinated navy/teal identity. The existing executable icon resource is retained. Brand red has been removed.
+- **New product shield:** the in-app shield and the Windows executable icon are both generated in the coordinated navy/teal identity. Brand red has been removed.
 - **Function-preserving layout work:** existing page names, event handlers, license gate, scan actions, Microsoft Defender integration, Office/Macro, Windows Security, Quarantine, Activity, AI Defense and PC Center services remain wired to their existing workflows.
 - **Window sizing:** the main interface is designed for modern laptop/desktop work areas and adapts to smaller work areas using the existing window layout logic.
 
