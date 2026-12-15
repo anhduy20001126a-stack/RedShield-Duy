@@ -455,6 +455,22 @@ $appXml.Save((Resolve-Path $appPath))
 # --- Scan controls: launch the selected mode, and make custom picks switch to custom mode. ---
 $code = Get-Content -Raw $codePath
 $code = $code.Replace('3.6.0', '3.7.0')
+$showPageOld = '        if (_licenseGateReady && page != "License")'
+$showPageNew = '        if (_licenseGateReady && page != "License" && page != "Scan" && page != "Help")'
+if ($code.Contains($showPageOld)) {
+    $code = Replace-Once $code $showPageOld $showPageNew 'cho phép xem trang Quét và Trợ giúp trước khi kích hoạt'
+}
+$licenseStartupOld = '        if (_licenseSnapshot?.IsActive != true) ShowPage("License");'
+$licenseStartupNew = @'
+        if (_licenseSnapshot?.IsActive != true)
+        {
+            AddLog("Chưa kích hoạt bản quyền. Có thể xem giao diện Quét; thao tác quét sẽ yêu cầu mã kích hoạt hợp lệ.");
+            ShowPage("Scan");
+        }
+'@
+if ($code.Contains($licenseStartupOld)) {
+    $code = Replace-Once $code $licenseStartupOld $licenseStartupNew 'không chuyển trang chủ sang Bản quyền khi khởi động'
+}
 if (-not $code.Contains('private void StartSelectedScanMode_Click(')) {
     $modeHandler = @'
     private void StartSelectedScanMode_Click(object sender, RoutedEventArgs e)
