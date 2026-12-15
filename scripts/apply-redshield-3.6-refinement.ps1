@@ -377,11 +377,16 @@ if (-not $code.Contains('private void StartScanClock(')) {
     $code = Replace-Once $code $scanHistoryMarker ($clockMethods + $scanHistoryMarker) 'thêm đồng hồ và điều hướng nâng cao'
 }
 
-$targetMarker = '                  var targetSnapshot = targets?.ToArray() ?? Array.Empty<string>();'
+$targetPattern = '(?m)^(?<indent>[ \t]*)var targetSnapshot = targets\?\.ToArray\(\) \?\? Array\.Empty<string>\(\);'
 if (-not $code.Contains('StartScanClock(scanType, targetSnapshot);')) {
-    $code = Replace-Once $code $targetMarker ($targetMarker + [Environment]::NewLine + '                  StartScanClock(scanType, targetSnapshot);') 'bắt đầu đồng hồ khi quét'
+    $targetMatch = [regex]::Match($code, $targetPattern)
+    if (-not $targetMatch.Success) { throw 'Không tìm thấy targetSnapshot trong RunScanWithHistoryAsync.' }
+    $targetLine = $targetMatch.Value
+    $targetIndent = $targetMatch.Groups['indent'].Value
+    $targetReplacement = $targetLine + [Environment]::NewLine + $targetIndent + 'StartScanClock(scanType, targetSnapshot);'
+    $code = $code.Replace($targetLine, $targetReplacement)
 }
-$summaryPattern = '(?m)^\s+var summary = \$"Đã kết thúc \{scanType\}:.*?;"'
+$summaryPattern = '(?m)^[ \t]+var summary = \$"Đã kết thúc \{scanType\}:.*?;"'
 if (-not $code.Contains('ScanResultSummaryText.Text = summary;')) {
     $summaryMatch = [regex]::Match($code, $summaryPattern)
     if (-not $summaryMatch.Success) { throw 'Không tìm thấy dòng tóm tắt cuối của RunScanWithHistoryAsync.' }
