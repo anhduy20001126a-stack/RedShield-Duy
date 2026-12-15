@@ -83,7 +83,7 @@ if ($installer -notmatch '(?m)^AppName=KHÁNG SINH VIRUS$' -or $installer -notma
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 $build = (Get-Content -Raw $buildPath).Replace('3.9.0', '4.0.0')
 $build = [regex]::Replace($build, 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
-if ($build -notmatch 'KhangSinhVirus_4\.0\.0_Setup_x64\.exe' -or $build -notmatch 'KhangSinhVirus_4\.0\.0_Portable_x64\.zip') { throw 'Build script does not expose the new 4.0.0 package filenames.' }
+if ($build -notmatch 'KhangSinhVirus_4\.0\.0_Setup_x64\.exe' -or $build -notmatch 'AppVersion=4\.0\.0') { throw 'Build script does not expose the new 4.0.0 setup/version metadata.' }
 Set-Content -Path $buildPath -Value $build -Encoding utf8
 $finalMain = Get-Content -Raw $mainPath; $finalApp = Get-Content -Raw $appPath
 [xml]$null = $finalMain; [xml]$null = $finalApp
