@@ -25,8 +25,8 @@ function Get-PageMarkup([string]$Name) {
 }
 function Set-PageVisibility([string]$Markup, [string]$Visibility) {
     if ($Markup -match '\sVisibility="(?:Visible|Collapsed)"') {
-        return [regex]::Replace($Markup, '\sVisibility="(?:Visible|Collapsed)"',
-            [System.Text.RegularExpressions.MatchEvaluator]{ param($m) ' Visibility="' + $Visibility + '"' }, 1)
+        $visibilityRegex = [System.Text.RegularExpressions.Regex]::new('\sVisibility="(?:Visible|Collapsed)"')
+        return $visibilityRegex.Replace($Markup, (' Visibility="' + $Visibility + '"'), 1)
     }
     return [regex]::Replace($Markup, '(<Grid\b)', ('$1 Visibility="' + $Visibility + '"'), 1)
 }
@@ -121,8 +121,9 @@ $scanPage = @'
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
     <TextBlock Text="KẾT QUẢ LẦN QUÉT" FontSize="10" FontWeight="Bold" Foreground="#42484C" Margin="0,0,0,5"/>
     <Grid Grid.Row="1">
+     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <TextBlock x:Name="ScanResultSummaryText" Text="Chưa có kết quả quét." FontSize="9" Foreground="#596168" TextWrapping="Wrap" Margin="2,3"/>
-     <ListBox x:Name="ScanResultsList" BorderBrush="#E1E4E6" BorderThickness="1" Background="#FAFAFA" FontSize="9" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+     <ListBox x:Name="ScanResultsList" Grid.Row="1" BorderBrush="#E1E4E6" BorderThickness="1" Background="#FAFAFA" FontSize="9" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
     </Grid>
     <TextBlock Grid.Row="2" Text="NHẬT KÝ GẦN ĐÂY" FontSize="9" FontWeight="Bold" Foreground="#858C91" Margin="0,7,0,5"/>
     <ListBox x:Name="ScanHistoryList" Grid.Row="3" Height="58" BorderBrush="#E1E4E6" BorderThickness="1" Background="#FAFAFA" FontSize="9" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
@@ -189,7 +190,7 @@ $mainXaml = @"
 <Window x:Class="RedShield.Desktop.MainWindow"
  xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
- Title="RED SHIELD 3.6.0 · Internet Security" Width="1100" Height="740" MinWidth="900" MinHeight="600"
+ Title="RED SHIELD 3.6.0 · Internet Security" Width="1024" Height="700" MinWidth="900" MinHeight="600"
  ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual"
  Loaded="Window_Loaded" Background="#ECEEEF" FontFamily="Segoe UI" Foreground="#282B30">
  <Grid x:Name="AppShell" Background="#ECEEEF" UseLayoutRounding="True" SnapsToDevicePixels="True">
@@ -478,8 +479,8 @@ $code = [regex]::Replace($code, $bottomMethodPattern, $bottomMethod, 1)
 # Keep the app compact while respecting smaller work areas.
 $code = $code.Replace('MinWidth = Math.Min(780, availableWidth);', 'MinWidth = Math.Min(900, availableWidth);')
 $code = $code.Replace('MinHeight = Math.Min(520, availableHeight);', 'MinHeight = Math.Min(600, availableHeight);')
-$code = $code.Replace('Width = Math.Min(1280, availableWidth);', 'Width = Math.Min(1100, availableWidth);')
-$code = $code.Replace('Height = Math.Min(820, availableHeight);', 'Height = Math.Min(740, availableHeight);')
+$code = $code.Replace('Width = Math.Min(1280, availableWidth);', 'Width = Math.Min(1024, availableWidth);')
+$code = $code.Replace('Height = Math.Min(820, availableHeight);', 'Height = Math.Min(700, availableHeight);')
 $code = $code.Replace('if (workArea.Width < 1240 || workArea.Height < 860)', 'if (workArea.Width < 1120 || workArea.Height < 780)')
 Set-Content -Path $codePath -Value $code -Encoding utf8
 
