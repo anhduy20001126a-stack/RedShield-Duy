@@ -649,11 +649,11 @@ public sealed class AiDefenseWindow : Window
             _scoreBar.Value = _lastSnapshot.SecurityScore;
             _scoreBar.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#F0781E");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#C91E3A");
             _statusText.Text = _lastSnapshot.Status;
             _statusText.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#F0781E");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#C91E3A");
             _systemSummary.Text = _lastSnapshot.Summary;
 
             var rows = new List<string>
@@ -783,7 +783,7 @@ public sealed class AiDefenseWindow : Window
             _lastFileAssessment = await _defense.AnalyzeFileAsync(path);
             _fileSummary.Text = _lastFileAssessment.DisplaySummary;
             _fileSummary.Foreground = _lastFileAssessment.RiskScore >= 70
-                ? Brush("#F0781E")
+                ? Brush("#C91E3A")
                 : _lastFileAssessment.RiskScore >= 45 ? Brush("#946200") : Brush("#16865B");
             _fileDetails.Text =
                 $"Tệp: {_lastFileAssessment.FileName}{Environment.NewLine}" +
