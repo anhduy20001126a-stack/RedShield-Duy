@@ -478,7 +478,7 @@ if (-not $code.Contains('private void StartSelectedScanMode_Click(')) {
 }
 $fullScanPattern = '(?s)(private async void FullScan_Click\(object sender, RoutedEventArgs e\)\s*\{\s*)ShowPage\("Scan"\);'
 if ($code -notmatch $fullScanPattern) { throw 'Không tìm thấy sự kiện quét toàn bộ để kiểm tra giấy phép.' }
-$code = [regex]::Replace($code, $fullScanPattern, '$1if (!EnsureLicensed()) return;' + [Environment]::NewLine + '        ShowPage("Scan");', 1)
+$code = [regex]::Replace($code, $fullScanPattern, '${1}if (!EnsureLicensed()) return;' + [Environment]::NewLine + '        ShowPage("Scan");', 1)
 if (-not $code.Contains('ScanModePanel.IsEnabled = !busy;')) {
     $busyMarker = '        foreach (var button in FindVisualChildren<Button>(ScanPage)) button.IsEnabled = !busy;'
     $busyExtras = @'
