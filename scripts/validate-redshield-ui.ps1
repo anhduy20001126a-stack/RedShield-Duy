@@ -23,6 +23,10 @@ if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy')
 if ($authorGroup.SelectSingleNode('./Authors').InnerText -ne 'Nguyễn Anh Duy') {
     throw 'Assembly authors must identify Nguyễn Anh Duy.'
 }
+$installerMetadata = Get-Content -Raw '.\Installer\RedShield.iss'
+if (-not $installerMetadata.Contains('AppPublisher=Nguyễn Anh Duy')) {
+    throw 'Installer publisher display metadata must identify Nguyễn Anh Duy.'
+}
 
 foreach ($expected in @('RED SHIELD 3.8.0', 'INTERNET SECURITY', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
