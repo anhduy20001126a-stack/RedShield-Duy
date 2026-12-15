@@ -1,18 +1,19 @@
-# RED SHIELD 3.7 – Refined Red Security UI
+# RED SHIELD 3.8 – Crafted Red Security UI
 
 **Tác giả: Nguyễn Anh Duy**
 
 RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a compact PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
-## What's new in 3.7
-- **Scan-first home screen**: a clean two-pane layout with scan scope selection on the left and one prominent red QUÉT/DỪNG action on the right. The page no longer crowds the first screen with separate result/history panels.
-- **Three explicit scan modes**: Quét nhanh, Toàn bộ máy and Chọn tệp hoặc thư mục. Adding a file or folder automatically selects the custom mode; the main QUÉT button launches the selected mode.
-- **Dedicated scan status**: elapsed time, current scan message, progress, requested scope, Defender result code and remediation-policy note remain visible without fabricated file/threat counters.
-- **Five-item navigation**: Quét, Nâng cao, Nhật ký, Bản quyền and Trợ giúp. Scan results and recent scan history are grouped under Nhật ký.
-- **RED visual system**: restrained gray masthead and bottom navigation, white work area, narrow neutral borders, compact Segoe UI hierarchy and RED SHIELD red for active and primary actions.
-- **Advanced tools**: Office/Macro, Windows Security, Quarantine, AI Defense, PC Center and Dashboard are grouped into a two-column tool workspace.
-- **Publisher status**: Authenticode signing remains optional. When no CA-issued certificate is configured, release notes clearly state that the packages are unsigned and Windows may display Unknown Publisher.
-- **Retained services**: Defender scanning, Office structural analysis, heuristic triage, PC diagnostics, usage accounting, safe cache cleanup, quarantine, reporting, licensing and update checks remain integrated.
+## What's new in 3.8
+- **Scan workspace redesigned with a precise hierarchy**: flat scan-mode rows on the left, one prominent RED scan action on the right, quiet status/progress below the action, and five stable navigation destinations.
+- **Custom target panel is contextual**: the file/folder list stays hidden for Quick Scan and Full Scan, and appears only after the user selects “Chọn tệp hoặc thư mục”.
+- **Less visual noise**: the oversized always-visible target box and dense scan-statistics card are removed from the idle home screen; detailed scan records remain in Nhật ký.
+- **Header refined**: compact RED SHIELD identity, short license state with a full tooltip and direct Bảo mật/Công cụ/Trợ giúp shortcuts.
+- **Support and setup area**: a compact help strip occupies the former dead space on the left; scan configuration remains a separate, aligned action row.
+- **Typography and controls**: flat radio states, contextual guidance that changes with the selected scan mode, readable white header shortcuts, consistent Segoe UI hierarchy, restrained borders and a single RED primary-action treatment.
+- **Five-item navigation retained**: Quét, Nâng cao, Nhật ký, Bản quyền and Trợ giúp.
+- **Publisher status remains transparent**: without a CA-issued certificate, the Setup and Portable packages are unsigned and Windows may display Unknown Publisher.
+- **Existing protection services retained**: Defender scanning, Office/Macro, Windows Security, Quarantine, AI Defense, PC Center, reporting, licensing and update checks.
 
 - **Unified interface**: consistent light visual language across Dashboard, AI Defense and PC Center; compact responsive windows; clear active navigation; styled controls and cards.
 - **AI Defense tabs**: explicit header template to prevent theme-dependent blank tabs; file analysis and assistant pages use matching cards, fields and buttons.
@@ -29,7 +30,7 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 
 ## Refined desktop experience
 
-RED SHIELD 3.7 is arranged around the scan task rather than a dashboard of oversized cards. The home screen presents three scan scopes, a compact custom target list, a single red circular scan action and a readable status panel. Scan results and scan history live in the Nhật ký workspace. The five-item bottom navigation remains visible across the main window. The layout studies publicly available Bkav scan-screen patterns—clear scan-scope choices, one primary action and a stable lower navigation bar—while retaining RED SHIELD's own red/white/gray palette, wording, code, assets and Microsoft Defender engine. The previously supplied BkavPro.exe is an online setup bootstrapper rather than the complete desktop client, so the public screenshots and product guidance are the available visual reference for the full Bkav interface.
+RED SHIELD 3.8 gives the scan task a deliberate visual order: choose a scan scope at the left, use the single red QUÉT/DỪNG action at the right, and read only the live status needed to understand the current task. The custom path list is revealed only for custom scans. The idle screen no longer reserves space for an empty list or exposes technical result codes as primary content. Header shortcuts and the five-item lower navigation are aligned to a compact grid. The redesign studies Bkav's publicly documented scan hierarchy while retaining RED SHIELD's independent branding, colors, wording, assets and Microsoft Defender engine.
 
 ## Macro scanning and cleaning scope
 
@@ -55,6 +56,6 @@ Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionall
 
 ## Build
 
-Push to main or run **Actions → Build RED SHIELD 3.7.0 Refined Red Security UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
+Push to main or run **Actions → Build RED SHIELD 3.8.0 Refined Red Security UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
 Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.

@@ -8,7 +8,7 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 [xml]$null = $app
 [xml]$null = $main
 
-foreach ($expected in @('RED SHIELD 3.7.0', 'INTERNET SECURITY')) {
+foreach ($expected in @('RED SHIELD 3.8.0', 'INTERNET SECURITY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -26,7 +26,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.7.0 · Phòng thủ AI',
+    'RED SHIELD 3.8.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -52,7 +52,7 @@ foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.7.0 · Trung tâm PC',
+    'RED SHIELD 3.8.0 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
@@ -81,10 +81,10 @@ foreach ($expected in @(
 )) {
     if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
 }
-foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanResultSummaryText', 'ScanResultsList', 'ScanHistoryList')) {
+foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Checked="ScanMode_Changed"', 'ScanTargetPickerPanel', 'ScanModeHint', 'Visibility="Collapsed"', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Click="GoSecurity_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanTargetText', 'ScanProgress', 'ScanResultSummaryText', 'CẦN HỖ TRỢ?', 'HƯỚNG DẪN', 'ScanResultsList', 'ScanHistoryList')) {
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
-foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'private void StartSelectedScanMode_Click(', 'ScanModePanel.IsEnabled = !busy;', 'ScanCustomOption.IsChecked = true;', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HelpPage.Visibility = page == "Help"')) {
+foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'private void ScanMode_Changed(', 'private void UpdateScanModeLayout()', 'UpdateScanModeLayout();', 'private void StartSelectedScanMode_Click(', 'ScanModePanel.IsEnabled = !busy;', 'ScanTargetPickerPanel.IsEnabled = !busy;', 'ScanCustomOption.IsChecked = true;', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HeaderLicenseStatusText.ToolTip =', 'CHƯA KÍCH HOẠT', 'ScanModeHint.Text =', 'UpdateScanModeLayout();', 'HelpPage.Visibility = page == "Help"')) {
     if (-not (Get-Content -Raw '.\Wpf\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
 }
 
@@ -98,4 +98,4 @@ foreach ($oldColor in @('#F0781E', '#DB6817')) {
 }
 if (-not $app.Contains('#C91E3A')) { throw 'Primary RED accent missing.' }
 
-Write-Host 'RED SHIELD 3.7.0 validation passed: compact five-item shell, red design system, scan state, Office/Macro and retained security/PC workspaces.'
+Write-Host 'RED SHIELD 3.8.0 validation passed: crafted flat scan modes, conditional custom picker, compact header, RED primary action, five-item navigation and retained security/PC workspaces.'
