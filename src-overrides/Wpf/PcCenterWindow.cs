@@ -20,7 +20,7 @@ public sealed class PcCenterWindow : Window
     private static readonly Color BackgroundColor = Color.FromRgb(241, 243, 244);
     private static readonly Color PanelColor = Color.FromRgb(255, 255, 255);
     private static readonly Color PanelAltColor = Color.FromRgb(247, 249, 252);
-    private static readonly Color AccentColor = Color.FromRgb(201, 30, 58);
+    private static readonly Color AccentColor = Color.FromRgb(13, 105, 117);
     private static readonly Color GreenColor = Color.FromRgb(22, 134, 91);
     private static readonly Color MutedColor = Color.FromRgb(100, 116, 139);
     private static readonly Color TextColor = Color.FromRgb(30, 41, 59);
@@ -40,7 +40,7 @@ public sealed class PcCenterWindow : Window
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.9.0 · Trung tâm PC";
+        Title = "KHÁNG SINH VIRUS 4.0.0 · Trung tâm PC";
         Width = 1160;
         Height = 780;
         MinWidth = 900;
@@ -66,7 +66,7 @@ public sealed class PcCenterWindow : Window
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(66, 73, 78)), Margin = new Thickness(0) };
+        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(11, 27, 46)), Margin = new Thickness(0) };
         var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 18) };
         brand.Children.Add(new Border
         {
@@ -76,7 +76,7 @@ public sealed class PcCenterWindow : Window
             Background = Brush(AccentColor),
             Child = new TextBlock
             {
-                Text = "D",
+                Text = "K",
                 FontSize = 20,
                 FontWeight = FontWeights.Black,
                 Foreground = Brushes.White,
@@ -87,15 +87,15 @@ public sealed class PcCenterWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "RED SHIELD",
-            FontSize = 15,
+            Text = "KHÁNG SINH VIRUS",
+            FontSize = 12,
             FontWeight = FontWeights.ExtraBold,
             Foreground = Brushes.White,
             Margin = new Thickness(0, 8, 0, 1)
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  3.9.0",
+            Text = "TRUNG TÂM PC  ·  4.0.0",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(Color.FromRgb(148, 163, 184))
@@ -122,8 +122,8 @@ public sealed class PcCenterWindow : Window
         var bottom = new StackPanel { Margin = new Thickness(12, 10, 12, 12) };
         bottom.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(49, 56, 60)),
-            BorderBrush = Brush(Color.FromRgb(84, 94, 99)),
+            Background = Brush(Color.FromRgb(16, 40, 64)),
+            BorderBrush = Brush(Color.FromRgb(36, 68, 91)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
             Padding = new Thickness(9),
@@ -152,7 +152,7 @@ public sealed class PcCenterWindow : Window
         var headerText = new StackPanel();
         headerText.Children.Add(new TextBlock
         {
-            Text = "RED SHIELD  /  WINDOWS DEVICE CENTER",
+            Text = "KHÁNG SINH VIRUS  /  WINDOWS DEVICE CENTER",
             FontSize = 8,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(AccentColor),
@@ -254,7 +254,7 @@ public sealed class PcCenterWindow : Window
                 break;
             case "Usage":
                 _pageTitle.Text = "Thời gian sử dụng";
-                _pageSubtitle.Text = "Thống kê ứng dụng đang ở cửa sổ đang hoạt động trong thời gian RED SHIELD chạy.";
+                _pageSubtitle.Text = "Thống kê ứng dụng đang ở cửa sổ đang hoạt động trong thời gian KHÁNG SINH VIRUS chạy.";
                 SetPageContent(BuildUsagePage());
                 break;
             case "Cleanup":
@@ -264,7 +264,7 @@ public sealed class PcCenterWindow : Window
                 break;
             case "Guide":
                 _pageTitle.Text = "Hướng dẫn sử dụng";
-                _pageSubtitle.Text = "Làm quen với các khu vực và quy trình sử dụng RED SHIELD.";
+                _pageSubtitle.Text = "Làm quen với các khu vực và quy trình sử dụng KHÁNG SINH VIRUS.";
                 SetPageContent(BuildGuidePage());
                 break;
         }
@@ -285,8 +285,8 @@ public sealed class PcCenterWindow : Window
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush(Color.FromRgb(87, 40, 50)) : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush(Color.FromRgb(138, 59, 77)) : Brushes.Transparent;
+            button.Background = selected ? Brush(Color.FromRgb(13, 105, 117)) : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush(Color.FromRgb(13, 105, 117)) : Brushes.Transparent;
             if (button.Content is StackPanel content && content.Children.Count > 0 &&
                 content.Children[0] is TextBlock icon)
             {
@@ -314,17 +314,17 @@ public sealed class PcCenterWindow : Window
             Height = 52,
             CornerRadius = new CornerRadius(5),
             Background = Brushes.White,
-            BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
+            BorderBrush = Brush(Color.FromRgb(223, 247, 243)),
             BorderThickness = new Thickness(1),
             Margin = new Thickness(12, 0, 0, 0),
-            Child = new TextBlock { Text = "D", FontSize = 31, FontWeight = FontWeights.Black, Foreground = Brush(AccentColor), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center }
+            Child = new TextBlock { Text = "K", FontSize = 31, FontWeight = FontWeights.Black, Foreground = Brush(AccentColor), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, TextAlignment = TextAlignment.Center }
         };
         Grid.SetColumn(heroMark, 1);
         heroGrid.Children.Add(heroMark);
         stack.Children.Add(new Border
         {
             Background = Brush(Color.FromRgb(255, 246, 247)),
-            BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
+            BorderBrush = Brush(Color.FromRgb(223, 247, 243)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
             Padding = new Thickness(14),
@@ -338,7 +338,7 @@ public sealed class PcCenterWindow : Window
         cards.Children.Add(MetricCard("CPU", hw?.CpuName ?? "--", hw is null ? "Chưa đọc" : hw.LogicalProcessors.ToString() + " luồng xử lý", Color.FromRgb(72, 133, 204)));
         cards.Children.Add(MetricCard("RAM", hw is null ? "--" : FormatBytes(hw.TotalRamBytes), hw is null ? "Chưa đọc" : $"Đang dùng {_assessment!.MemoryLoadPercent}%", GreenColor));
         cards.Children.Add(MetricCard("Ổ HỆ THỐNG", hw?.Drives.FirstOrDefault(x => x.Name.StartsWith("C", StringComparison.OrdinalIgnoreCase)) is { } drive
-            ? $"{drive.FreePercent:F0}% trống" : "Chưa đọc", "Dung lượng còn lại", Color.FromRgb(185, 133, 42)));
+            ? $"{drive.FreePercent:F0}% trống" : "Chưa đọc", "Dung lượng còn lại", Color.FromRgb(24, 183, 164)));
         stack.Children.Add(cards);
 
         stack.Children.Add(Card(new StackPanel
@@ -456,8 +456,8 @@ public sealed class PcCenterWindow : Window
             {
                 var accent = issue.Severity switch
                 {
-                    "critical" => Color.FromRgb(201, 30, 58),
-                    "warning" => Color.FromRgb(185, 133, 42),
+                    "critical" => Color.FromRgb(13, 105, 117),
+                    "warning" => Color.FromRgb(24, 183, 164),
                     "success" => GreenColor,
                     _ => Color.FromRgb(72, 133, 204)
                 };
@@ -479,7 +479,7 @@ public sealed class PcCenterWindow : Window
 
         var info = Card(new TextBlock
         {
-            Text = "Cách đo: RED SHIELD lấy ứng dụng đang ở cửa sổ đang hoạt động và thời gian idle của Windows theo chu kỳ 5 giây. Chỉ ghi tên tiến trình và thời lượng; không ghi tiêu đề cửa sổ, phím bấm, URL hay nội dung tài liệu. Bộ theo dõi chỉ hoạt động khi RED SHIELD đang chạy.",
+            Text = "Cách đo: KHÁNG SINH VIRUS lấy ứng dụng đang ở cửa sổ đang hoạt động và thời gian idle của Windows theo chu kỳ 5 giây. Chỉ ghi tên tiến trình và thời lượng; không ghi tiêu đề cửa sổ, phím bấm, URL hay nội dung tài liệu. Bộ theo dõi chỉ hoạt động khi KHÁNG SINH VIRUS đang chạy.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
             Foreground = Brush(MutedColor)
@@ -488,7 +488,7 @@ public sealed class PcCenterWindow : Window
 
         var limitPanel = new StackPanel();
         limitPanel.Children.Add(SectionLabel("GIỚI HẠN SỬ DỤNG MỖI NGÀY"));
-        limitPanel.Children.Add(BodyText("Đặt ngưỡng nhắc nhở theo ứng dụng. RED SHIELD hiển thị khi vượt ngưỡng trong PC Center; không tự đóng hoặc chặn ứng dụng.", 10));
+        limitPanel.Children.Add(BodyText("Đặt ngưỡng nhắc nhở theo ứng dụng. KHÁNG SINH VIRUS hiển thị khi vượt ngưỡng trong PC Center; không tự đóng hoặc chặn ứng dụng.", 10));
         var limitControls = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
         var appPicker = new ComboBox
         {
@@ -587,7 +587,7 @@ public sealed class PcCenterWindow : Window
                 SectionLabel("DỌN DẸP CÓ KIỂM SOÁT"),
                 new TextBlock
                 {
-                    Text = "RED SHIELD chỉ đề xuất tệp tạm cũ và cache có thể tạo lại của Windows, Edge, Chrome và DirectX. Bạn xem trước số lượng, dung lượng và nhóm tệp trước khi xác nhận.",
+                    Text = "KHÁNG SINH VIRUS chỉ đề xuất tệp tạm cũ và cache có thể tạo lại của Windows, Edge, Chrome và DirectX. Bạn xem trước số lượng, dung lượng và nhóm tệp trước khi xác nhận.",
                     FontSize = 10,
                     Foreground = Brush(TextColor),
                     TextWrapping = TextWrapping.Wrap,
@@ -657,9 +657,9 @@ public sealed class PcCenterWindow : Window
     private UIElement BuildGuidePage()
     {
         var stack = NewPageStack();
-        AddGuideItem(stack, "01", "Kiểm tra sức khỏe máy", "Mở mục Sức khỏe máy tính và nhấn Quét sức khỏe toàn diện. RED SHIELD đọc CPU, RAM, Windows, ổ đĩa, Defender, Firewall và các vấn đề có thể xác minh. Mỗi vấn đề đi kèm lý do và cách khắc phục.");
+        AddGuideItem(stack, "01", "Kiểm tra sức khỏe máy", "Mở mục Sức khỏe máy tính và nhấn Quét sức khỏe toàn diện. KHÁNG SINH VIRUS đọc CPU, RAM, Windows, ổ đĩa, Defender, Firewall và các vấn đề có thể xác minh. Mỗi vấn đề đi kèm lý do và cách khắc phục.");
         AddGuideItem(stack, "02", "Phân tích hoặc quét tệp", "Mở AI Defense → Phân tích tệp. Chế độ nhanh chỉ là triage tĩnh trên mẫu và hash. Khi cần kiểm tra toàn bộ nội dung, chọn Quét sâu bằng Microsoft Defender; kết quả Defender là nguồn xác minh malware chính.");
-        AddGuideItem(stack, "03", "Xem thời gian ứng dụng", "Mở Thời gian sử dụng để xem thời gian ứng dụng ở cửa sổ đang hoạt động. Theo dõi bắt đầu khi RED SHIELD đang chạy và dừng khi đóng phần mềm. Thống kê chỉ lưu tên tiến trình và thời lượng.");
+        AddGuideItem(stack, "03", "Xem thời gian ứng dụng", "Mở Thời gian sử dụng để xem thời gian ứng dụng ở cửa sổ đang hoạt động. Theo dõi bắt đầu khi KHÁNG SINH VIRUS đang chạy và dừng khi đóng phần mềm. Thống kê chỉ lưu tên tiến trình và thời lượng.");
         AddGuideItem(stack, "04", "Dọn cache mà không đụng dữ liệu cá nhân", "Nhấn Phân tích cache để xem trước. Chỉ sau khi đọc danh sách và dung lượng mới nhấn Dọn. Không xóa Documents, Desktop, Downloads, cookie, lịch sử hoặc mật khẩu trình duyệt.");
         AddGuideItem(stack, "05", "Đọc báo cáo và lịch sử", "Dùng lịch sử quét, lịch sử mối đe dọa và báo cáo PDF để kiểm tra việc đã làm. Điểm PC Health không phải chứng nhận máy sạch hay kết quả benchmark.");
         AddGuideItem(stack, "06", "Quyền riêng tư AI", "AI phân tích tĩnh tại máy. Trợ lý cloud chỉ gửi dữ liệu sau khi bạn bật tùy chọn; không gửi nội dung tệp. Hãy chỉ dùng API key của chính bạn và không nhập dữ liệu bí mật.");
@@ -668,7 +668,7 @@ public sealed class PcCenterWindow : Window
             Text = "Khuyến nghị: giữ Microsoft Defender Bảo vệ thời gian thực và Tường lửa Windows bật. Không làm theo hướng dẫn yêu cầu tắt các lớp bảo vệ này để “sửa lỗi”.",
             FontSize = 10,
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Brush(Color.FromRgb(143, 94, 25))
+            Foreground = Brush(Color.FromRgb(13, 105, 117))
         }));
         return NewScroll(stack);
     }
@@ -793,7 +793,7 @@ public sealed class PcCenterWindow : Window
         border.MouseEnter += (_, _) =>
         {
             border.Background = Brush(Color.FromRgb(255, 250, 251));
-            border.BorderBrush = Brush(Color.FromRgb(246, 205, 213));
+            border.BorderBrush = Brush(Color.FromRgb(223, 247, 243));
         };
         border.MouseLeave += (_, _) =>
         {
@@ -860,7 +860,7 @@ public sealed class PcCenterWindow : Window
         var limits = _usage.GetDailyLimits();
         if (rows.Count == 0)
         {
-            panel.Children.Add(BodyText("Chưa có dữ liệu. Hãy để RED SHIELD chạy trong lúc sử dụng máy để bắt đầu ghi nhận.", 10));
+            panel.Children.Add(BodyText("Chưa có dữ liệu. Hãy để KHÁNG SINH VIRUS chạy trong lúc sử dụng máy để bắt đầu ghi nhận.", 10));
             return;
         }
 
@@ -1001,7 +1001,7 @@ public sealed class PcCenterWindow : Window
         new((Color)ColorConverter.ConvertFromString(color)!);
 
     private static Color ScoreColor(int score) =>
-        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(185, 133, 42) : AccentColor;
+        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(24, 183, 164) : AccentColor;
 
     private static string FormatBytes(ulong bytes) => bytes < 1024UL * 1024 * 1024
         ? $"{bytes / 1024d / 1024:F1} MB"
@@ -1022,7 +1022,7 @@ public sealed class PcCenterWindow : Window
 }
 
 /// <summary>
-/// Small, low-cost motion primitives shared by all RED SHIELD workspaces.
+/// Small, low-cost motion primitives shared by all KHÁNG SINH VIRUS workspaces.
 /// Honors the Windows client-area animation preference and never runs a perpetual animation.
 /// </summary>
 internal static class RedShieldUiMotion
