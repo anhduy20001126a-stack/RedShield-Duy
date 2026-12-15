@@ -381,17 +381,18 @@ $targetMarker = '                  var targetSnapshot = targets?.ToArray() ?? Ar
 if (-not $code.Contains('StartScanClock(scanType, targetSnapshot);')) {
     $code = Replace-Once $code $targetMarker ($targetMarker + [Environment]::NewLine + '                  StartScanClock(scanType, targetSnapshot);') 'bắt đầu đồng hồ khi quét'
 }
-$summaryPattern = '(?m)^ {22}var summary = \$"Đã kết thúc \{scanType\}:.*?;"'
+$summaryPattern = '(?m)^\s+var summary = \$"Đã kết thúc \{scanType\}:.*?;"'
 if (-not $code.Contains('ScanResultSummaryText.Text = summary;')) {
-    $code = [regex]::Replace($code, $summaryPattern, {
-        param($m)
-        $m.Value + [Environment]::NewLine +
-'                      _lastScanSummary = summary;
+    $summaryMatch = [regex]::Match($code, $summaryPattern)
+    if (-not $summaryMatch.Success) { throw 'Không tìm thấy dòng tóm tắt cuối của RunScanWithHistoryAsync.' }
+    $summaryExtras = @'
+                      _lastScanSummary = summary;
                       ScanResultSummaryText.Text = summary;
                       ScanExitCodeText.Text = report.Items.Count == 0 ? "Không có mã trả về" : string.Join(", ", report.Items.Select(x => x.ExitCode).Distinct());
                       ScanScopeText.Text = targetSnapshot.Length > 0 ? $"{targetSnapshot.Length} đường dẫn đã chọn" : scanType;
-                      ScanProtectionText.Text = "Theo chính sách Microsoft Defender";'
-    }, 1)
+                      ScanProtectionText.Text = "Theo chính sách Microsoft Defender";
+'@
+    $code = $code.Replace($summaryMatch.Value, $summaryMatch.Value + [Environment]::NewLine + $summaryExtras.TrimEnd())
 }
 $cancelMarker = '                      const string summary = "Đã gửi yêu cầu hủy. RED SHIELD đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";'
 if ($code.Contains($cancelMarker) -and -not $code.Contains('ScanExitCodeText.Text = "Đã hủy";')) {
@@ -453,8 +454,9 @@ if (-not $code.Contains('private void BottomNav_Click(')) {
     $navMarker = '    private void Nav_Click(object sender, RoutedEventArgs e)'
     $code = Replace-Once $code $navMarker ($navMethods + $navMarker) 'thêm sự kiện điều hướng đáy'
 }
-$code = $code.Replace('        if (page == "Quarantine") _ = RefreshQuarantineAsync();',
-                      '        if (page == "Quarantine") _ = RefreshQuarantineAsync();' + [Environment]::NewLine + '        RefreshBottomNavigation(page);')
+if (-not $code.Contains('RefreshBottomNavigation(page);')) {
+    $code = Replace-Once $code '        if (page == "Quarantine") _ = RefreshQuarantineAsync();' ('        if (page == "Quarantine") _ = RefreshQuarantineAsync();' + [Environment]::NewLine + '        RefreshBottomNavigation(page);') 'đồng bộ trạng thái thanh dưới'
+}
 $bottomMethodPattern = '(?s)    private void RefreshBottomNavigation\(string page\)\s*\{.*?\n    \}'
 $bottomMethod = @'
     private void RefreshBottomNavigation(string page)
