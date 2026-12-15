@@ -7,8 +7,24 @@ $usage = Get-Content -Raw '.\Wpf\Services\AppUsageService.cs'
 
 [xml]$null = $app
 [xml]$null = $main
+[xml]$projectXml = Get-Content -Raw '.\Wpf\RedShield.Desktop.csproj'
 
-foreach ($expected in @('RED SHIELD 3.8.0', 'INTERNET SECURITY')) {
+$authorGroup = $projectXml.SelectSingleNode('/Project/PropertyGroup[@Label="RED SHIELD Author Metadata"]')
+if ($null -eq $authorGroup) { throw 'Assembly author metadata group is missing.' }
+foreach ($propertyName in @('AssemblyTitle', 'Product', 'Company', 'Authors', 'Copyright')) {
+    $property = $authorGroup.SelectSingleNode('./' + $propertyName)
+    if ($null -eq $property -or [string]::IsNullOrWhiteSpace($property.InnerText)) {
+        throw "Assembly author metadata is missing: $propertyName"
+    }
+}
+if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy') {
+    throw 'Assembly company must identify Nguyễn Anh Duy.'
+}
+if ($authorGroup.SelectSingleNode('./Authors').InnerText -ne 'Nguyễn Anh Duy') {
+    throw 'Assembly authors must identify Nguyễn Anh Duy.'
+}
+
+foreach ($expected in @('RED SHIELD 3.8.0', 'INTERNET SECURITY', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
