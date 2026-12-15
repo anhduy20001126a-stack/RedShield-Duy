@@ -40,6 +40,6 @@ Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionall
 
 ## Build
 
-Push to main or run **Actions → Build RED SHIELD 3.3 Premium UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
+Push to main or run **Actions → Build RED SHIELD 3.5.0 BKAV-inspired UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
 Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.
