@@ -323,7 +323,7 @@ public sealed class PcCenterWindow : Window
         heroGrid.Children.Add(heroMark);
         stack.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(255, 246, 247)),
+            Background = Brush(Color.FromRgb(236, 250, 248)),
             BorderBrush = Brush(Color.FromRgb(223, 247, 243)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
