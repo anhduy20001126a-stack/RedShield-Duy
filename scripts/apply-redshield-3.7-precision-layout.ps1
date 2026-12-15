@@ -55,34 +55,22 @@ $scanPage = @'
    </StackPanel>
    <StackPanel x:Name="ScanModePanel" Grid.Row="1">
     <RadioButton x:Name="ScanQuickOption" GroupName="ScanMode" IsChecked="True" Style="{StaticResource ScanModeRadio}" Margin="0,0,0,6">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <TextBlock Text="◉" FontSize="20" Foreground="#C91E3A" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+     <StackPanel VerticalAlignment="Center">
        <TextBlock Text="Quét nhanh" FontSize="12" FontWeight="Bold" Foreground="#30363A"/>
        <TextBlock Text="Kiểm tra các khu vực Windows thường bị mã độc tác động." FontSize="10" Foreground="#727A80" Margin="0,2,0,0" TextWrapping="Wrap"/>
       </StackPanel>
-     </Grid>
     </RadioButton>
     <RadioButton x:Name="ScanFullOption" GroupName="ScanMode" Style="{StaticResource ScanModeRadio}" Margin="0,0,0,6">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <TextBlock Text="▣" FontSize="19" Foreground="#C91E3A" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+     <StackPanel VerticalAlignment="Center">
        <TextBlock Text="Toàn bộ máy" FontSize="12" FontWeight="Bold" Foreground="#30363A"/>
        <TextBlock Text="Kiểm tra toàn bộ hệ thống; có thể mất nhiều thời gian." FontSize="10" Foreground="#727A80" Margin="0,2,0,0" TextWrapping="Wrap"/>
       </StackPanel>
-     </Grid>
     </RadioButton>
     <RadioButton x:Name="ScanCustomOption" GroupName="ScanMode" Style="{StaticResource ScanModeRadio}" Margin="0,0,0,0">
-     <Grid>
-      <Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-      <TextBlock Text="⌕" FontSize="23" Foreground="#C91E3A" VerticalAlignment="Center" HorizontalAlignment="Center"/>
-      <StackPanel Grid.Column="1" VerticalAlignment="Center">
+     <StackPanel VerticalAlignment="Center">
        <TextBlock Text="Chọn tệp hoặc thư mục" FontSize="12" FontWeight="Bold" Foreground="#30363A"/>
        <TextBlock Text="Chỉ quét những vị trí bạn chỉ định." FontSize="10" Foreground="#727A80" Margin="0,2,0,0"/>
       </StackPanel>
-     </Grid>
     </RadioButton>
    </StackPanel>
    <Border x:Name="ScanTargetPickerPanel" Grid.Row="2" BorderBrush="#D9DDE0" BorderThickness="1" Background="#FBFBFB" CornerRadius="4" Padding="10" Margin="0,10,0,0">
@@ -307,6 +295,8 @@ $navMarkup = @'
  </UniformGrid>
 </Border>
 '@
+$navMarkup = $navMarkup.Replace('FontFamily="Segoe MDL2 Assets" FontSize="21"', 'FontFamily="Segoe MDL2 Assets" Foreground="#F5F6F6" FontSize="21"')
+$navMarkup = $navMarkup.Replace('FontSize="10" FontWeight="SemiBold"', 'Foreground="#F5F6F6" FontSize="10" FontWeight="SemiBold"')
 $newNav = New-XamlNode $mainXml $navMarkup
 [void]$oldNav.ParentNode.ReplaceChild($newNav, $oldNav)
 
@@ -367,6 +357,9 @@ if ($null -eq $circleBorder) { throw 'Không tìm thấy vòng tròn nút quét 
 $circleBorder.SetAttribute('Width', '130')
 $circleBorder.SetAttribute('Height', '130')
 $circleBorder.SetAttribute('CornerRadius', '65')
+$circlePresenter = $circleBorder.SelectSingleNode("./*[local-name()='ContentPresenter']")
+if ($null -eq $circlePresenter) { throw 'Không tìm thấy ContentPresenter của nút quét.' }
+$circlePresenter.SetAttribute('TextElement.Foreground', '{TemplateBinding Foreground}')
 
 $scanRadioStyle = @'
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
