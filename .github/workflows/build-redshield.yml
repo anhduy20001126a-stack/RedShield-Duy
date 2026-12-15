@@ -1259,14 +1259,15 @@ jobs:
             Write-Host 'Release is eligible: all RED SHIELD executables have valid Authenticode signatures.'
           } else {
             "signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-            Write-Warning 'Release skipped: configure a CA-issued code-signing PFX in RED_SHIELD_SIGNING_CERT_BASE64 and RED_SHIELD_SIGNING_CERT_PASSWORD. Unsigned CI artifacts remain available for testing.'
+            Write-Warning 'No trusted Authenticode signature found. The release will be published as UNSIGNED and Windows may display Unknown Publisher.'
           }
 
       - name: Publish GitHub Release for version tags
-        if: (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) && steps.authenticode.outputs.signed == 'true'
+        if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}
+          RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
           $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.6.0' } else { $env:GITHUB_REF_NAME }
@@ -1276,7 +1277,19 @@ jobs:
           $portable = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Portable_x64.zip' -File | Select-Object -First 1
           if (-not $setup -or -not $portable) { throw 'Release installer or portable package is missing.' }
           $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
-          gh release create $tag $assets --title "RED SHIELD $tag" --notes "RED SHIELD 3.6.0: giao diện RED tông đỏ-trắng-xám, bố cục quét chi tiết hai cột, thanh điều hướng dưới 5 mục Quét/Nâng cao/Nhật ký/Bản quyền/Trợ giúp, đồng hồ và tóm tắt kết quả lấy từ Microsoft Defender; giữ công cụ Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center."
+          $signatureNote = if ($env:RED_SHIELD_AUTHENTICODE_SIGNED -eq 'true') {
+            'CHỮ KÝ AUTHENTICODE: HỢP LỆ. Thông tin nhà phát hành được xác minh từ chứng thư ký số.'
+          } else {
+            'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
+          }
+          $releaseNotes = @"
+RED SHIELD 3.6.0: giao diện RED tông đỏ-trắng-xám, bố cục quét chi tiết hai cột, thanh điều hướng 5 mục Quét/Nâng cao/Nhật ký/Bản quyền/Trợ giúp; giữ công cụ Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center.
+
+$signatureNote
+
+Bộ cài và Portable đi kèm tệp SHA-256. Việc vượt qua CI không phải chứng nhận độc lập rằng phần mềm không có mã độc. Microsoft Defender vẫn là engine quét mã độc chính.
+"@
+          gh release create $tag $assets --title "RED SHIELD $tag" --notes $releaseNotes
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed: $LASTEXITCODE" }
 
 
