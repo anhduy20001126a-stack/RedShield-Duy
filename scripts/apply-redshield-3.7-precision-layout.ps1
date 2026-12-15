@@ -30,8 +30,8 @@ function Set-StyleValue([System.Xml.XmlNode]$Resources, [string]$Key, [string]$P
 $mainPath = '.\Wpf\MainWindow.xaml'
 $appPath = '.\Wpf\App.xaml'
 $codePath = '.\Wpf\MainWindow.xaml.cs'
-$aiPath = '.\src-overrides\Wpf\AiDefenseWindow.cs'
-$pcPath = '.\src-overrides\Wpf\PcCenterWindow.cs'
+$aiPath = '.\Wpf\AiDefenseWindow.cs'
+$pcPath = '.\Wpf\PcCenterWindow.cs'
 
 # --- Main scan workspace: simple two-pane composition, scan scope at left and primary action at right. ---
 $mainXml = [System.Xml.XmlDocument]::new()
