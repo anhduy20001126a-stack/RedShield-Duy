@@ -882,7 +882,7 @@ public sealed class PcCenterWindow : Window
                 Text = timeLabel,
                 FontSize = 9,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brush(exceeded ? Color.FromRgb(240, 120, 30) : GreenColor),
+                Foreground = Brush(exceeded ? AccentColor : GreenColor),
                 VerticalAlignment = VerticalAlignment.Center
             };
             Grid.SetColumn(time, 1);
@@ -920,7 +920,7 @@ public sealed class PcCenterWindow : Window
                 Text = number,
                 FontSize = 10,
                 FontWeight = FontWeights.Bold,
-                Foreground = Brush(Color.FromRgb(240, 120, 30)),
+                Foreground = Brush(AccentColor),
                 HorizontalAlignment = HorizontalAlignment.Center,
                 VerticalAlignment = VerticalAlignment.Center
             }
@@ -1001,7 +1001,7 @@ public sealed class PcCenterWindow : Window
         new((Color)ColorConverter.ConvertFromString(color)!);
 
     private static Color ScoreColor(int score) =>
-        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(185, 133, 42) : Color.FromRgb(240, 120, 30);
+        score >= 85 ? GreenColor : score >= 65 ? Color.FromRgb(185, 133, 42) : AccentColor;
 
     private static string FormatBytes(ulong bytes) => bytes < 1024UL * 1024 * 1024
         ? $"{bytes / 1024d / 1024:F1} MB"
