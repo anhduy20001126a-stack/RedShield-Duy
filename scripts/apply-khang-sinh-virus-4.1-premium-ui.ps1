@@ -26,16 +26,9 @@ $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $appPath = '.\Wpf\App.xaml'
 $aiPath = '.\Wpf\AiDefenseWindow.cs'
 $pcPath = '.\Wpf\PcCenterWindow.cs'
-$iconBase64Path = '.\ui-assets\ksv-shield.ico.b64'
-$iconOutputPath = '.\Assets\RedShield_2.0.ico'
-foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath, $iconBase64Path, '.\Assets')) {
+foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath)) {
     if (-not (Test-Path $path)) { throw "Thiếu tệp để áp dụng giao diện KHÁNG SINH VIRUS 4.1.0: $path" }
 }
-
-# Create the new product icon from a checked-in Base64 asset. The old assembly resource
-# path stays stable so no project/resource identifiers or installer upgrade IDs change.
-$iconBytes = [Convert]::FromBase64String((Get-Content -Raw $iconBase64Path).Trim())
-[System.IO.File]::WriteAllBytes((Join-Path $PWD $iconOutputPath), $iconBytes)
 
 # Apply the shared design tokens to WPF styles. Status colors remain semantic, while
 # brand accents move to the new brighter teal/cyan palette.
@@ -600,12 +593,6 @@ foreach ($path in $versionFiles) {
     $text = $text.Replace('4.0.0', '4.1.0')
     $text = [regex]::Replace($text, 'KhangSinhVirus_4\.0\.0', 'KhangSinhVirus_4.1.0')
     Set-Content -Path $path -Value $text -Encoding utf8
-}
-
-# Keep the stable icon resource name, but assert it now contains the premium shield asset.
-$iconCheck = [System.IO.File]::ReadAllBytes((Join-Path $PWD $iconOutputPath))
-if ($iconCheck.Length -lt 1024 -or $iconCheck[0] -ne 0 -or $iconCheck[1] -ne 0 -or $iconCheck[2] -ne 1 -or $iconCheck[3] -ne 0) {
-    throw 'Biểu tượng KHÁNG SINH VIRUS không phải tệp ICO hợp lệ.'
 }
 
 # Parse the modified XAML and assert that the shell, primary actions and existing event hooks survive.
