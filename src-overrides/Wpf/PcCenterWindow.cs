@@ -5,6 +5,9 @@ using System.Windows.Controls.Primitives;
 using System.Windows.Media;
 using System.Windows.Interop;
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
+using System.Windows.Input;
+using System.Windows.Media.Animation;
 
 namespace RedShield.Desktop;
 
@@ -17,7 +20,7 @@ public sealed class PcCenterWindow : Window
     private static readonly Color BackgroundColor = Color.FromRgb(241, 243, 244);
     private static readonly Color PanelColor = Color.FromRgb(255, 255, 255);
     private static readonly Color PanelAltColor = Color.FromRgb(247, 249, 252);
-    private static readonly Color AccentColor = Color.FromRgb(240, 120, 30);
+    private static readonly Color AccentColor = Color.FromRgb(201, 30, 58);
     private static readonly Color GreenColor = Color.FromRgb(22, 134, 91);
     private static readonly Color MutedColor = Color.FromRgb(100, 116, 139);
     private static readonly Color TextColor = Color.FromRgb(30, 41, 59);
@@ -37,7 +40,7 @@ public sealed class PcCenterWindow : Window
 
     public PcCenterWindow()
     {
-        Title = "RED SHIELD 3.5.0 · Trung tâm PC";
+        Title = "RED SHIELD 3.9.0 · Trung tâm PC";
         Width = 1160;
         Height = 780;
         MinWidth = 900;
@@ -51,6 +54,7 @@ public sealed class PcCenterWindow : Window
         Loaded += async (_, _) =>
         {
             WindowLayoutHelper.FitToWorkArea(this, 1160, 780, 900, 600);
+            RedShieldUiMotion.AttachButtons(this);
             _usage.Start();
             await RefreshAssessmentAsync();
         };
@@ -62,7 +66,7 @@ public sealed class PcCenterWindow : Window
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
         shell.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(119, 129, 135)), Margin = new Thickness(0) };
+        var sidebar = new DockPanel { LastChildFill = true, Background = Brush(Color.FromRgb(66, 73, 78)), Margin = new Thickness(0) };
         var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 18) };
         brand.Children.Add(new Border
         {
@@ -91,7 +95,7 @@ public sealed class PcCenterWindow : Window
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  3.5.0",
+            Text = "TRUNG TÂM PC  ·  3.9.0",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(Color.FromRgb(148, 163, 184))
@@ -105,13 +109,21 @@ public sealed class PcCenterWindow : Window
         nav.Children.Add(NavButton("◷", "Thời gian sử dụng", "Usage"));
         nav.Children.Add(NavButton("✧", "Dọn cache an toàn", "Cleanup"));
         nav.Children.Add(NavButton("?", "Hướng dẫn sử dụng", "Guide"));
-        sidebar.Children.Add(nav);
+        sidebar.Children.Add(new ScrollViewer
+        {
+            Content = nav,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            CanContentScroll = false,
+            PanningMode = PanningMode.VerticalOnly,
+            Background = Brushes.Transparent
+        });
 
         var bottom = new StackPanel { Margin = new Thickness(12, 10, 12, 12) };
         bottom.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(86, 96, 101)),
-            BorderBrush = Brush(Color.FromRgb(119, 137, 142)),
+            Background = Brush(Color.FromRgb(49, 56, 60)),
+            BorderBrush = Brush(Color.FromRgb(84, 94, 99)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
             Padding = new Thickness(9),
@@ -218,7 +230,7 @@ public sealed class PcCenterWindow : Window
         button.MouseEnter += (_, _) =>
         {
             if (!string.Equals(_currentPage, page, StringComparison.Ordinal))
-                button.Background = Brush(Color.FromRgb(27, 42, 62));
+                button.Background = Brush(Color.FromRgb(75, 48, 54));
         };
         button.MouseLeave += (_, _) => RefreshNavigationState(_currentPage);
         _navButtons[page] = button;
@@ -233,31 +245,38 @@ public sealed class PcCenterWindow : Window
             case "Home":
                 _pageTitle.Text = "Tổng quan máy tính";
                 _pageSubtitle.Text = "Thông số thiết bị, sức khỏe hệ thống và tác vụ thường dùng.";
-                _pageHost.Content = BuildHomePage();
+                SetPageContent(BuildHomePage());
                 break;
             case "Health":
                 _pageTitle.Text = "Sức khỏe máy tính";
                 _pageSubtitle.Text = "Đánh giá dựa trên dữ liệu hệ thống có thể xác minh và đề xuất khắc phục.";
-                _pageHost.Content = BuildHealthPage();
+                SetPageContent(BuildHealthPage());
                 break;
             case "Usage":
                 _pageTitle.Text = "Thời gian sử dụng";
                 _pageSubtitle.Text = "Thống kê ứng dụng đang ở cửa sổ đang hoạt động trong thời gian RED SHIELD chạy.";
-                _pageHost.Content = BuildUsagePage();
+                SetPageContent(BuildUsagePage());
                 break;
             case "Cleanup":
                 _pageTitle.Text = "Dọn cache an toàn";
                 _pageSubtitle.Text = "Xem trước chính xác tệp được chọn trước khi giải phóng dung lượng.";
-                _pageHost.Content = BuildCleanupPage();
+                SetPageContent(BuildCleanupPage());
                 break;
             case "Guide":
                 _pageTitle.Text = "Hướng dẫn sử dụng";
                 _pageSubtitle.Text = "Làm quen với các khu vực và quy trình sử dụng RED SHIELD.";
-                _pageHost.Content = BuildGuidePage();
+                SetPageContent(BuildGuidePage());
                 break;
         }
 
         RefreshNavigationState(page);
+    }
+
+    private void SetPageContent(UIElement content)
+    {
+        _pageHost.Content = content;
+        RedShieldUiMotion.Reveal(content);
+        RedShieldUiMotion.AttachButtons(content);
     }
 
     private void RefreshNavigationState(string page)
@@ -266,8 +285,8 @@ public sealed class PcCenterWindow : Window
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush(Color.FromRgb(39, 56, 78)) : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush(Color.FromRgb(65, 88, 118)) : Brushes.Transparent;
+            button.Background = selected ? Brush(Color.FromRgb(87, 40, 50)) : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush(Color.FromRgb(138, 59, 77)) : Brushes.Transparent;
             if (button.Content is StackPanel content && content.Children.Count > 0 &&
                 content.Children[0] is TextBlock icon)
             {
@@ -304,7 +323,7 @@ public sealed class PcCenterWindow : Window
         heroGrid.Children.Add(heroMark);
         stack.Children.Add(new Border
         {
-            Background = Brush(Color.FromRgb(255, 243, 233)),
+            Background = Brush(Color.FromRgb(255, 246, 247)),
             BorderBrush = Brush(Color.FromRgb(246, 205, 213)),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
@@ -437,7 +456,7 @@ public sealed class PcCenterWindow : Window
             {
                 var accent = issue.Severity switch
                 {
-                    "critical" => Color.FromRgb(240, 120, 30),
+                    "critical" => Color.FromRgb(201, 30, 58),
                     "warning" => Color.FromRgb(185, 133, 42),
                     "success" => GreenColor,
                     _ => Color.FromRgb(72, 133, 204)
@@ -662,8 +681,8 @@ public sealed class PcCenterWindow : Window
             _assessment = await _diagnostics.RunFullAssessmentAsync();
             _status.Text = "●  ĐÃ CẬP NHẬT";
             // Keep the current page when the initial device read finishes asynchronously.
-            if (_currentPage == "Health") _pageHost.Content = BuildHealthPage();
-            else if (_currentPage == "Home") _pageHost.Content = BuildHomePage();
+            if (_currentPage == "Health") SetPageContent(BuildHealthPage());
+            else if (_currentPage == "Home") SetPageContent(BuildHomePage());
         }
         catch (Exception ex)
         {
@@ -713,7 +732,7 @@ public sealed class PcCenterWindow : Window
         {
             _cleanupPlan = await Task.Run(() => _cleanup.BuildPlan());
             _status.Text = "●  ĐÃ XEM TRƯỚC CACHE";
-            _pageHost.Content = BuildCleanupPage();
+            SetPageContent(BuildCleanupPage());
         }
         catch (Exception ex)
         {
@@ -744,7 +763,7 @@ public sealed class PcCenterWindow : Window
             MessageBox.Show(this,
                 $"Đã xóa: {result.DeletedFiles:N0} tệp\nĐã giải phóng: {FormatBytes((ulong)result.FreedBytes)}\nBỏ qua: {result.SkippedFiles:N0} tệp (đang sử dụng/không đủ quyền/thay đổi sau xem trước).",
                 "Kết quả dọn cache", MessageBoxButton.OK, MessageBoxImage.Information);
-            _pageHost.Content = BuildCleanupPage();
+            SetPageContent(BuildCleanupPage());
         }
         catch (Exception ex)
         {
@@ -999,6 +1018,120 @@ public sealed class PcCenterWindow : Window
         if (!Path.EndsInDirectorySeparator(normalized))
             normalized += Path.DirectorySeparatorChar;
         return Path.GetFullPath(path).StartsWith(normalized, StringComparison.OrdinalIgnoreCase);
+    }
+}
+
+/// <summary>
+/// Small, low-cost motion primitives shared by all RED SHIELD workspaces.
+/// Honors the Windows client-area animation preference and never runs a perpetual animation.
+/// </summary>
+internal static class RedShieldUiMotion
+{
+    private static readonly ConditionalWeakTable<Button, ScaleTransform> ButtonScales = new();
+
+    public static void AttachButtons(DependencyObject root)
+    {
+        if (root is Button button)
+            AttachButton(button);
+
+        if (root is not Visual && root is not System.Windows.Media.Media3D.Visual3D)
+            return;
+
+        int childCount;
+        try { childCount = VisualTreeHelper.GetChildrenCount(root); }
+        catch (InvalidOperationException) { return; }
+
+        for (var index = 0; index < childCount; index++)
+            AttachButtons(VisualTreeHelper.GetChild(root, index));
+    }
+
+    public static void Reveal(UIElement? element)
+    {
+        if (element is null)
+            return;
+
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            element.BeginAnimation(UIElement.OpacityProperty, null);
+            element.Opacity = 1;
+            element.RenderTransform = Transform.Identity;
+            return;
+        }
+
+        var slide = new TranslateTransform(0, 7);
+        element.RenderTransform = slide;
+        element.Opacity = 0;
+
+        var fade = new DoubleAnimation
+        {
+            To = 1,
+            Duration = TimeSpan.FromMilliseconds(175),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        };
+        var move = new DoubleAnimation
+        {
+            To = 0,
+            Duration = TimeSpan.FromMilliseconds(190),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut },
+            FillBehavior = FillBehavior.HoldEnd
+        };
+
+        element.BeginAnimation(UIElement.OpacityProperty, fade, HandoffBehavior.SnapshotAndReplace);
+        slide.BeginAnimation(TranslateTransform.YProperty, move, HandoffBehavior.SnapshotAndReplace);
+    }
+
+    private static void AttachButton(Button button)
+    {
+        if (ButtonScales.TryGetValue(button, out _))
+            return;
+
+        var scale = new ScaleTransform(1, 1);
+        button.RenderTransformOrigin = new Point(0.5, 0.5);
+        button.RenderTransform = scale;
+        ButtonScales.Add(button, scale);
+
+        button.PreviewMouseDown += (_, _) =>
+        {
+            if (button.IsEnabled)
+                AnimateScale(scale, 0.985, 80);
+        };
+        button.PreviewMouseUp += (_, _) => AnimateScale(scale, 1, 135);
+        button.LostMouseCapture += (_, _) => AnimateScale(scale, 1, 135);
+        button.MouseLeave += (_, _) => AnimateScale(scale, 1, 135);
+        button.PreviewKeyDown += (_, args) =>
+        {
+            if (button.IsEnabled && args.Key is Key.Enter or Key.Space)
+                AnimateScale(scale, 0.985, 80);
+        };
+        button.PreviewKeyUp += (_, args) =>
+        {
+            if (args.Key is Key.Enter or Key.Space)
+                AnimateScale(scale, 1, 135);
+        };
+    }
+
+    private static void AnimateScale(ScaleTransform scale, double target, int milliseconds)
+    {
+        if (!SystemParameters.ClientAreaAnimation)
+        {
+            scale.ScaleX = 1;
+            scale.ScaleY = 1;
+            return;
+        }
+
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation
+        {
+            To = target,
+            Duration = TimeSpan.FromMilliseconds(milliseconds),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        }, HandoffBehavior.SnapshotAndReplace);
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation
+        {
+            To = target,
+            Duration = TimeSpan.FromMilliseconds(milliseconds),
+            EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
+        }, HandoffBehavior.SnapshotAndReplace);
     }
 }
 
