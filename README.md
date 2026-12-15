@@ -1,16 +1,18 @@
-# RED SHIELD 3.6 – Refined Red Security UI
+# RED SHIELD 3.7 – Refined Red Security UI
 
 **Tác giả: Nguyễn Anh Duy**
 
 RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft Defender with explainable local file triage, a compact PC Center, hardware inventory, an explainable health checklist, foreground-app time tracking and daily reminder limits, preview-first cache cleanup, user-confirmed quarantine, Vietnamese guidance, offline licensing and verified software updates.
 
-## What's new in 3.6
-- **Main scan workspace**: redesigned as a compact two-column scan console with elapsed time, current scan message, progress, requested scope, Defender exit status, and explicit policy-managed remediation status.
-- **Five-item bottom navigation**: Quét, Nâng cao, Nhật ký, Bản quyền and Trợ giúp; advanced security, Office/Macro, quarantine, AI Defense and PC Center tools remain accessible.
-- **RED design system**: red is the only product/action accent; the masthead and bottom navigation use restrained gray, the working canvas is white, and controls share a compact Segoe UI hierarchy.
-- **Scan controls**: the main circular action changes from QUÉT to DỪNG while a scan is active. Elapsed time and summaries reflect the actual Defender command lifecycle; no synthetic virus/file counters are displayed.
-- **Authenticode pipeline**: optional signing of the desktop EXE, Office Engine EXE and Setup with a currently valid CA-issued Code Signing certificate. Official release publishing is gated on verified signatures.
-- **Retained workspaces**: existing Dashboard, Office/Macro, Security, Quarantine, Activity, License, AI Defense and PC Center features remain wired.
+## What's new in 3.7
+- **Scan-first home screen**: a clean two-pane layout with scan scope selection on the left and one prominent red QUÉT/DỪNG action on the right. The page no longer crowds the first screen with separate result/history panels.
+- **Three explicit scan modes**: Quét nhanh, Toàn bộ máy and Chọn tệp hoặc thư mục. Adding a file or folder automatically selects the custom mode; the main QUÉT button launches the selected mode.
+- **Dedicated scan status**: elapsed time, current scan message, progress, requested scope, Defender result code and remediation-policy note remain visible without fabricated file/threat counters.
+- **Five-item navigation**: Quét, Nâng cao, Nhật ký, Bản quyền and Trợ giúp. Scan results and recent scan history are grouped under Nhật ký.
+- **RED visual system**: restrained gray masthead and bottom navigation, white work area, narrow neutral borders, compact Segoe UI hierarchy and RED SHIELD red for active and primary actions.
+- **Advanced tools**: Office/Macro, Windows Security, Quarantine, AI Defense, PC Center and Dashboard are grouped into a two-column tool workspace.
+- **Publisher status**: Authenticode signing remains optional. When no CA-issued certificate is configured, release notes clearly state that the packages are unsigned and Windows may display Unknown Publisher.
+- **Retained services**: Defender scanning, Office structural analysis, heuristic triage, PC diagnostics, usage accounting, safe cache cleanup, quarantine, reporting, licensing and update checks remain integrated.
 
 - **Unified interface**: consistent light visual language across Dashboard, AI Defense and PC Center; compact responsive windows; clear active navigation; styled controls and cards.
 - **AI Defense tabs**: explicit header template to prevent theme-dependent blank tabs; file analysis and assistant pages use matching cards, fields and buttons.
@@ -27,7 +29,7 @@ RED SHIELD is a Windows x64 security and PC-care workspace combining Microsoft D
 
 ## Refined desktop experience
 
-RED SHIELD 3.6 follows the scan-workspace composition in the supplied reference: a compact gray masthead with a red license-status banner, white scan canvas, left-side scan details and progress, a large circular RED scan/stop action on the right, and a dark five-item bottom bar (Quét, Nâng cao, Nhật ký, Bản quyền, Trợ giúp). The typography, control heights, spacing, border weight and active-state indicator are unified around RED SHIELD's red/white/gray design language. The Advanced page links to Office/Macro, Windows Security, Quarantine, Dashboard, AI Defense and PC Center. The supplied Bkav setup bootstrapper is not the complete desktop application; RED SHIELD uses the screenshot and public interaction patterns as a design reference and retains its own code, assets, product name and engines.
+RED SHIELD 3.7 is arranged around the scan task rather than a dashboard of oversized cards. The home screen presents three scan scopes, a compact custom target list, a single red circular scan action and a readable status panel. Scan results and scan history live in the Nhật ký workspace. The five-item bottom navigation remains visible across the main window. The layout studies publicly available Bkav scan-screen patterns—clear scan-scope choices, one primary action and a stable lower navigation bar—while retaining RED SHIELD's own red/white/gray palette, wording, code, assets and Microsoft Defender engine. The previously supplied BkavPro.exe is an online setup bootstrapper rather than the complete desktop client, so the public screenshots and product guidance are the available visual reference for the full Bkav interface.
 
 ## Macro scanning and cleaning scope
 
@@ -53,6 +55,6 @@ Safe Cache Cleanup uses an allowlist and preview-first deletion. It intentionall
 
 ## Build
 
-Push to main or run **Actions → Build RED SHIELD 3.6.0 Refined Red Security UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
+Push to main or run **Actions → Build RED SHIELD 3.7.0 Refined Red Security UI Windows x64**. Windows CI reconstructs and verifies the source bundle, builds the WPF app and installer, and runs AI, PC Center, PDF, install/startup and compatibility smoke tests.
 
 Vietnamese guides: BUILD_GUIDE_VI.md, AI_DEFENSE_GUIDE_VI.md and PC_CENTER_GUIDE_VI.md.
