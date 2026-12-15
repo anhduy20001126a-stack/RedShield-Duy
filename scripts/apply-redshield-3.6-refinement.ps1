@@ -431,7 +431,7 @@ if ($code.Contains($busyMarker) -and -not $code.Contains('ScanStartButton.Visibi
 $finishMarker = '        SetBusy(false, finalStatus, false);'
 if ($code.Contains($finishMarker) -and -not $code.Contains('StopScanClock();')) {
     $finishExtras = @'
-        if (finalStatus -notin @("Hoàn tất · kiểm tra Protection History", "Hoàn tất · có mục cần xem lại")) {
+        if (finalStatus != "Hoàn tất · kiểm tra Protection History" && finalStatus != "Hoàn tất · có mục cần xem lại") {
             _lastScanSummary = finalStatus;
         }
         StopScanClock();
