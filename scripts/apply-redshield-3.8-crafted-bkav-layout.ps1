@@ -84,6 +84,17 @@ $scanPage = @'
       <TextBlock Text="Chỉ kiểm tra những vị trí do bạn chỉ định." FontSize="10" Foreground="#737B81" Margin="0,2,0,0"/>
      </StackPanel>
     </RadioButton>
+    <Border Background="#F7F8F8" BorderBrush="#E2E5E7" BorderThickness="0,1,0,0"
+            Padding="9,8" Margin="0,8,0,0">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="18"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <TextBlock Text="i" FontSize="12" FontWeight="Bold" Foreground="#C91E3A"
+                 VerticalAlignment="Top" HorizontalAlignment="Center"/>
+      <TextBlock x:Name="ScanModeHint" Grid.Column="1"
+                 Text="Quét nhanh giúp kiểm tra các khu vực Windows thường gặp. Có thể chuyển sang Toàn bộ máy khi cần kiểm tra sâu hơn."
+                 FontSize="10" Foreground="#626B70" TextWrapping="Wrap"/>
+     </Grid>
+    </Border>
    </StackPanel>
 
    <Border x:Name="ScanTargetPickerPanel" Grid.Row="2" Visibility="Collapsed"
@@ -240,9 +251,9 @@ $headerMarkup = @'
    </Grid>
   </Border>
   <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" HorizontalAlignment="Right">
-   <Button Style="{StaticResource HeaderLinkButton}" Click="GoSecurity_Click" Margin="0,0,3,0">BẢO MẬT</Button>
-   <Button Style="{StaticResource HeaderLinkButton}" Tag="Advanced" Click="BottomNav_Click" Margin="0,0,3,0">CÔNG CỤ</Button>
-   <Button Style="{StaticResource HeaderLinkButton}" Tag="Help" Click="BottomNav_Click">TRỢ GIÚP</Button>
+   <Button Style="{StaticResource HeaderLinkButton}" Click="GoSecurity_Click" Margin="0,0,3,0"><TextBlock Text="BẢO MẬT" Foreground="#FFFFFF" FontSize="9" FontWeight="Bold"/></Button>
+   <Button Style="{StaticResource HeaderLinkButton}" Tag="Advanced" Click="BottomNav_Click" Margin="0,0,3,0"><TextBlock Text="CÔNG CỤ" Foreground="#FFFFFF" FontSize="9" FontWeight="Bold"/></Button>
+   <Button Style="{StaticResource HeaderLinkButton}" Tag="Help" Click="BottomNav_Click"><TextBlock Text="TRỢ GIÚP" Foreground="#FFFFFF" FontSize="9" FontWeight="Bold"/></Button>
   </StackPanel>
  </Grid>
 </Border>
@@ -463,7 +474,15 @@ if (-not $code.Contains('private void ScanMode_Changed(')) {
     {
         if (ScanTargetPickerPanel is null || ScanCustomOption is null) return;
         var customMode = ScanCustomOption.IsChecked == true;
+        var fullMode = ScanFullOption?.IsChecked == true;
         ScanTargetPickerPanel.Visibility = customMode ? Visibility.Visible : Visibility.Collapsed;
+
+        if (ScanModeHint is null) return;
+        ScanModeHint.Text = customMode
+            ? "Chỉ quét các tệp hoặc thư mục bạn đã chọn. Kết quả được lưu trong Nhật ký; việc xử lý theo chính sách Microsoft Defender."
+            : fullMode
+                ? "Quét toàn bộ hệ thống bằng Microsoft Defender. Quá trình có thể mất nhiều thời gian tùy dung lượng dữ liệu."
+                : "Quét nhanh giúp kiểm tra các khu vực Windows thường gặp. Có thể chuyển sang Toàn bộ máy khi cần kiểm tra sâu hơn.";
     }
 
 '@
@@ -509,6 +528,7 @@ foreach ($expected in @(
     'ScanCustomOption',
     'Visibility="Collapsed"',
     'ScanTargetPickerPanel',
+    'ScanModeHint',
     'Click="StartSelectedScanMode_Click"',
     'Click="GoSecurity_Click"',
     'HeaderLicenseStatusText',
@@ -528,6 +548,7 @@ foreach ($expected in @(
     'private void ScanMode_Changed(',
     'private void UpdateScanModeLayout()',
     'UpdateScanModeLayout();',
+    'ScanModeHint.Text =',
     'private void StartSelectedScanMode_Click(',
     'ScanModePanel.IsEnabled = !busy;',
     'ScanTargetPickerPanel.IsEnabled = !busy;',
