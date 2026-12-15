@@ -99,6 +99,72 @@ foreach ($field in $installerFields.Keys) {
 for ($index = 0; $index -lt $installerLines.Count; $index++) {
     $installerLines[$index] = [regex]::Replace($installerLines[$index], 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
 }
+
+# Inno Setup determines the physical EXE name from OutputBaseFilename, not AppName.
+$setupStart = -1
+$setupEnd = $installerLines.Count
+for ($index = 0; $index -lt $installerLines.Count; $index++) {
+    if ($installerLines[$index] -match '^\s*\[Setup\]\s*$installer = [string]::Join([Environment]::NewLine, $installerLines)
+foreach ($requiredLine in @('AppName=KHÁNG SINH VIRUS', 'AppVersion=4.0.0', 'AppPublisher=Nguyễn Anh Duy')) {
+    if (-not ($installerLines | Where-Object { $_.Trim() -eq $requiredLine })) {
+        throw "Installer metadata was not updated: $requiredLine"
+    }
+}
+Set-Content -Path $installerPath -Value $installer -Encoding utf8
+$build = (Get-Content -Raw $buildPath).Replace('3.9.0', '4.0.0')
+$build = [regex]::Replace($build, 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
+if ($build -notmatch 'KhangSinhVirus_4\.0\.0_Setup_x64\.exe' -or $build -notmatch 'AppVersion=4\.0\.0') { throw 'Build script does not expose the new 4.0.0 setup/version metadata.' }
+Set-Content -Path $buildPath -Value $build -Encoding utf8
+$finalMain = Get-Content -Raw $mainPath; $finalApp = Get-Content -Raw $appPath
+[xml]$null = $finalMain; [xml]$null = $finalApp
+foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main window branding missing: $expected" }
+}
+if ($finalApp.Contains('#C91E3A') -or $finalMain.Contains('#C91E3A')) { throw 'Legacy red brand accent remains in the primary WPF interface.' }
+Write-Host 'KHÁNG SINH VIRUS 4.0.0 branding and navy-teal-cyan palette applied.'
+) {
+        $setupStart = $index
+        break
+    }
+}
+if ($setupStart -lt 0) { throw 'Installer [Setup] section is missing.' }
+for ($index = $setupStart + 1; $index -lt $installerLines.Count; $index++) {
+    if ($installerLines[$index] -match '^\s*\[[^\]]+\]\s*$installer = [string]::Join([Environment]::NewLine, $installerLines)
+foreach ($requiredLine in @('AppName=KHÁNG SINH VIRUS', 'AppVersion=4.0.0', 'AppPublisher=Nguyễn Anh Duy')) {
+    if (-not ($installerLines | Where-Object { $_.Trim() -eq $requiredLine })) {
+        throw "Installer metadata was not updated: $requiredLine"
+    }
+}
+Set-Content -Path $installerPath -Value $installer -Encoding utf8
+$build = (Get-Content -Raw $buildPath).Replace('3.9.0', '4.0.0')
+$build = [regex]::Replace($build, 'RedShield_(?=4\.0\.0_)', 'KhangSinhVirus_')
+if ($build -notmatch 'KhangSinhVirus_4\.0\.0_Setup_x64\.exe' -or $build -notmatch 'AppVersion=4\.0\.0') { throw 'Build script does not expose the new 4.0.0 setup/version metadata.' }
+Set-Content -Path $buildPath -Value $build -Encoding utf8
+$finalMain = Get-Content -Raw $mainPath; $finalApp = Get-Content -Raw $appPath
+[xml]$null = $finalMain; [xml]$null = $finalApp
+foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main window branding missing: $expected" }
+}
+if ($finalApp.Contains('#C91E3A') -or $finalMain.Contains('#C91E3A')) { throw 'Legacy red brand accent remains in the primary WPF interface.' }
+Write-Host 'KHÁNG SINH VIRUS 4.0.0 branding and navy-teal-cyan palette applied.'
+) {
+        $setupEnd = $index
+        break
+    }
+}
+$outputNameIndex = -1
+for ($index = $setupStart + 1; $index -lt $setupEnd; $index++) {
+    if ($installerLines[$index] -match '^\s*OutputBaseFilename\s*=') {
+        $outputNameIndex = $index
+        break
+    }
+}
+$outputBaseFilename = 'OutputBaseFilename=KhangSinhVirus_4.0.0_Setup_x64'
+if ($outputNameIndex -ge 0) {
+    $installerLines[$outputNameIndex] = $outputBaseFilename
+} else {
+    $installerLines.Insert($setupEnd, $outputBaseFilename)
+}
 $installer = [string]::Join([Environment]::NewLine, $installerLines)
 foreach ($requiredLine in @('AppName=KHÁNG SINH VIRUS', 'AppVersion=4.0.0', 'AppPublisher=Nguyễn Anh Duy')) {
     if (-not ($installerLines | Where-Object { $_.Trim() -eq $requiredLine })) {
