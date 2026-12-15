@@ -109,8 +109,8 @@ $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $appPath = '.\Wpf\App.xaml'
 $aiPath = '.\Wpf\AiDefenseWindow.cs'
 $pcPath = '.\Wpf\PcCenterWindow.cs'
-$iconOutputPath = '.\\Assets\\RedShield_2.0.ico'
-foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath, '.\\Assets')) {
+$iconOutputPath = '.\Assets\RedShield_2.0.ico'
+foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath, '.\Assets')) {
     if (-not (Test-Path $path)) { throw "Thiếu tệp để áp dụng giao diện KHÁNG SINH VIRUS 4.1.0: $path" }
 }
 New-KsvApplicationIcon (Join-Path $PWD $iconOutputPath)
