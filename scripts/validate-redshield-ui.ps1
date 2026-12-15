@@ -145,4 +145,4 @@ foreach ($oldColor in @('#F0781E', '#DB6817')) {
 }
 if (-not $app.Contains('#18B7A4')) { throw 'Primary teal brand accent missing.' }
 
-Write-Host 'KHÁNG SINH VIRUS 4.0.0 validation passed: crafted flat scan modes, conditional custom picker, compact header, RED primary action, five-item navigation and retained security/PC workspaces.'
+Write-Host 'KHÁNG SINH VIRUS 4.0.0 validation passed: crafted flat scan modes, conditional custom picker, compact header, teal primary action, five-item navigation and retained security/PC workspaces.'
