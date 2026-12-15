@@ -304,8 +304,8 @@ $footerMarkup = @'
 <Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         Grid.Row="3" Background="#E6E8E9" BorderBrush="#D4D8DA" BorderThickness="0,1,0,0" Padding="12,0">
  <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-  <TextBlock Text="RED SHIELD 3.8.0  ·  Engine quét mã độc: Microsoft Defender" FontSize="9" Foreground="#667076" VerticalAlignment="Center"/>
-  <TextBlock Grid.Column="1" Text="WINDOWS x64" FontSize="9" FontWeight="Bold" Foreground="#667076" VerticalAlignment="Center"/>
+  <TextBlock Text="RED SHIELD 3.8.0  ·  Microsoft Defender engine  ·  WINDOWS x64" FontSize="9" Foreground="#667076" VerticalAlignment="Center"/>
+  <TextBlock Grid.Column="1" Text="TÁC GIẢ: NGUYỄN ANH DUY" FontSize="9" FontWeight="Bold" Foreground="#667076" VerticalAlignment="Center"/>
  </Grid>
 </Border>
 '@
@@ -504,6 +504,34 @@ $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $project = Get-Content -Raw $projectPath
 $project = $project.Replace('3.7.0', '3.8.0')
 Set-Content -Path $projectPath -Value $project -Encoding utf8
+
+# Embed the actual developer attribution into Windows assembly metadata as well as the visible UI.
+# This is descriptive metadata only; it does not create or imply an Authenticode signature.
+[xml]$projectXml = Get-Content -Raw $projectPath
+$projectRoot = $projectXml.DocumentElement
+foreach ($existingGroup in @($projectRoot.ChildNodes | Where-Object {
+    $_.NodeType -eq [System.Xml.XmlNodeType]::Element -and
+    $_.LocalName -eq 'PropertyGroup' -and
+    $_.GetAttribute('Label') -eq 'RED SHIELD Author Metadata'
+})) {
+    [void]$projectRoot.RemoveChild($existingGroup)
+}
+$authorGroup = $projectXml.CreateElement('PropertyGroup')
+$authorGroup.SetAttribute('Label', 'RED SHIELD Author Metadata')
+$authorMetadata = [ordered]@{
+    AssemblyTitle = 'RED SHIELD · Internet Security'
+    Product = 'RED SHIELD'
+    Company = 'Nguyễn Anh Duy'
+    Authors = 'Nguyễn Anh Duy'
+    Copyright = 'Copyright © 2026 Nguyễn Anh Duy'
+}
+foreach ($entry in $authorMetadata.GetEnumerator()) {
+    $property = $projectXml.CreateElement($entry.Key)
+    $property.InnerText = $entry.Value
+    [void]$authorGroup.AppendChild($property)
+}
+[void]$projectRoot.AppendChild($authorGroup)
+$projectXml.Save((Resolve-Path $projectPath))
 
 $buildPath = '.\build.ps1'
 $build = Get-Content -Raw $buildPath
