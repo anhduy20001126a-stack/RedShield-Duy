@@ -152,13 +152,118 @@ foreach ($propertyName in @('Version', 'AssemblyVersion', 'FileVersion', 'Inform
 $projectXml.Save((Resolve-Path $projectPath))
 
 $installer = Get-Content -Raw $installerPath
-if ($installer -notmatch '(?m)^AppPublisher=Nguyễn Anh Duy$') {
+if ($installer -notmatch '(?m)^AppPublisher=Nguyễn Anh Duy
+
+# Validate all XAML and required transitions before compilation.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $mainCodePath
+$finalApp = Get-Content -Raw $appPath
+foreach ($expected in @('RED SHIELD 3.9.0', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main UI thiếu thông tin: $expected" }
+}
+foreach ($expected in @('RedShieldFocusVisual', 'FocusVisualStyle', 'IsMouseOver', 'IsSelected')) {
+    if (-not $finalApp.Contains($expected)) { throw "App.xaml thiếu visual state: $expected" }
+}
+foreach ($expected in @('RedShieldUiMotion.AttachButtons(this);', 'RedShieldUiMotion.Reveal(activePage);', 'RedShieldUiMotion.AttachButtons(activePage);', '"Security" => SecurityPage')) {
+    if (-not $finalCode.Contains($expected)) { throw "MainWindow thiếu hiệu ứng/trang: $expected" }
+}
+Write-Host 'RED SHIELD 3.9.0 UI motion and interaction polish applied; XAML parsing and source assertions passed.'
+) {
     throw 'Installer metadata chưa nhận diện tác giả Nguyễn Anh Duy.'
 }
-if ($installer -notmatch '(?m)^AppVersion=3\.9\.0$') {
-    $installer = [regex]::Replace($installer, '(?m)^AppVersion=.*$', 'AppVersion=3.9.0', 1)
+if ($installer -match '(?m)^AppVersion=.*
+
+# Validate all XAML and required transitions before compilation.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $mainCodePath
+$finalApp = Get-Content -Raw $appPath
+foreach ($expected in @('RED SHIELD 3.9.0', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main UI thiếu thông tin: $expected" }
+}
+foreach ($expected in @('RedShieldFocusVisual', 'FocusVisualStyle', 'IsMouseOver', 'IsSelected')) {
+    if (-not $finalApp.Contains($expected)) { throw "App.xaml thiếu visual state: $expected" }
+}
+foreach ($expected in @('RedShieldUiMotion.AttachButtons(this);', 'RedShieldUiMotion.Reveal(activePage);', 'RedShieldUiMotion.AttachButtons(activePage);', '"Security" => SecurityPage')) {
+    if (-not $finalCode.Contains($expected)) { throw "MainWindow thiếu hiệu ứng/trang: $expected" }
+}
+Write-Host 'RED SHIELD 3.9.0 UI motion and interaction polish applied; XAML parsing and source assertions passed.'
+) {
+    $installer = [regex]::Replace($installer, '(?m)^AppVersion=.*
+
+# Validate all XAML and required transitions before compilation.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $mainCodePath
+$finalApp = Get-Content -Raw $appPath
+foreach ($expected in @('RED SHIELD 3.9.0', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main UI thiếu thông tin: $expected" }
+}
+foreach ($expected in @('RedShieldFocusVisual', 'FocusVisualStyle', 'IsMouseOver', 'IsSelected')) {
+    if (-not $finalApp.Contains($expected)) { throw "App.xaml thiếu visual state: $expected" }
+}
+foreach ($expected in @('RedShieldUiMotion.AttachButtons(this);', 'RedShieldUiMotion.Reveal(activePage);', 'RedShieldUiMotion.AttachButtons(activePage);', '"Security" => SecurityPage')) {
+    if (-not $finalCode.Contains($expected)) { throw "MainWindow thiếu hiệu ứng/trang: $expected" }
+}
+Write-Host 'RED SHIELD 3.9.0 UI motion and interaction polish applied; XAML parsing and source assertions passed.'
+, 'AppVersion=3.9.0', 1)
+} else {
+    $appNameMatch = [regex]::Match($installer, '(?m)^AppName=.*
+
+# Validate all XAML and required transitions before compilation.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $mainCodePath
+$finalApp = Get-Content -Raw $appPath
+foreach ($expected in @('RED SHIELD 3.9.0', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main UI thiếu thông tin: $expected" }
+}
+foreach ($expected in @('RedShieldFocusVisual', 'FocusVisualStyle', 'IsMouseOver', 'IsSelected')) {
+    if (-not $finalApp.Contains($expected)) { throw "App.xaml thiếu visual state: $expected" }
+}
+foreach ($expected in @('RedShieldUiMotion.AttachButtons(this);', 'RedShieldUiMotion.Reveal(activePage);', 'RedShieldUiMotion.AttachButtons(activePage);', '"Security" => SecurityPage')) {
+    if (-not $finalCode.Contains($expected)) { throw "MainWindow thiếu hiệu ứng/trang: $expected" }
+}
+Write-Host 'RED SHIELD 3.9.0 UI motion and interaction polish applied; XAML parsing and source assertions passed.'
+)
+    if (-not $appNameMatch.Success) { throw 'Could not find AppName in the installer script.' }
+    $installer = $installer.Replace(
+        $appNameMatch.Value,
+        $appNameMatch.Value + [Environment]::NewLine + 'AppVersion=3.9.0'
+    )
+}
+if ($installer -notmatch '(?m)^AppVersion=3\.9\.0
+
+# Validate all XAML and required transitions before compilation.
+[xml]$null = Get-Content -Raw $mainPath
+[xml]$null = Get-Content -Raw $appPath
+$finalMain = Get-Content -Raw $mainPath
+$finalCode = Get-Content -Raw $mainCodePath
+$finalApp = Get-Content -Raw $appPath
+foreach ($expected in @('RED SHIELD 3.9.0', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+    if (-not $finalMain.Contains($expected)) { throw "Main UI thiếu thông tin: $expected" }
+}
+foreach ($expected in @('RedShieldFocusVisual', 'FocusVisualStyle', 'IsMouseOver', 'IsSelected')) {
+    if (-not $finalApp.Contains($expected)) { throw "App.xaml thiếu visual state: $expected" }
+}
+foreach ($expected in @('RedShieldUiMotion.AttachButtons(this);', 'RedShieldUiMotion.Reveal(activePage);', 'RedShieldUiMotion.AttachButtons(activePage);', '"Security" => SecurityPage')) {
+    if (-not $finalCode.Contains($expected)) { throw "MainWindow thiếu hiệu ứng/trang: $expected" }
+}
+Write-Host 'RED SHIELD 3.9.0 UI motion and interaction polish applied; XAML parsing and source assertions passed.'
+) {
+    throw 'Installer AppVersion must be 3.9.0.'
 }
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
+
+$build = Get-Content -Raw $buildPath
+if ($build -notmatch 'AppVersion=3\.9\.0' -or $build -notmatch 'RedShield_3\.9\.0_Setup_x64\.exe') {
+    throw 'Build script output/version arguments must identify RED SHIELD 3.9.0.'
+}
 
 # Validate all XAML and required transitions before compilation.
 [xml]$null = Get-Content -Raw $mainPath
