@@ -14,6 +14,7 @@ $code = Get-Content -Raw $codePath
 
 # ----- BKAV-inspired layout: gray title bar, white work area, dark bottom navigation -----
 $main = $main.Replace('Title="RED SHIELD 3.4.0 · Trung tâm bảo vệ"', 'Title="RED SHIELD 3.5.0 · Trung tâm bảo vệ"')
+$main = $main.Replace('Text="RED SHIELD 3.4.0"', 'Text="RED SHIELD 3.5.0"')
 $main = $main.Replace('Background="#F5F6FA"', 'Background="#F1F3F4"')
 
 $rootRowsPattern = '(?s)(<Grid\s+UseLayoutRounding="True"\s+SnapsToDevicePixels="True">\s*<Grid.RowDefinitions>)\s*<RowDefinition Height="60"/>\s*<RowDefinition Height="\*"/>'
