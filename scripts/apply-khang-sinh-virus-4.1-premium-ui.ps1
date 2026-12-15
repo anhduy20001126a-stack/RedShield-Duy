@@ -21,14 +21,104 @@ function Set-Style([System.Xml.XmlDocument]$Document, [System.Xml.XmlNode]$Resou
     [void]$oldNode.ParentNode.ReplaceChild($newNode, $oldNode)
 }
 
+function New-KsvApplicationIcon([string]$Path) {
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $backgroundPath = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $shieldPath = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $pngStream = [System.IO.MemoryStream]::new()
+    $icoStream = [System.IO.MemoryStream]::new()
+    $writer = [System.IO.BinaryWriter]::new($icoStream)
+    try {
+        $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $graphics.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+        $graphics.Clear([System.Drawing.Color]::Transparent)
+
+        $backgroundPath.AddArc(20, 20, 64, 64, 180, 90)
+        $backgroundPath.AddArc(172, 20, 64, 64, 270, 90)
+        $backgroundPath.AddArc(172, 172, 64, 64, 0, 90)
+        $backgroundPath.AddArc(20, 172, 64, 64, 90, 90)
+        $backgroundPath.CloseFigure()
+        $backgroundBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+            [System.Drawing.Rectangle]::new(20, 20, 216, 216),
+            [System.Drawing.Color]::FromArgb(255, 10, 29, 49),
+            [System.Drawing.Color]::FromArgb(255, 15, 147, 136),
+            35
+        )
+        $graphics.FillPath($backgroundBrush, $backgroundPath)
+
+        $shieldPoints = [System.Drawing.PointF[]]@(
+            [System.Drawing.PointF]::new(128, 48),
+            [System.Drawing.PointF]::new(191, 70),
+            [System.Drawing.PointF]::new(186, 130),
+            [System.Drawing.PointF]::new(172, 166),
+            [System.Drawing.PointF]::new(151, 190),
+            [System.Drawing.PointF]::new(128, 207),
+            [System.Drawing.PointF]::new(105, 190),
+            [System.Drawing.PointF]::new(84, 166),
+            [System.Drawing.PointF]::new(70, 130),
+            [System.Drawing.PointF]::new(65, 70)
+        )
+        $shieldPath.AddPolygon($shieldPoints)
+        $shieldBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 245, 255, 252))
+        $graphics.FillPath($shieldBrush, $shieldPath)
+        $crossBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255, 15, 147, 136))
+        $graphics.FillRectangle($crossBrush, 119, 83, 18, 91)
+        $graphics.FillRectangle($crossBrush, 82, 119, 92, 18)
+        $graphics.FillEllipse($crossBrush, 119, 73, 18, 18)
+        $graphics.FillEllipse($crossBrush, 119, 166, 18, 18)
+        $graphics.FillEllipse($crossBrush, 73, 119, 18, 18)
+        $graphics.FillEllipse($crossBrush, 165, 119, 18, 18)
+
+        $bitmap.Save($pngStream, [System.Drawing.Imaging.ImageFormat]::Png)
+        $pngBytes = $pngStream.ToArray()
+
+        # ICO directory header followed by one 256x256 PNG-backed icon image.
+        $writer.Write([UInt16]0)
+        $writer.Write([UInt16]1)
+        $writer.Write([UInt16]1)
+        $writer.Write([byte]0)
+        $writer.Write([byte]0)
+        $writer.Write([byte]0)
+        $writer.Write([byte]0)
+        $writer.Write([UInt16]1)
+        $writer.Write([UInt16]32)
+        $writer.Write([UInt32]$pngBytes.Length)
+        $writer.Write([UInt32]22)
+        $writer.Write($pngBytes)
+        $writer.Flush()
+        [System.IO.File]::WriteAllBytes($Path, $icoStream.ToArray())
+    }
+    finally {
+        if ($writer) { $writer.Dispose() }
+        if ($icoStream) { $icoStream.Dispose() }
+        if ($pngStream) { $pngStream.Dispose() }
+        if ($shieldBrush) { $shieldBrush.Dispose() }
+        if ($crossBrush) { $crossBrush.Dispose() }
+        if ($backgroundBrush) { $backgroundBrush.Dispose() }
+        if ($backgroundPath) { $backgroundPath.Dispose() }
+        if ($shieldPath) { $shieldPath.Dispose() }
+        if ($graphics) { $graphics.Dispose() }
+        if ($bitmap) { $bitmap.Dispose() }
+    }
+}
+
 $mainPath = '.\Wpf\MainWindow.xaml'
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $appPath = '.\Wpf\App.xaml'
 $aiPath = '.\Wpf\AiDefenseWindow.cs'
 $pcPath = '.\Wpf\PcCenterWindow.cs'
-foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath)) {
+$iconOutputPath = '.\\Assets\\RedShield_2.0.ico'
+foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath, '.\\Assets')) {
     if (-not (Test-Path $path)) { throw "Thiếu tệp để áp dụng giao diện KHÁNG SINH VIRUS 4.1.0: $path" }
 }
+New-KsvApplicationIcon (Join-Path $PWD $iconOutputPath)
+$iconBytes = [System.IO.File]::ReadAllBytes((Join-Path $PWD $iconOutputPath))
+if ($iconBytes.Length -lt 1024 -or $iconBytes[0] -ne 0 -or $iconBytes[1] -ne 0 -or $iconBytes[2] -ne 1 -or $iconBytes[3] -ne 0) {
+    throw 'Không thể tạo biểu tượng ứng dụng KHÁNG SINH VIRUS hợp lệ.'
+}
+
 
 # Apply the shared design tokens to WPF styles. Status colors remain semantic, while
 # brand accents move to the new brighter teal/cyan palette.
