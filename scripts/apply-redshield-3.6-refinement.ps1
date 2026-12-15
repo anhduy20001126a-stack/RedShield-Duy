@@ -386,18 +386,18 @@ if (-not $code.Contains('StartScanClock(scanType, targetSnapshot);')) {
     $targetReplacement = $targetLine + [Environment]::NewLine + $targetIndent + 'StartScanClock(scanType, targetSnapshot);'
     $code = $code.Replace($targetLine, $targetReplacement)
 }
-$summaryPattern = '(?m)^[ \t]+var summary = \$"Đã kết thúc \{scanType\}:.*?;"'
-if (-not $code.Contains('ScanResultSummaryText.Text = summary;')) {
-    $summaryMatch = [regex]::Match($code, $summaryPattern)
-    if (-not $summaryMatch.Success) { throw 'Không tìm thấy dòng tóm tắt cuối của RunScanWithHistoryAsync.' }
-    $summaryExtras = @'
-                      _lastScanSummary = summary;
-                      ScanResultSummaryText.Text = summary;
-                      ScanExitCodeText.Text = report.Items.Count == 0 ? "Không có mã trả về" : string.Join(", ", report.Items.Select(x => x.ExitCode).Distinct());
-                      ScanScopeText.Text = targetSnapshot.Length > 0 ? $"{targetSnapshot.Length} đường dẫn đã chọn" : scanType;
-                      ScanProtectionText.Text = "Theo chính sách Microsoft Defender";
+$reportMarker = 'var report = await scanOperation(progress, scanToken);'
+if (-not $code.Contains('ScanResultSummaryText.Text = _lastScanSummary;')) {
+    $reportExtras = @'
+var report = await scanOperation(progress, scanToken);
+_lastScanSummary = $"Đã kết thúc {scanType}: {report.Items.Count} mục/lệnh · {report.SuccessLike} mã 0 · {report.NeedsReview} cần xem lại · {report.Duration:mm\\:ss}.";
+ScanResultSummaryText.Text = _lastScanSummary;
+ScanExitCodeText.Text = report.Items.Count == 0 ? "Không có mã trả về" : string.Join(", ", report.Items.Select(x => x.ExitCode).Distinct());
+ScanScopeText.Text = targetSnapshot.Length > 0 ? $"{targetSnapshot.Length} đường dẫn đã chọn" : scanType;
+ScanProtectionText.Text = "Theo chính sách Microsoft Defender";
 '@
-    $code = $code.Replace($summaryMatch.Value, $summaryMatch.Value + [Environment]::NewLine + $summaryExtras.TrimEnd())
+    if (-not $code.Contains($reportMarker)) { throw 'Không tìm thấy điểm lấy report trong RunScanWithHistoryAsync.' }
+    $code = $code.Replace($reportMarker, $reportExtras.TrimStart())
 }
 $cancelMarker = '                      const string summary = "Đã gửi yêu cầu hủy. RED SHIELD đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";'
 if ($code.Contains($cancelMarker) -and -not $code.Contains('ScanExitCodeText.Text = "Đã hủy";')) {
@@ -419,6 +419,9 @@ if ($code.Contains($busyMarker) -and -not $code.Contains('ScanStartButton.Visibi
 $finishMarker = '        SetBusy(false, finalStatus, false);'
 if ($code.Contains($finishMarker) -and -not $code.Contains('StopScanClock();')) {
     $finishExtras = @'
+        if (finalStatus -notin @("Hoàn tất · kiểm tra Protection History", "Hoàn tất · có mục cần xem lại")) {
+            _lastScanSummary = finalStatus;
+        }
         StopScanClock();
         ScanProgressText.Text = _lastScanSummary;
         ScanResultSummaryText.Text = _lastScanSummary;
