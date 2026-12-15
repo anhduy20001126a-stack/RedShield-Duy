@@ -18,7 +18,9 @@ foreach ($expected in @(
     '<Style TargetType="ListBox">',
     '<Style TargetType="ProgressBar">',
     '<Style TargetType="ToolTip">',
-    'TextFormattingMode'
+    'TextFormattingMode',
+    'x:Key="ScanModeRadio"',
+    'x:Key="HeaderLinkButton"'
 )) {
     if (-not $app.Contains($expected)) { throw "Shared visual style missing: $expected" }
 }
@@ -79,7 +81,7 @@ foreach ($expected in @(
 )) {
     if (-not $app.Contains($expected)) { throw "Compact design token missing: $expected" }
 }
-foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'ScanModeRadio', 'HeaderLinkButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanResultSummaryText', 'ScanResultsList', 'ScanHistoryList')) {
+foreach ($expected in @('BottomNavigation', 'ScanCircleButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanResultSummaryText', 'ScanResultsList', 'ScanHistoryList')) {
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
 foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'private void StartSelectedScanMode_Click(', 'ScanModePanel.IsEnabled = !busy;', 'ScanCustomOption.IsChecked = true;', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HelpPage.Visibility = page == "Help"')) {
