@@ -110,22 +110,38 @@ $scanPage = @'
     </StackPanel>
    </Border>
 
-   <Border Grid.Row="3" BorderBrush="#E0E3E5" BorderThickness="0,1,0,0"
-           VerticalAlignment="Bottom" Padding="0,11,0,0" Margin="0,12,0,0">
-    <Grid>
-     <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-     <StackPanel VerticalAlignment="Center">
-      <TextBlock Text="CẤU HÌNH QUÉT" FontSize="9" FontWeight="Bold" Foreground="#858C91"/>
-      <TextBlock Text="Thiết lập và công cụ bảo vệ bổ sung." FontSize="10" Foreground="#737B81" Margin="0,3,0,0"/>
-     </StackPanel>
-     <WrapPanel Grid.Column="1" VerticalAlignment="Center">
-      <Button Style="{StaticResource HeaderLinkButton}" Tag="Advanced" Click="BottomNav_Click"
+   <Grid Grid.Row="3" Margin="0,10,0,0">
+    <Grid.RowDefinitions><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <Border Grid.Row="0" BorderBrush="#E0E3E5" BorderThickness="0,1,0,0"
+            Padding="0,13,0,12">
+     <Grid VerticalAlignment="Center">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="1.1*"/><ColumnDefinition Width="0.9*"/></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+       <TextBlock Text="CẦN HỖ TRỢ?" FontSize="10" FontWeight="Bold" Foreground="#30363A"/>
+       <TextBlock Text="Chọn chế độ quét ở phía trên. Khi cần xem thao tác chi tiết, mở hướng dẫn sử dụng hoặc trạng thái Bảo mật Windows."
+                  FontSize="10" Foreground="#737B81" TextWrapping="Wrap" Margin="0,4,0,0"/>
+      </StackPanel>
+      <WrapPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right">
+       <Button Style="{StaticResource HeaderLinkButton}" Tag="Help" Click="BottomNav_Click"
+               Foreground="#A91531" Padding="7,5">HƯỚNG DẪN  ›</Button>
+       <Button Style="{StaticResource HeaderLinkButton}" Click="GoSecurity_Click"
+               Foreground="#596168" Padding="7,5">BẢO MẬT WINDOWS</Button>
+      </WrapPanel>
+     </Grid>
+    </Border>
+    <Border Grid.Row="1" BorderBrush="#E0E3E5" BorderThickness="0,1,0,0"
+            Padding="0,9,0,0">
+     <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <StackPanel VerticalAlignment="Center">
+       <TextBlock Text="CẤU HÌNH QUÉT" FontSize="9" FontWeight="Bold" Foreground="#858C91"/>
+       <TextBlock Text="Thiết lập và công cụ bảo vệ bổ sung." FontSize="10" Foreground="#737B81" Margin="0,3,0,0"/>
+      </StackPanel>
+      <Button Grid.Column="1" Style="{StaticResource HeaderLinkButton}" Tag="Advanced" Click="BottomNav_Click"
               Foreground="#A91531" Padding="8,5">CẤU HÌNH NÂNG CAO  ›</Button>
-      <Button Style="{StaticResource HeaderLinkButton}" Click="GoSecurity_Click"
-              Foreground="#596168" Padding="8,5">BẢO MẬT WINDOWS</Button>
-     </WrapPanel>
-    </Grid>
-   </Border>
+     </Grid>
+    </Border>
+   </Grid>
   </Grid>
 
   <StackPanel Grid.Column="1" Margin="8,0,2,0" VerticalAlignment="Center">
@@ -366,7 +382,7 @@ $headerButtonStyle = @'
     <Border x:Name="HeaderLinkBorder" Background="{TemplateBinding Background}"
             BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
             CornerRadius="0" Padding="{TemplateBinding Padding}">
-     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center" TextElement.Foreground="{TemplateBinding Foreground}"/>
     </Border>
     <ControlTemplate.Triggers>
      <Trigger Property="IsMouseOver" Value="True">
@@ -416,6 +432,20 @@ $appXml.Save((Resolve-Path $appPath))
 # Wire the custom scan picker to the selected radio option without changing scan-engine behavior.
 $code = Get-Content -Raw $codePath
 $code = $code.Replace('3.7.0', '3.8.0')
+
+$licensePattern = '(?s)        HeaderLicenseStatusText\.Text = _licenseSnapshot\.IsActive\s+\? \$"ĐÃ KÍCH HOẠT · CÒN \{_licenseSnapshot\.RemainingDays\} NGÀY"\s+: "CHƯA CÓ BẢN QUYỀN: Một số chức năng đang bị giới hạn";\s+HeaderLicenseBanner\.Background = new SolidColorBrush\(Color\.FromRgb\(181, 31, 53\)\);'
+$licenseReplacement = @'
+        HeaderLicenseStatusText.Text = _licenseSnapshot.IsActive
+            ? $"ĐÃ KÍCH HOẠT · {_licenseSnapshot.RemainingDays} NGÀY"
+            : "CHƯA KÍCH HOẠT";
+        HeaderLicenseStatusText.ToolTip = _licenseSnapshot.IsActive
+            ? $"Giấy phép RED SHIELD còn {_licenseSnapshot.RemainingDays} ngày."
+            : "Chưa có bản quyền. Một số chức năng đang bị giới hạn.";
+        HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(181, 31, 53));
+'@
+$updatedCode = [regex]::Replace($code, $licensePattern, $licenseReplacement, 1)
+if ($updatedCode -eq $code) { throw 'Không tìm thấy đoạn cập nhật nhãn bản quyền v3.7.' }
+$code = $updatedCode
 
 $constructorMarker = '        ConfigureWindowForDisplay();'
 if (-not $code.Contains('UpdateScanModeLayout();')) {
