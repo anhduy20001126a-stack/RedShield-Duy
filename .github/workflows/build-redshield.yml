@@ -1303,7 +1303,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'RED SHIELD 3.7.0: giao diện RED tông đỏ-trắng-xám, bố cục quét chi tiết hai cột, thanh điều hướng 5 mục Quét/Nâng cao/Nhật ký/Bản quyền/Trợ giúp; giữ công cụ Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center.'
+            'RED SHIELD 3.7.0: trang Quét hai vùng rõ ràng, chọn Quét nhanh/Toàn bộ máy/Chọn tệp-thư mục ở bên trái, nút QUÉT đỏ ở bên phải, thông tin tiến trình gọn; Nhật ký riêng và thanh điều hướng 5 mục. Giữ Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center.'
             ''
             $signatureNote
             ''
