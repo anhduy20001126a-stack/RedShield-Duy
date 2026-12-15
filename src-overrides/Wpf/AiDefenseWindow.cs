@@ -89,7 +89,7 @@ public sealed class AiDefenseWindow : Window
             Width = 36,
             Height = 36,
             CornerRadius = new CornerRadius(5),
-            Background = Brush("#0D6975"),
+            Background = Brush("#18B7A4"),
             Child = new TextBlock
             {
                 Text = "K",
