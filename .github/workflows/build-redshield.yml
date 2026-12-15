@@ -1210,7 +1210,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-3.9.0-Refined-Red-startup-debug
+          name: KHANG-SINH-VIRUS-4.0.0-Digital-Immunity-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1246,10 +1246,10 @@ jobs:
         with:
           name: RED-SHIELD-Windows-x64
           path: |
-            dist/RedShield_*_Setup_x64.exe
-            dist/RedShield_*_Setup_x64.exe.sha256
-            dist/RedShield_*_Portable_x64.zip
-            dist/RedShield_*_Portable_x64.zip.sha256
+            dist/KhangSinhVirus_*_Setup_x64.exe
+            dist/KhangSinhVirus_*_Setup_x64.exe.sha256
+            dist/KhangSinhVirus_*_Portable_x64.zip
+            dist/KhangSinhVirus_*_Portable_x64.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
