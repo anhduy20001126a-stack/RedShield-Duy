@@ -31,7 +31,7 @@ if (-not $installerMetadata.Contains('AppPublisher=Nguyễn Anh Duy')) {
     throw 'Installer publisher display metadata must identify Nguyễn Anh Duy.'
 }
 
-foreach ($expected in @('RED SHIELD 3.9.0', 'INTERNET SECURITY', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
@@ -39,13 +39,13 @@ if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
     -not $mainCode.Contains('RedShieldUiMotion.AttachButtons(this);')) {
     throw 'Main window page transitions and button feedback are not wired.'
 }
-if (-not $app.Contains('RedShieldFocusVisual') -or -not $app.Contains('FocusVisualStyle')) {
+if (-not $app.Contains('KsvFocusVisual') -or -not $app.Contains('FocusVisualStyle')) {
     throw 'Keyboard focus visual is missing.'
 }
-if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('3.9.0')) {
+if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.0.0')) {
     throw 'Assembly product/author/version metadata is incomplete.'
 }
-if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=3.9.0')) {
+if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.0.0')) {
     throw 'Installer publisher/version metadata is incomplete.'
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -63,7 +63,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'RED SHIELD 3.9.0 · Phòng thủ AI',
+    'KHÁNG SINH VIRUS 4.0.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -87,13 +87,13 @@ if (-not $usage.Contains('PollIntervalMilliseconds = 10_000')) { throw 'Foregrou
 foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
     if ($ai.Contains($old)) { throw "Legacy dark AI palette token remains: $old" }
 }
-foreach ($expected in @('RED SHIELD 3.9.0', 'Background = Brush("#42494D")', 'Background = Brush("#C91E3A")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'Background = Brush("#0B1B2E")', 'Background = Brush("#18B7A4")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $ai.Contains($expected)) { throw "AI Defense visual/motion requirement missing: $expected" }
 }
 if ($ai.Contains('#F0781E') -or $ai.Contains('#778187')) { throw 'Legacy orange/gray AI palette remains.' }
 
 foreach ($expected in @(
-    'RED SHIELD 3.9.0 · Trung tâm PC',
+    'KHÁNG SINH VIRUS 4.0.0 · Trung tâm PC',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
@@ -111,7 +111,7 @@ foreach ($expected in @(
 foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Color.FromRgb(22, 36, 57)')) {
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
-foreach ($expected in @('RED SHIELD 3.9.0', 'AccentColor = Color.FromRgb(201, 30, 58)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.0.0', 'AccentColor = Color.FromRgb(13, 105, 117)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $pc.Contains($expected)) { throw "PC Center visual/motion requirement missing: $expected" }
 }
 if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(119, 129, 135)')) {
@@ -143,6 +143,6 @@ foreach ($oldColor in @('#F0781E', '#DB6817')) {
         throw "Orange product accent token remains: $oldColor"
     }
 }
-if (-not $app.Contains('#C91E3A')) { throw 'Primary RED accent missing.' }
+if (-not $app.Contains('#18B7A4')) { throw 'Primary teal brand accent missing.' }
 
-Write-Host 'RED SHIELD 3.9.0 validation passed: crafted flat scan modes, conditional custom picker, compact header, RED primary action, five-item navigation and retained security/PC workspaces.'
+Write-Host 'KHÁNG SINH VIRUS 4.0.0 validation passed: crafted flat scan modes, conditional custom picker, compact header, teal primary action, five-item navigation and retained security/PC workspaces.'

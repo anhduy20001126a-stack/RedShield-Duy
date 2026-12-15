@@ -47,14 +47,14 @@ public sealed class AiDefenseWindow : Window
 
     public AiDefenseWindow()
     {
-        Title = "RED SHIELD 3.9.0 · Phòng thủ AI";
+        Title = "KHÁNG SINH VIRUS 4.0.0 · Phòng thủ AI";
         Width = 1160;
         Height = 760;
         MinWidth = 900;
         MinHeight = 600;
         ResizeMode = ResizeMode.CanResize;
         WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brush("#F1F3F4");
+        Background = Brush("#F3F7FA");
         Foreground = Brush("#1E293B");
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildLayout();
@@ -73,15 +73,15 @@ public sealed class AiDefenseWindow : Window
     {
         var root = new Grid
         {
-            Background = Brush("#F1F3F4"),
+            Background = Brush("#F3F7FA"),
             UseLayoutRounding = true,
             SnapsToDevicePixels = true
         };
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(204) });
         root.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
-        // Consistent RED SHIELD navigation rail; content pages retain their existing workflows.
-        var sidebar = new DockPanel { Background = Brush("#42494D"), LastChildFill = true };
+        // Consistent KHÁNG SINH VIRUS navigation rail; content pages retain their existing workflows.
+        var sidebar = new DockPanel { Background = Brush("#0B1B2E"), LastChildFill = true };
         var brand = new StackPanel { Margin = new Thickness(16, 16, 14, 16) };
         var brandRow = new StackPanel { Orientation = Orientation.Horizontal };
         brandRow.Children.Add(new Border
@@ -89,10 +89,10 @@ public sealed class AiDefenseWindow : Window
             Width = 36,
             Height = 36,
             CornerRadius = new CornerRadius(5),
-            Background = Brush("#C91E3A"),
+            Background = Brush("#18B7A4"),
             Child = new TextBlock
             {
-                Text = "D",
+                Text = "K",
                 FontSize = 20,
                 FontWeight = FontWeights.Black,
                 Foreground = Brushes.White,
@@ -104,14 +104,14 @@ public sealed class AiDefenseWindow : Window
         var brandText = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(9, 0, 0, 0) };
         brandText.Children.Add(new TextBlock
         {
-            Text = "RED SHIELD",
-            FontSize = 16,
+            Text = "KHÁNG SINH VIRUS",
+            FontSize = 12,
             FontWeight = FontWeights.ExtraBold,
             Foreground = Brushes.White
         });
         brandText.Children.Add(new TextBlock
         {
-            Text = "AI DEFENSE CENTER",
+            Text = "AI DEFENSE",
             FontSize = 8,
             FontWeight = FontWeights.Bold,
             Foreground = Brush("#94A3B8"),
@@ -124,7 +124,7 @@ public sealed class AiDefenseWindow : Window
             Text = "PHÒNG THỦ THÔNG MINH",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#F2A1AE"),
+            Foreground = Brush("#DFF7F3"),
             Margin = new Thickness(1, 12, 0, 0)
         });
         DockPanel.SetDock(brand, Dock.Top);
@@ -132,8 +132,8 @@ public sealed class AiDefenseWindow : Window
 
         var localCard = new Border
         {
-            Background = Brush("#353C40"),
-            BorderBrush = Brush("#596267"),
+            Background = Brush("#102840"),
+            BorderBrush = Brush("#24445B"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(5),
             Padding = new Thickness(9),
@@ -185,10 +185,10 @@ public sealed class AiDefenseWindow : Window
         var heading = new StackPanel();
         heading.Children.Add(new TextBlock
         {
-            Text = "RED SHIELD  /  TRUNG TÂM PHÒNG THỦ",
+            Text = "KHÁNG SINH VIRUS  /  TRUNG TÂM PHÒNG THỦ",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
-            Foreground = Brush("#C91E3A")
+            Foreground = Brush("#0D6975")
         });
         _sectionTitle = new TextBlock
         {
@@ -275,7 +275,7 @@ public sealed class AiDefenseWindow : Window
         button.MouseEnter += (_, _) =>
         {
             if (!string.Equals(_currentSection, page, StringComparison.Ordinal))
-                button.Background = Brush("#4B3036");
+                button.Background = Brush("#0D6975");
         };
         button.MouseLeave += (_, _) =>
         {
@@ -320,12 +320,12 @@ public sealed class AiDefenseWindow : Window
         {
             var selected = string.Equals(pair.Key, page, StringComparison.Ordinal);
             var button = pair.Value;
-            button.Background = selected ? Brush("#572832") : Brushes.Transparent;
-            button.BorderBrush = selected ? Brush("#8A3B4D") : Brushes.Transparent;
+            button.Background = selected ? Brush("#0D6975") : Brushes.Transparent;
+            button.BorderBrush = selected ? Brush("#0D6975") : Brushes.Transparent;
             if (button.Content is StackPanel row && row.Children.Count >= 2)
             {
                 if (row.Children[0] is TextBlock glyph)
-                    glyph.Foreground = Brush(selected ? "#F06A80" : "#94A3B8");
+                    glyph.Foreground = Brush(selected ? "#18B7A4" : "#94A3B8");
                 if (row.Children[1] is StackPanel label && label.Children.Count > 0 &&
                     label.Children[0] is TextBlock title)
                     title.Foreground = Brushes.White;
@@ -507,7 +507,7 @@ public sealed class AiDefenseWindow : Window
         {
             Text = "Minh bạch phạm vi: SHA-256 được tính trên toàn bộ tệp; phân tích tĩnh lấy tối đa 3 mẫu 1 MiB ở đầu/giữa/cuối. Đây không phải giải mã mọi định dạng hoặc quét runtime. Nút Quét sâu chuyển toàn bộ tệp/thư mục cho Microsoft Defender. AI Risk Engine là heuristic có giải thích, chưa phải mô hình ML malware được huấn luyện độc lập.",
             FontSize = 10,
-            Foreground = Brush("#946200"),
+            Foreground = Brush("#0D6975"),
             TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(2, 12, 2, 4)
         });
@@ -578,20 +578,20 @@ public sealed class AiDefenseWindow : Window
         stack.Children.Add(new Border
         {
             Background = Brush("#FFF7E8"),
-            BorderBrush = Brush("#E8D3A7"),
+            BorderBrush = Brush("#DFF7F3"),
             BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(9),
             Child = new TextBlock
             {
-                Text = "Quyền riêng tư: RED SHIELD chỉ gửi câu hỏi, điểm/risk và các chỉ báo đã rút gọn; không gửi nội dung tệp, file bytes hay toàn bộ đường dẫn. Nhà cung cấp AI có thể tính phí API theo tài khoản của bạn. Không nhập thông tin cá nhân hoặc bí mật vào câu hỏi.",
+                Text = "Quyền riêng tư: KHÁNG SINH VIRUS chỉ gửi câu hỏi, điểm/risk và các chỉ báo đã rút gọn; không gửi nội dung tệp, file bytes hay toàn bộ đường dẫn. Nhà cung cấp AI có thể tính phí API theo tài khoản của bạn. Không nhập thông tin cá nhân hoặc bí mật vào câu hỏi.",
                 FontSize = 10,
-                Foreground = Brush("#946200"),
+                Foreground = Brush("#0D6975"),
                 TextWrapping = TextWrapping.Wrap
             }
         });
 
-        stack.Children.Add(Label("HỎI RED SHIELD AI"));
+        stack.Children.Add(Label("HỎI KHÁNG SINH VIRUS AI"));
         _question = new TextBox
         {
             Background = Brush("#FFFFFF"),
@@ -649,11 +649,11 @@ public sealed class AiDefenseWindow : Window
             _scoreBar.Value = _lastSnapshot.SecurityScore;
             _scoreBar.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#B9852A") : Brush("#C91E3A");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#18B7A4") : Brush("#0D6975");
             _statusText.Text = _lastSnapshot.Status;
             _statusText.Foreground = _lastSnapshot.SecurityScore >= 80
                 ? Brush("#16865B")
-                : _lastSnapshot.SecurityScore >= 60 ? Brush("#946200") : Brush("#C91E3A");
+                : _lastSnapshot.SecurityScore >= 60 ? Brush("#0D6975") : Brush("#0D6975");
             _systemSummary.Text = _lastSnapshot.Summary;
 
             var rows = new List<string>
@@ -783,8 +783,8 @@ public sealed class AiDefenseWindow : Window
             _lastFileAssessment = await _defense.AnalyzeFileAsync(path);
             _fileSummary.Text = _lastFileAssessment.DisplaySummary;
             _fileSummary.Foreground = _lastFileAssessment.RiskScore >= 70
-                ? Brush("#C91E3A")
-                : _lastFileAssessment.RiskScore >= 45 ? Brush("#946200") : Brush("#16865B");
+                ? Brush("#0D6975")
+                : _lastFileAssessment.RiskScore >= 45 ? Brush("#0D6975") : Brush("#16865B");
             _fileDetails.Text =
                 $"Tệp: {_lastFileAssessment.FileName}{Environment.NewLine}" +
                 $"PE: {(_lastFileAssessment.IsPortableExecutable ? "Có" : "Không / không xác định")} · " +
@@ -819,7 +819,7 @@ public sealed class AiDefenseWindow : Window
         }
 
         var choice = MessageBox.Show(this,
-            "Microsoft Defender sẽ quét toàn bộ mục đã chọn ở chế độ -DisableRemediation. Defender sẽ kiểm tra nội dung theo engine bảo vệ của Windows nhưng RED SHIELD không yêu cầu tự xử lý trong bước audit này. Tiếp tục?",
+            "Microsoft Defender sẽ quét toàn bộ mục đã chọn ở chế độ -DisableRemediation. Defender sẽ kiểm tra nội dung theo engine bảo vệ của Windows nhưng KHÁNG SINH VIRUS không yêu cầu tự xử lý trong bước audit này. Tiếp tục?",
             "Xác nhận quét sâu an toàn", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (choice != MessageBoxResult.Yes) return;
 
@@ -848,7 +848,7 @@ public sealed class AiDefenseWindow : Window
         }
 
         var choice = MessageBox.Show(this,
-            "Yêu cầu Microsoft Defender quét mục đã chọn ở chế độ xử lý bình thường. Nếu Defender xác nhận mối đe dọa, chính sách Defender có thể cách ly hoặc xử lý tệp. RED SHIELD không tự xóa tệp. Tiếp tục?",
+            "Yêu cầu Microsoft Defender quét mục đã chọn ở chế độ xử lý bình thường. Nếu Defender xác nhận mối đe dọa, chính sách Defender có thể cách ly hoặc xử lý tệp. KHÁNG SINH VIRUS không tự xóa tệp. Tiếp tục?",
             "Xác nhận quét và xử lý", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.Yes) return;
 
@@ -876,7 +876,7 @@ public sealed class AiDefenseWindow : Window
         }
 
         var choice = MessageBox.Show(this,
-            "AI Risk Engine không kết luận tệp này chắc chắn là mã độc. Nếu tiếp tục, RED SHIELD sẽ chuyển tệp khỏi vị trí gốc vào kho cách ly có xác minh SHA-256. Có thể khôi phục từ trang Cách ly hiện có.\n\n" +
+            "AI Risk Engine không kết luận tệp này chắc chắn là mã độc. Nếu tiếp tục, KHÁNG SINH VIRUS sẽ chuyển tệp khỏi vị trí gốc vào kho cách ly có xác minh SHA-256. Có thể khôi phục từ trang Cách ly hiện có.\n\n" +
             _lastFileAssessment.FilePath,
             "Xác nhận cách ly thủ công", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.Yes) return;
@@ -974,7 +974,7 @@ public sealed class AiDefenseWindow : Window
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         CanContentScroll = false,
         PanningMode = PanningMode.VerticalOnly,
-        Background = Brush("#F1F3F4")
+        Background = Brush("#F3F7FA")
     };
 
     private static TextBlock Label(string text) => new()
@@ -1014,9 +1014,9 @@ public sealed class AiDefenseWindow : Window
             Padding = new Thickness(12, 7, 12, 7),
             Margin = new Thickness(0, 0, 8, 8),
             MinHeight = 34,
-            Background = Brush(primary ? "#C91E3A" : "#FFFFFF"),
+            Background = Brush(primary ? "#0D6975" : "#FFFFFF"),
             Foreground = primary ? Brushes.White : Brush("#334155"),
-            BorderBrush = Brush(primary ? "#C91E3A" : "#DCE3EC"),
+            BorderBrush = Brush(primary ? "#0D6975" : "#DCE3EC"),
             BorderThickness = primary ? new Thickness(0) : new Thickness(1),
             FontWeight = FontWeights.SemiBold,
             FontSize = 10,

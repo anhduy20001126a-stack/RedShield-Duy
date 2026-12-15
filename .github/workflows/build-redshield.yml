@@ -1,4 +1,4 @@
-name: Build RED SHIELD 3.9.0 Refined Red Security UI Windows x64
+name: Build KHÁNG SINH VIRUS 4.0.0 Digital Immunity Windows x64
 
 on:
   push:
@@ -980,6 +980,7 @@ jobs:
           & (Join-Path $PWD 'scripts\apply-redshield-3.7-precision-layout.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.8-crafted-bkav-layout.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.9-ui-motion.ps1')
+          & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.0-branding.ps1')
           & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
 
       - name: Validate unified desktop UI source
@@ -1114,7 +1115,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $setupFile = Get-ChildItem -Path (Join-Path $PWD 'dist') -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
+          $setupFile = Get-ChildItem -Path (Join-Path $PWD 'dist') -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           if (-not $setupFile) { throw 'Installer file is missing.' }
           $setup = $setupFile.FullName
           $temp = Join-Path $env:RUNNER_TEMP 'RedShield-Smoke-Install'
@@ -1209,7 +1210,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-3.9.0-Refined-Red-startup-debug
+          name: KHANG-SINH-VIRUS-4.0.0-Digital-Immunity-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1225,15 +1226,15 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '3.9.0'
+          $version = '4.0.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
-          $setup = Join-Path $dist ("RedShield_" + $version + "_Setup_x64.exe")
+          $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
           if (-not (Test-Path $setup)) { throw "Installer missing: $setup" }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $setup -Leaf)" | Set-Content -Encoding ascii "$setup.sha256"
           $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
-          $portable = Join-Path $dist ("RedShield_" + $version + "_Portable_x64.zip")
+          $portable = Join-Path $dist ("KhangSinhVirus_" + $version + "_Portable_x64.zip")
           if (Test-Path $portable) { Remove-Item $portable -Force }
           Compress-Archive -Path (Join-Path $publish '*') -DestinationPath $portable -CompressionLevel Optimal
           $portableHash = (Get-FileHash $portable -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -1245,10 +1246,10 @@ jobs:
         with:
           name: RED-SHIELD-Windows-x64
           path: |
-            dist/RedShield_*_Setup_x64.exe
-            dist/RedShield_*_Setup_x64.exe.sha256
-            dist/RedShield_*_Portable_x64.zip
-            dist/RedShield_*_Portable_x64.zip.sha256
+            dist/KhangSinhVirus_*_Setup_x64.exe
+            dist/KhangSinhVirus_*_Setup_x64.exe.sha256
+            dist/KhangSinhVirus_*_Portable_x64.zip
+            dist/KhangSinhVirus_*_Portable_x64.zip.sha256
           if-no-files-found: error
           compression-level: 0
           retention-days: 30
@@ -1259,7 +1260,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $marker = Join-Path $PWD 'dist\RED-SHIELD-AUTHENTICODE-SIGNED.txt'
-          $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
+          $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
           $binaries = @(
             (Join-Path $publish 'RedShield.exe'),
@@ -1292,11 +1293,11 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v3.9.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.0.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
-          $setup = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
-          $portable = Get-ChildItem -Path '.\dist' -Filter 'RedShield_*_Portable_x64.zip' -File | Select-Object -First 1
+          $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
+          $portable = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Portable_x64.zip' -File | Select-Object -First 1
           if (-not $setup -or -not $portable) { throw 'Release installer or portable package is missing.' }
           $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
           $signatureNote = if ($env:RED_SHIELD_AUTHENTICODE_SIGNED -eq 'true') {
@@ -1305,13 +1306,13 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'RED SHIELD 3.9.0: trang Quét được tinh chỉnh theo bố cục phẳng, chọn phạm vi bên trái, nút QUÉT đỏ cân đối bên phải; danh sách tệp chỉ xuất hiện khi chọn chế độ tùy chỉnh; thông tin tiến trình gọn; header bản quyền thu gọn; điều hướng 5 mục. Giữ Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center.'
+            'KHÁNG SINH VIRUS 4.0.0: đổi nhận diện sản phẩm sang Digital Immunity, giao diện navy–teal–cyan không dùng màu đỏ làm màu thương hiệu, làm mới tiêu đề và bảng màu đồng nhất ở màn hình chính, AI Defense và Trung tâm PC. Các luồng quét Microsoft Defender, Office/Macro, Bảo vệ Windows, Cách ly, AI Defense và PC Center được giữ nguyên.'
             ''
             $signatureNote
             ''
             'Bộ cài và Portable đi kèm tệp SHA-256. Việc vượt qua CI không phải chứng nhận độc lập rằng phần mềm không có mã độc. Microsoft Defender vẫn là engine quét mã độc chính.'
           ) -join [Environment]::NewLine
-          gh release create $tag $assets --title "RED SHIELD $tag" --notes $releaseNotes
+          gh release create $tag $assets --title "KHÁNG SINH VIRUS $tag" --notes $releaseNotes
           if ($LASTEXITCODE -ne 0) { throw "GitHub Release creation failed: $LASTEXITCODE" }
 
 
@@ -1336,7 +1337,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $setupFile = Get-ChildItem -Path (Join-Path $PWD 'dist') -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
+          $setupFile = Get-ChildItem -Path (Join-Path $PWD 'dist') -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           if (-not $setupFile) { throw 'Installer file is missing.' }
           $setup = $setupFile.FullName
           $hashFile = $setup + '.sha256'
@@ -1350,7 +1351,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $setupFile = Get-ChildItem -Path (Join-Path $PWD 'dist') -Filter 'RedShield_*_Setup_x64.exe' -File | Select-Object -First 1
+          $setupFile = Get-ChildItem -Path (Join-Path $PWD 'dist') -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           if (-not $setupFile) { throw 'Installer file is missing.' }
           $setup = $setupFile.FullName
           $installRoot = Join-Path $env:RUNNER_TEMP 'RedShield-Compatibility-Install'
