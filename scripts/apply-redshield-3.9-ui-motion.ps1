@@ -47,10 +47,10 @@ if ($null -eq $focusStyle) {
     $focusMarkup = @'
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-       x:Key="RedShieldFocusVisual">
+       x:Key="RedShieldFocusVisual" TargetType="{x:Type Control}">
  <Setter Property="Template">
   <Setter.Value>
-   <ControlTemplate>
+   <ControlTemplate TargetType="{x:Type Control}">
     <Border Margin="1" Background="Transparent" BorderBrush="#C91E3A"
             BorderThickness="1" CornerRadius="3" IsHitTestVisible="False"/>
    </ControlTemplate>
