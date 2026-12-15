@@ -124,6 +124,7 @@ $scanPage = @'
      </WrapPanel>
      <TextBlock Text="ĐƯỜNG DẪN ĐÃ CHỌN" FontSize="9" FontWeight="Bold" Foreground="#858C91" Margin="0,0,0,4"/>
     </StackPanel>
+    <Button DockPanel.Dock="Bottom" Style="{StaticResource PrimaryButton}" Click="SelectedScan_Click" Margin="0,8,0,0">Quét các mục đã chọn</Button>
     <ListBox x:Name="SelectedTargets" Height="66" BorderBrush="#E1E4E6" BorderThickness="1" Background="#FAFAFA" FontSize="10" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
    </DockPanel>
   </Border>
