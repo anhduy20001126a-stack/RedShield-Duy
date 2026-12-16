@@ -1210,9 +1210,9 @@ jobs:
           # of the original application HWND rather than a second top-level window.
           Add-Type -AssemblyName UIAutomationClient
           Add-Type -AssemblyName UIAutomationTypes
-          $mainHandleBeforeAi = $uiApp.MainWindowHandle
+          $installedHandle = $app.MainWindowHandle
           $treeScope = [System.Windows.Automation.TreeScope]::Descendants
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($installedHandle)
 
           $minimizeCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'MinimizeMainWindow')
@@ -1246,7 +1246,21 @@ jobs:
           Start-Sleep -Seconds 12
           $uiApp.Refresh()
           if ($uiApp.HasExited) { throw "UI automation test app exited during startup: $($uiApp.ExitCode)" }
-          if ($uiApp.MainWindowHandle -eq [IntPtr]::Zero) { throw 'UI automation test app did not create a main window.' }
+
+          $mainHandleBeforeAi = [IntPtr]::Zero
+          for ($attempt = 0; $attempt -lt 20; $attempt++) {
+            $uiApp.Refresh()
+            $candidateHandle = $uiApp.MainWindowHandle
+            if ($null -ne $candidateHandle -and $candidateHandle.ToInt64() -ne 0) {
+              $mainHandleBeforeAi = [IntPtr]$candidateHandle
+              break
+            }
+            Start-Sleep -Seconds 1
+          }
+          if ($mainHandleBeforeAi -eq [IntPtr]::Zero) {
+            throw 'UI automation test app did not create a main window handle within 20 seconds.'
+          }
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
 
           $navCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'NavDashboard')
