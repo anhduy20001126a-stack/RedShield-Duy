@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.1.0 Premium WPF Redesign Windows x64
+name: Build KHÁNG SINH VIRUS 4.2.0 Inline AI + Soft UI Windows x64
 
 on:
   push:
@@ -973,6 +973,9 @@ jobs:
           $pcCenterOverlay = Join-Path $PWD 'src-overrides\\Wpf\\PcCenterWindow.cs'
           if (-not (Test-Path $pcCenterOverlay)) { throw 'PC Center window source overlay is missing.' }
           Copy-Item $pcCenterOverlay '.\\Wpf\\' -Force
+          $inlineAiOverlay = Join-Path $PWD 'src-overrides\\Wpf\\MainWindowInlineAi.cs'
+          if (-not (Test-Path $inlineAiOverlay)) { throw 'Inline AI Defense integration source is missing.' }
+          Copy-Item $inlineAiOverlay '.\\Wpf\\' -Force
           & (Join-Path $PWD 'scripts\integrate-license-update.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-ui.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.5-bkav-layout.ps1')
