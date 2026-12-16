@@ -84,7 +84,7 @@ foreach ($expected in @(
 )) {
     if (-not $ai.Contains($expected)) { throw "AI Defense workspace requirement missing: $expected" }
 }
-foreach ($expected in @('private void OpenAiDefenseInline_Click(', 'new AiDefenseView()', 'QUAY LẠI TỔNG QUAN', 'AutomationProperties.SetAutomationId(backButton, "InlineAiBack")', 'AppShell.Children.Add(overlay)', 'AppShell.Children.Remove(_inlineAiOverlay)')) {
+foreach ($expected in @('private void OpenAiDefenseInline_Click(', 'new AiDefenseView()', 'QUAY LẠI TỔNG QUAN', 'AutomationProperties.SetAutomationId(backButton, "InlineAiBack")', 'Grid.SetRow(overlay, 1)', 'AppShell.RowDefinitions.Count - 1', 'AppShell.Children.Add(overlay)', 'AppShell.Children.Remove(_inlineAiOverlay)')) {
     if (-not $inlineAi.Contains($expected)) { throw "Inline AI navigation requirement missing: $expected" }
 }
 if (-not $main.Contains('AutomationProperties.AutomationId="NavDashboard"')) { throw 'Dashboard navigation must expose its stable automation id.' }
