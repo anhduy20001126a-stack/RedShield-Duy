@@ -52,6 +52,8 @@ public partial class MainWindow
             Cursor = System.Windows.Input.Cursors.Hand,
             VerticalAlignment = VerticalAlignment.Center
         };
+        AutomationProperties.SetAutomationId(backButton, "InlineAiBack");
+        AutomationProperties.SetName(backButton, "Quay lại tổng quan");
         backButton.Click += (_, _) => CloseAiDefenseInline();
         headerGrid.Children.Add(backButton);
 
