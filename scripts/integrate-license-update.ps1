@@ -326,19 +326,11 @@ if (-not $mainCode.Contains('private void OpenAiDefense_Click(')) {
         _usageTrackingHooked = true;
     }
 
-    private void OpenPcCenter_Click(object sender, RoutedEventArgs e)
-    {
-        if (!EnsureLicensed()) return;
-        var window = new PcCenterWindow { Owner = this };
-        window.ShowDialog();
-    }
+    private void OpenPcCenter_Click(object sender, RoutedEventArgs e) =>
+        OpenPcCenterInline_Click(sender, e);
 
-    private void OpenAiDefense_Click(object sender, RoutedEventArgs e)
-    {
-        if (!EnsureLicensed()) return;
-        var window = new AiDefenseWindow { Owner = this };
-        window.ShowDialog();
-    }
+    private void OpenAiDefense_Click(object sender, RoutedEventArgs e) =>
+        OpenAiDefenseInline_Click(sender, e);
 '@
   $endClass = $mainCode.LastIndexOf('}')
   if ($endClass -lt 0) { throw 'MainWindow class closing brace missing for AI Defense handler.' }
