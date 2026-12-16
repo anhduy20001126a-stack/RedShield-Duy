@@ -1210,7 +1210,7 @@ jobs:
           # of the original application HWND rather than a second top-level window.
           Add-Type -AssemblyName UIAutomationClient
           Add-Type -AssemblyName UIAutomationTypes
-          $mainHandleBeforeAi = $app.MainWindowHandle
+          $mainHandleBeforeAi = $uiApp.MainWindowHandle
           $treeScope = [System.Windows.Automation.TreeScope]::Descendants
           $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
 
@@ -1226,6 +1226,27 @@ jobs:
           if ($null -eq $customMinimize -or $null -eq $customClose -or $null -ne $customMaximize) {
             throw 'Custom title bar must expose minimize/close controls and no maximize control.'
           }
+
+          # Dashboard and AI are license-gated in production. Build a separate
+          # UI-automation binary with a compile-time-only Dashboard exception;
+          # the installer above remains the normal, fully gated release build.
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          $uiTestDir = Join-Path $env:RUNNER_TEMP 'RedShield-UIAutomation-Smoke'
+          if (Test-Path $uiTestDir) { Remove-Item $uiTestDir -Recurse -Force }
+          dotnet publish '.\\Wpf\\RedShield.Desktop.csproj' -c Release -r win-x64 --self-contained true -p:RedShieldUiSmokeTest=true -o $uiTestDir
+          if ($LASTEXITCODE -ne 0) { throw "UI automation test build failed: $LASTEXITCODE" }
+          $uiTestExe = Join-Path $uiTestDir 'RedShield.exe'
+          if (-not (Test-Path $uiTestExe)) {
+            $candidate = Get-ChildItem -Path $uiTestDir -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            if ($null -ne $candidate) { $uiTestExe = $candidate.FullName }
+          }
+          if (-not (Test-Path $uiTestExe)) { throw 'UI automation test executable was not produced.' }
+
+          $uiApp = Start-Process -FilePath $uiTestExe -WorkingDirectory (Split-Path $uiTestExe -Parent) -PassThru
+          Start-Sleep -Seconds 12
+          $uiApp.Refresh()
+          if ($uiApp.HasExited) { throw "UI automation test app exited during startup: $($uiApp.ExitCode)" }
+          if ($uiApp.MainWindowHandle -eq [IntPtr]::Zero) { throw 'UI automation test app did not create a main window.' }
 
           $navCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'NavDashboard')
@@ -1281,14 +1302,14 @@ jobs:
           $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
           $restoredAiShortcut = $uiRoot.FindFirst($treeScope, $aiCondition)
           if ($null -eq $restoredAiShortcut) { throw 'Returning from inline AI did not restore the main dashboard.' }
-          $app.Refresh()
-          if ($app.MainWindowHandle -ne $mainHandleBeforeAi) {
+          $uiApp.Refresh()
+          if ($uiApp.MainWindowHandle -ne $mainHandleBeforeAi) {
             throw 'The main application HWND changed while navigating to and from AI Defense.'
           }
 
           Write-Host 'Inline AI UI Automation passed: AI opened and closed inside the original main window, without a second application window.'
           Write-Host 'Startup smoke test passed: compact window is visible with minimize/close and no maximize button.'
-          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $uiApp.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
         if: always()
