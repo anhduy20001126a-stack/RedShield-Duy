@@ -1310,7 +1310,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.2.0 Premium UI: tái thiết kế bố cục WPF thật với sidebar navy dọc, thanh tiêu đề gọn, dashboard hero, thẻ trạng thái, công cụ truy cập nhanh và không gian quét hiện đại; đồng bộ AI Defense và Trung tâm PC bằng hệ thống navy–teal–cyan. Biểu tượng khiên mới được nhúng vào tài nguyên ứng dụng. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký, AI Defense và PC Center.'
+            'KHÁNG SINH VIRUS 4.2.0: đưa AI Defense vào cùng cửa sổ chính với điều hướng quay lại, bỏ nút phóng to và tự phóng to, làm mềm nền/viền/thẻ bằng tông xám sáng cùng bóng đổ nhẹ nhưng giữ chữ rõ. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký và Trung tâm PC.'
             ''
             $signatureNote
             ''
