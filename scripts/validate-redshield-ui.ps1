@@ -128,6 +128,9 @@ if ($ai.Contains('#F0781E') -or $ai.Contains('#778187')) { throw 'Legacy orange/
 foreach ($expected in @(
     'public sealed class PcCenterView : UserControl',
     'public PcCenterView()',
+    'TRUNG TÂM PC  ·  4.3.0',
+    'DockPanel.SetDock(bottom, Dock.Bottom);',
+    'sidebar.Children.Add(navigationScroll);',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
@@ -153,6 +156,11 @@ foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'AccentColor = Color.FromRgb(
 }
 if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(119, 129, 135)')) {
     throw 'Legacy orange/light-gray PC palette remains.'
+}
+$bottomDockIndex = $pc.IndexOf('DockPanel.SetDock(bottom, Dock.Bottom);')
+$navigationFillIndex = $pc.IndexOf('sidebar.Children.Add(navigationScroll);')
+if ($bottomDockIndex -lt 0 -or $navigationFillIndex -le $bottomDockIndex) {
+    throw 'PC Center DockPanel must reserve its bottom panel before adding the fill navigation scroll viewer.'
 }
 
 
