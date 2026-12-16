@@ -76,7 +76,7 @@ foreach ($expected in @(
     'public sealed class AiDefenseView : UserControl',
     'Width = 1160;',
     'new GridLength(204)',
-    'Padding = new Thickness(12)',
+    'Padding = new Thickness(14)',
     'CanContentScroll = false',
     'TimeSpan.FromSeconds(45)',
     '_monitorScanRunning'
