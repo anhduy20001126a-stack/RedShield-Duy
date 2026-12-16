@@ -691,6 +691,19 @@ $code = [regex]::Replace($code, 'if \(workArea\.Width < [0-9]+ \|\| workArea\.He
 $code = $code.Replace('if (workArea.Width < 1120 || workArea.Height < 780)', 'if (workArea.Width < 1200 || workArea.Height < 800)')
 $code = $code.Replace('KHÁNG SINH VIRUS 4.0.0', 'KHÁNG SINH VIRUS 4.2.0')
 $code = $code.Replace('HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(13, 105, 117));', 'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(14, 129, 122));')
+
+# The UI Automation smoke binary may open Dashboard on clean CI hosts without a paid
+# license. This compile-time-only exception is not enabled in the shipped installer.
+$licenseGateMarker = 'if (_licenseGateReady && page != "License" && page != "Scan" && page != "Help")'
+if (-not $code.Contains($licenseGateMarker)) { throw 'Could not locate the license gate for the isolated UI smoke-test build.' }
+$licenseGateTestVariant = @'
+#if RED_SHIELD_UI_SMOKE_TEST
+        if (_licenseGateReady && page != "License" && page != "Scan" && page != "Help" && page != "Dashboard")
+#else
+        if (_licenseGateReady && page != "License" && page != "Scan" && page != "Help")
+#endif
+'@
+$code = $code.Replace($licenseGateMarker, $licenseGateTestVariant.TrimEnd())
 Set-Content -Path $mainCodePath -Value $code -Encoding utf8
 
 # Bring AI Defense and PC Center onto the same visual system while preserving their services and workflows.
@@ -724,6 +737,19 @@ foreach ($path in $versionFiles) {
     $text = $text.Replace('4.0.0', '4.2.0')
     $text = [regex]::Replace($text, 'KhangSinhVirus_4\.0\.0', 'KhangSinhVirus_4.2.0')
     Set-Content -Path $path -Value $text -Encoding utf8
+}
+
+# Add an opt-in compile-time flag used only by the dedicated Windows UI smoke-test binary.
+$projectPath = '.\\Wpf\\RedShield.Desktop.csproj'
+$project = Get-Content -Raw $projectPath
+if (-not $project.Contains('RedShieldUiSmokeTest')) {
+    $smokeProperty = @'
+  <PropertyGroup Condition="'$(RedShieldUiSmokeTest)' == 'true'">
+    <DefineConstants>$(DefineConstants);RED_SHIELD_UI_SMOKE_TEST</DefineConstants>
+  </PropertyGroup>
+'@
+    $project = $project.Replace('</Project>', $smokeProperty + [Environment]::NewLine + '</Project>')
+    Set-Content -Path $projectPath -Value $project -Encoding utf8
 }
 
 # Parse the modified XAML and assert that the shell, primary actions and existing event hooks survive.
