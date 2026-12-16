@@ -87,29 +87,13 @@ public sealed class PcCenterView : UserControl
         });
         brand.Children.Add(new TextBlock
         {
-            Text = "TRUNG TÂM PC  ·  4.0.0",
+            Text = "TRUNG TÂM PC  ·  4.3.0",
             FontSize = 9,
             FontWeight = FontWeights.Bold,
             Foreground = Brush(Color.FromRgb(148, 163, 184))
         });
         DockPanel.SetDock(brand, Dock.Top);
         sidebar.Children.Add(brand);
-
-        var nav = new StackPanel { Margin = new Thickness(10, 0, 10, 0) };
-        nav.Children.Add(NavButton("◫", "Tổng quan", "Home"));
-        nav.Children.Add(NavButton("◉", "Sức khỏe máy tính", "Health"));
-        nav.Children.Add(NavButton("◷", "Thời gian sử dụng", "Usage"));
-        nav.Children.Add(NavButton("✧", "Dọn cache an toàn", "Cleanup"));
-        nav.Children.Add(NavButton("?", "Hướng dẫn sử dụng", "Guide"));
-        sidebar.Children.Add(new ScrollViewer
-        {
-            Content = nav,
-            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
-            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
-            CanContentScroll = false,
-            PanningMode = PanningMode.VerticalOnly,
-            Background = Brushes.Transparent
-        });
 
         var bottom = new StackPanel { Margin = new Thickness(12, 10, 12, 12) };
         bottom.Children.Add(new Border
@@ -130,6 +114,25 @@ public sealed class PcCenterView : UserControl
         });
         DockPanel.SetDock(bottom, Dock.Bottom);
         sidebar.Children.Add(bottom);
+
+        var nav = new StackPanel { Margin = new Thickness(10, 0, 10, 0) };
+        nav.Children.Add(NavButton("◫", "Tổng quan", "Home"));
+        nav.Children.Add(NavButton("◉", "Sức khỏe máy tính", "Health"));
+        nav.Children.Add(NavButton("◷", "Thời gian sử dụng", "Usage"));
+        nav.Children.Add(NavButton("✧", "Dọn cache an toàn", "Cleanup"));
+        nav.Children.Add(NavButton("?", "Hướng dẫn sử dụng", "Guide"));
+        var navigationScroll = new ScrollViewer
+        {
+            Content = nav,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+            CanContentScroll = false,
+            PanningMode = PanningMode.VerticalOnly,
+            Background = Brushes.Transparent
+        };
+        // LastChildFill is true: add the navigation scroll viewer last so it fills
+        // the width between the brand header and the bottom information panel.
+        sidebar.Children.Add(navigationScroll);
 
         Grid.SetColumn(sidebar, 0);
         shell.Children.Add(sidebar);
@@ -222,7 +225,7 @@ public sealed class PcCenterView : UserControl
         button.MouseEnter += (_, _) =>
         {
             if (!string.Equals(_currentPage, page, StringComparison.Ordinal))
-                button.Background = Brush(Color.FromRgb(75, 48, 54));
+                button.Background = Brush(Color.FromRgb(28, 62, 86));
         };
         button.MouseLeave += (_, _) => RefreshNavigationState(_currentPage);
         _navButtons[page] = button;
