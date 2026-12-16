@@ -43,6 +43,7 @@ public sealed class AiDefenseView : UserControl
     private AiFileAssessment? _lastFileAssessment;
     private bool _monitoring;
     private bool _monitorScanRunning;
+    private int _viewLoadGeneration;
     private string _currentSection = "Overview";
 
     public AiDefenseView()
@@ -56,6 +57,7 @@ public sealed class AiDefenseView : UserControl
         Loaded += WindowLoaded;
         Unloaded += (_, _) =>
         {
+            Interlocked.Increment(ref _viewLoadGeneration);
             _monitorTimer.Stop();
             _monitoring = false;
             _monitorScanRunning = false;
@@ -404,7 +406,7 @@ public sealed class AiDefenseView : UserControl
 
         stack.Children.Add(new TextBlock
         {
-            Text = "Phạm vi giám sát: các tiến trình chạy từ thư mục tạm/AppData/Downloads/Startup mới xuất hiện trong khi cửa sổ AI Defense đang mở. Đây là giám sát heuristic, không phải driver bảo vệ kernel hoặc antivirus thời gian thực.",
+            Text = "Phạm vi giám sát: các tiến trình chạy từ thư mục tạm/AppData/Downloads/Startup mới xuất hiện trong thời gian trang AI đang hiển thị. Đây là giám sát heuristic, không phải driver bảo vệ kernel hoặc antivirus thời gian thực.",
             FontSize = 10,
             Foreground = Brush("#64748B"),
             TextWrapping = TextWrapping.Wrap,
@@ -620,6 +622,7 @@ public sealed class AiDefenseView : UserControl
 
     private async void WindowLoaded(object sender, RoutedEventArgs e)
     {
+        var generation = Interlocked.Increment(ref _viewLoadGeneration);
         try
         {
             foreach (var alert in await Task.Run(_defense.ReadRiskyProcessAlerts))
@@ -627,9 +630,14 @@ public sealed class AiDefenseView : UserControl
         }
         catch { }
 
+        // Navigation can unload the embedded view while the first process scan is running.
+        // Never restart its timer after the user has already returned to another page.
+        if (!IsLoaded || generation != Volatile.Read(ref _viewLoadGeneration))
+            return;
+
         _monitoring = true;
         _monitorTimer.Start();
-        _monitorStatus.Text = "Giám sát hành vi heuristic đang hoạt động khi cửa sổ này mở.";
+        _monitorStatus.Text = "Giám sát heuristic đang hoạt động khi trang AI được hiển thị.";
         await RefreshOverviewAsync();
     }
 
@@ -714,7 +722,7 @@ public sealed class AiDefenseView : UserControl
         if (_monitoring)
         {
             _monitorTimer.Start();
-            _monitorStatus.Text = "Giám sát hành vi heuristic đang hoạt động khi cửa sổ này mở.";
+            _monitorStatus.Text = "Giám sát hành vi heuristic đang hoạt động khi trang AI được hiển thị.";
         }
         else
         {
