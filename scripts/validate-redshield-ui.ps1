@@ -43,6 +43,13 @@ if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
 if (-not $app.Contains('KsvFocusVisual') -or -not $app.Contains('FocusVisualStyle')) {
     throw 'Keyboard focus visual is missing.'
 }
+if (-not $mainCode.Contains('#if RED_SHIELD_UI_SMOKE_TEST') -or -not $mainCode.Contains('page != "Dashboard"')) {
+    throw 'The dashboard license exception must exist only behind the dedicated UI smoke-test compile symbol.'
+}
+if (-not $project.Contains('Condition="' + "'$(RedShieldUiSmokeTest)' == 'true" + '"') -or
+    -not $project.Contains('RED_SHIELD_UI_SMOKE_TEST')) {
+    throw 'The compile-time-only UI smoke-test build property is missing.'
+}
 if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.2.0')) {
     throw 'Assembly product/author/version metadata is incomplete.'
 }
