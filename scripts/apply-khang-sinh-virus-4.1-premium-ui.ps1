@@ -377,7 +377,7 @@ $shellMarkup = @'
    </StackPanel>
    <TextBlock Grid.Row="1" Text="KHÔNG GIAN LÀM VIỆC" FontSize="8" FontWeight="Bold" Foreground="#7991A7" Margin="7,0,0,9"/>
    <StackPanel x:Name="NavItems" Grid.Row="2" Margin="0,0,0,10">
-    <Button Style="{StaticResource NavButton}" Tag="Dashboard" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="⌂" FontSize="19" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Tổng quan" VerticalAlignment="Center"/></Grid></Button>
+    <Button Style="{StaticResource NavButton}" Tag="Dashboard" AutomationProperties.AutomationId="NavDashboard" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="⌂" FontSize="19" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Tổng quan" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Scan" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="◎" FontSize="18" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Quét bảo vệ" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Security" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="◈" FontSize="17" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Bảo mật Windows" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Advanced" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="▦" FontSize="16" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Công cụ bảo vệ" VerticalAlignment="Center"/></Grid></Button>
@@ -629,7 +629,7 @@ $mainXml.DocumentElement.SetAttribute('Foreground', '#17283C')
 $mainXml.Save((Resolve-Path $mainPath))
 $mainOutput = (Get-Content -Raw $mainPath).Replace('4.0.0', '4.2.0')
 if (-not $mainOutput.Contains('Click="OpenAiDefense_Click"')) { throw 'Không tìm thấy lối vào AI Defense trên trang tổng quan.' }
-$mainOutput = $mainOutput.Replace('Click="OpenAiDefense_Click"', 'Click="OpenAiDefenseInline_Click"')
+$mainOutput = $mainOutput.Replace('Click="OpenAiDefense_Click"', 'AutomationProperties.AutomationId="OpenAiDefenseInline" AutomationProperties.Name="AI Defense" Click="OpenAiDefenseInline_Click"')
 foreach ($pair in @(
     @('#0D6975', '#0F9388'),
     @('#18B7A4', '#42D8C0'),
