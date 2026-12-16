@@ -1,4 +1,4 @@
-# KHÁNG SINH VIRUS 4.1.0 — Premium Digital Immunity
+# KHÁNG SINH VIRUS 4.2.0 — Premium Digital Immunity
 
 **Tác giả: Nguyễn Anh Duy**
 
@@ -26,7 +26,7 @@ KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.1 i
 
 ## Build and release
 
-Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.1.0 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
+Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.2.0 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
 
 The release packages include SHA-256 sidecar files. Passing CI is not an independent malware certification. Microsoft Defender remains the primary malware-scanning engine.
 

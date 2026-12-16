@@ -9,10 +9,10 @@ using System.Windows.Threading;
 namespace RedShield.Desktop;
 
 /// <summary>
-/// Independent AI Defense workspace. Monitoring is active while this workspace is open.
+/// Embedded AI Defense workspace. Monitoring runs only while this view is active.
 /// All file remediation remains user-confirmed.
 /// </summary>
-public sealed class AiDefenseWindow : Window
+public sealed class AiDefenseView : UserControl
 {
     private readonly AiDefenseService _defense = new();
     private readonly AiAssistantService _assistant = new();
@@ -43,29 +43,25 @@ public sealed class AiDefenseWindow : Window
     private AiFileAssessment? _lastFileAssessment;
     private bool _monitoring;
     private bool _monitorScanRunning;
+    private int _viewLoadGeneration;
     private string _currentSection = "Overview";
 
-    public AiDefenseWindow()
+    public AiDefenseView()
     {
-        Title = "KHÁNG SINH VIRUS 4.0.0 · Phòng thủ AI";
-        Width = 1160;
-        Height = 760;
-        MinWidth = 900;
-        MinHeight = 600;
-        ResizeMode = ResizeMode.CanResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
-        Background = Brush("#F3F7FA");
+        Background = Brush("#F3F7FB");
         Foreground = Brush("#1E293B");
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildLayout();
 
-        Loaded += (_, _) =>
-        {
-            WindowLayoutHelper.FitToWorkArea(this, 1160, 760, 900, 600);
-            RedShieldUiMotion.AttachButtons(this);
-        };
+        Loaded += (_, _) => RedShieldUiMotion.AttachButtons(this);
         Loaded += WindowLoaded;
-        Closed += (_, _) => _monitorTimer.Stop();
+        Unloaded += (_, _) =>
+        {
+            Interlocked.Increment(ref _viewLoadGeneration);
+            _monitorTimer.Stop();
+            _monitoring = false;
+            _monitorScanRunning = false;
+        };
         _monitorTimer.Tick += MonitorTick;
     }
 
@@ -73,7 +69,7 @@ public sealed class AiDefenseWindow : Window
     {
         var root = new Grid
         {
-            Background = Brush("#F3F7FA"),
+            Background = Brush("#F3F7FB"),
             UseLayoutRounding = true,
             SnapsToDevicePixels = true
         };
@@ -410,7 +406,7 @@ public sealed class AiDefenseWindow : Window
 
         stack.Children.Add(new TextBlock
         {
-            Text = "Phạm vi giám sát: các tiến trình chạy từ thư mục tạm/AppData/Downloads/Startup mới xuất hiện trong khi cửa sổ AI Defense đang mở. Đây là giám sát heuristic, không phải driver bảo vệ kernel hoặc antivirus thời gian thực.",
+            Text = "Phạm vi giám sát: các tiến trình chạy từ thư mục tạm/AppData/Downloads/Startup mới xuất hiện trong thời gian trang AI đang hiển thị. Đây là giám sát heuristic, không phải driver bảo vệ kernel hoặc antivirus thời gian thực.",
             FontSize = 10,
             Foreground = Brush("#64748B"),
             TextWrapping = TextWrapping.Wrap,
@@ -626,6 +622,7 @@ public sealed class AiDefenseWindow : Window
 
     private async void WindowLoaded(object sender, RoutedEventArgs e)
     {
+        var generation = Interlocked.Increment(ref _viewLoadGeneration);
         try
         {
             foreach (var alert in await Task.Run(_defense.ReadRiskyProcessAlerts))
@@ -633,9 +630,14 @@ public sealed class AiDefenseWindow : Window
         }
         catch { }
 
+        // Navigation can unload the embedded view while the first process scan is running.
+        // Never restart its timer after the user has already returned to another page.
+        if (!IsLoaded || generation != Volatile.Read(ref _viewLoadGeneration))
+            return;
+
         _monitoring = true;
         _monitorTimer.Start();
-        _monitorStatus.Text = "Giám sát hành vi heuristic đang hoạt động khi cửa sổ này mở.";
+        _monitorStatus.Text = "Giám sát heuristic đang hoạt động khi trang AI được hiển thị.";
         await RefreshOverviewAsync();
     }
 
@@ -720,7 +722,7 @@ public sealed class AiDefenseWindow : Window
         if (_monitoring)
         {
             _monitorTimer.Start();
-            _monitorStatus.Text = "Giám sát hành vi heuristic đang hoạt động khi cửa sổ này mở.";
+            _monitorStatus.Text = "Giám sát hành vi heuristic đang hoạt động khi trang AI được hiển thị.";
         }
         else
         {
@@ -738,7 +740,7 @@ public sealed class AiDefenseWindow : Window
             Multiselect = false,
             Filter = "Tệp thực thi và script|*.exe;*.dll;*.scr;*.com;*.cpl;*.msi;*.ps1;*.psm1;*.bat;*.cmd;*.vbs;*.vbe;*.js;*.jse;*.hta;*.wsf|Tài liệu Office và PDF|*.doc;*.docx;*.docm;*.xls;*.xlsx;*.xlsm;*.ppt;*.pptx;*.pptm;*.pdf;*.rtf;*.odt;*.ods;*.odp|Tệp nén|*.zip;*.7z;*.rar;*.tar;*.gz;*.cab;*.iso|Ảnh và media|*.jpg;*.jpeg;*.png;*.gif;*.bmp;*.webp;*.mp3;*.mp4;*.mkv;*.wav|Tất cả tệp|*.*"
         };
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
         {
             _filePath.Text = dialog.FileName;
             _lastFileAssessment = null;
@@ -755,7 +757,7 @@ public sealed class AiDefenseWindow : Window
             Title = "Chọn thư mục cần quét sâu bằng Microsoft Defender",
             Multiselect = false
         };
-        if (dialog.ShowDialog(this) == true)
+        if (dialog.ShowDialog(Window.GetWindow(this)) == true)
         {
             _filePath.Text = dialog.FolderName;
             _lastFileAssessment = null;
@@ -770,7 +772,7 @@ public sealed class AiDefenseWindow : Window
         var path = _filePath.Text.Trim();
         if (string.IsNullOrWhiteSpace(path) || !File.Exists(path))
         {
-            MessageBox.Show(this, Directory.Exists(path)
+            MessageBox.Show(Window.GetWindow(this), Directory.Exists(path)
                 ? "Bạn đã chọn thư mục. Hãy dùng Quét sâu toàn mục bằng Defender."
                 : "Hãy chọn một tệp hợp lệ trước.", "AI File Analyzer", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
@@ -814,11 +816,11 @@ public sealed class AiDefenseWindow : Window
         var target = _filePath.Text.Trim();
         if (string.IsNullOrWhiteSpace(target) || (!File.Exists(target) && !Directory.Exists(target)))
         {
-            MessageBox.Show(this, "Hãy chọn một tệp hoặc thư mục hợp lệ trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), "Hãy chọn một tệp hoặc thư mục hợp lệ trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var choice = MessageBox.Show(this,
+        var choice = MessageBox.Show(Window.GetWindow(this),
             "Microsoft Defender sẽ quét toàn bộ mục đã chọn ở chế độ -DisableRemediation. Defender sẽ kiểm tra nội dung theo engine bảo vệ của Windows nhưng KHÁNG SINH VIRUS không yêu cầu tự xử lý trong bước audit này. Tiếp tục?",
             "Xác nhận quét sâu an toàn", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (choice != MessageBoxResult.Yes) return;
@@ -829,12 +831,12 @@ public sealed class AiDefenseWindow : Window
             var result = await _defense.ScanWithDefenderWithoutRemediationAsync(target);
             var detail = $"Exit code: {result.ExitCode}{Environment.NewLine}{result.Verdict}{Environment.NewLine}{result.Output}";
             _fileDetails.Text += Environment.NewLine + Environment.NewLine + "KẾT QUẢ MICROSOFT DEFENDER:" + Environment.NewLine + detail;
-            MessageBox.Show(this, detail, "Kết quả quét Defender", MessageBoxButton.OK,
+            MessageBox.Show(Window.GetWindow(this), detail, "Kết quả quét Defender", MessageBoxButton.OK,
                 result.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Không thể quét bằng Defender", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể quét bằng Defender", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -843,11 +845,11 @@ public sealed class AiDefenseWindow : Window
         var target = _filePath.Text.Trim();
         if (string.IsNullOrWhiteSpace(target) || (!File.Exists(target) && !Directory.Exists(target)))
         {
-            MessageBox.Show(this, "Hãy chọn một tệp hoặc thư mục hợp lệ trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), "Hãy chọn một tệp hoặc thư mục hợp lệ trước.", "Microsoft Defender", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var choice = MessageBox.Show(this,
+        var choice = MessageBox.Show(Window.GetWindow(this),
             "Yêu cầu Microsoft Defender quét mục đã chọn ở chế độ xử lý bình thường. Nếu Defender xác nhận mối đe dọa, chính sách Defender có thể cách ly hoặc xử lý tệp. KHÁNG SINH VIRUS không tự xóa tệp. Tiếp tục?",
             "Xác nhận quét và xử lý", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.Yes) return;
@@ -857,13 +859,13 @@ public sealed class AiDefenseWindow : Window
             var result = await _defense.ScanAndRemediateWithDefenderAsync(target);
             var detail = $"Exit code: {result.ExitCode}{Environment.NewLine}{result.Verdict}{Environment.NewLine}{result.Output}";
             _fileDetails.Text += Environment.NewLine + Environment.NewLine + "KẾT QUẢ XỬ LÝ MICROSOFT DEFENDER:" + Environment.NewLine + detail;
-            MessageBox.Show(this, detail, "Kết quả Microsoft Defender", MessageBoxButton.OK,
+            MessageBox.Show(Window.GetWindow(this), detail, "Kết quả Microsoft Defender", MessageBoxButton.OK,
                 result.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
             await RefreshOverviewAsync();
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Không thể yêu cầu Defender xử lý", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể yêu cầu Defender xử lý", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -871,11 +873,11 @@ public sealed class AiDefenseWindow : Window
     {
         if (_lastFileAssessment is null)
         {
-            MessageBox.Show(this, "Hãy chạy phân tích AI trước.", "Kho cách ly", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), "Hãy chạy phân tích AI trước.", "Kho cách ly", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var choice = MessageBox.Show(this,
+        var choice = MessageBox.Show(Window.GetWindow(this),
             "AI Risk Engine không kết luận tệp này chắc chắn là mã độc. Nếu tiếp tục, KHÁNG SINH VIRUS sẽ chuyển tệp khỏi vị trí gốc vào kho cách ly có xác minh SHA-256. Có thể khôi phục từ trang Cách ly hiện có.\n\n" +
             _lastFileAssessment.FilePath,
             "Xác nhận cách ly thủ công", MessageBoxButton.YesNo, MessageBoxImage.Warning);
@@ -884,14 +886,14 @@ public sealed class AiDefenseWindow : Window
         try
         {
             var entry = await _defense.QuarantineAfterUserConfirmationAsync(_lastFileAssessment.FilePath);
-            MessageBox.Show(this,
+            MessageBox.Show(Window.GetWindow(this),
                 $"Đã cách ly và xác minh SHA-256.\nMã mục: {entry.Id}\nHash: {entry.Sha256}",
                 "Đã cách ly", MessageBoxButton.OK, MessageBoxImage.Information);
             _fileSummary.Text = "Tệp đã được đưa vào kho cách ly theo xác nhận của người dùng.";
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Cách ly thất bại", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Cách ly thất bại", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -915,13 +917,13 @@ public sealed class AiDefenseWindow : Window
         }
         catch (Exception ex)
         {
-            MessageBox.Show(this, ex.Message, "Không thể lưu cấu hình AI", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể lưu cấu hình AI", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
     private void ClearAiSettings()
     {
-        var choice = MessageBox.Show(this,
+        var choice = MessageBox.Show(Window.GetWindow(this),
             "Xóa endpoint, model và API key đã lưu trên tài khoản Windows này?",
             "Xóa cấu hình AI", MessageBoxButton.YesNo, MessageBoxImage.Question);
         if (choice != MessageBoxResult.Yes) return;
@@ -974,7 +976,7 @@ public sealed class AiDefenseWindow : Window
         HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
         CanContentScroll = false,
         PanningMode = PanningMode.VerticalOnly,
-        Background = Brush("#F3F7FA")
+        Background = Brush("#F3F7FB")
     };
 
     private static TextBlock Label(string text) => new()
@@ -997,13 +999,21 @@ public sealed class AiDefenseWindow : Window
 
     private static Border Card(UIElement child) => new()
     {
-        Background = Brush("#FFFFFF"),
-        BorderBrush = Brush("#E2E8F0"),
+        Background = Brush("#FCFDFE"),
+        BorderBrush = Brush("#E7EDF1"),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(5),
-        Padding = new Thickness(12),
-        Margin = new Thickness(0, 0, 0, 8),
-        Child = child
+        CornerRadius = new CornerRadius(12),
+        Padding = new Thickness(14),
+        Margin = new Thickness(0, 0, 0, 9),
+        Child = child,
+        Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 16,
+            ShadowDepth = 2,
+            Direction = 270,
+            Color = (Color)ColorConverter.ConvertFromString("#7A8B98")!,
+            Opacity = 0.06
+        }
     };
 
     private static Button MakeButton(string text, RoutedEventHandler handler, bool primary = false)
@@ -1028,4 +1038,22 @@ public sealed class AiDefenseWindow : Window
 
     private static SolidColorBrush Brush(string color) =>
         new((Color)ColorConverter.ConvertFromString(color)!);
+}
+
+
+/// <summary>Compatibility host for callers that still require a standalone AI window.</summary>
+public sealed class AiDefenseWindow : Window
+{
+    public AiDefenseWindow()
+    {
+        Title = "KHÁNG SINH VIRUS 4.2.0 · Phòng thủ AI";
+        Width = 1160;
+        Height = 760;
+        MinWidth = 900;
+        MinHeight = 600;
+        ResizeMode = ResizeMode.CanMinimize;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.FromRgb(243, 247, 251));
+        Content = new AiDefenseView();
+    }
 }
