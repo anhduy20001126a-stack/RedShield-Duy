@@ -991,13 +991,21 @@ public sealed class AiDefenseView : UserControl
 
     private static Border Card(UIElement child) => new()
     {
-        Background = Brush("#FFFFFF"),
-        BorderBrush = Brush("#E2E8F0"),
+        Background = Brush("#FCFDFE"),
+        BorderBrush = Brush("#E7EDF1"),
         BorderThickness = new Thickness(1),
-        CornerRadius = new CornerRadius(5),
-        Padding = new Thickness(12),
-        Margin = new Thickness(0, 0, 0, 8),
-        Child = child
+        CornerRadius = new CornerRadius(12),
+        Padding = new Thickness(14),
+        Margin = new Thickness(0, 0, 0, 9),
+        Child = child,
+        Effect = new System.Windows.Media.Effects.DropShadowEffect
+        {
+            BlurRadius = 16,
+            ShadowDepth = 2,
+            Direction = 270,
+            Color = (Color)ColorConverter.ConvertFromString("#7A8B98")!,
+            Opacity = 0.06
+        }
     };
 
     private static Button MakeButton(string text, RoutedEventHandler handler, bool primary = false)
