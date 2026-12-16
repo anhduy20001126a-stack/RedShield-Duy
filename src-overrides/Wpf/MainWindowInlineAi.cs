@@ -76,8 +76,10 @@ public partial class MainWindow
         Grid.SetRow(_inlineAiView, 1);
         overlay.Children.Add(_inlineAiView);
 
+        // Keep the compact application titlebar (row 0) visible while AI occupies the workspace below it.
+        Grid.SetRow(overlay, 1);
         Grid.SetColumnSpan(overlay, Math.Max(1, AppShell.ColumnDefinitions.Count));
-        Grid.SetRowSpan(overlay, Math.Max(1, AppShell.RowDefinitions.Count));
+        Grid.SetRowSpan(overlay, Math.Max(1, AppShell.RowDefinitions.Count - 1));
         Panel.SetZIndex(overlay, 1000);
 
         _inlineAiOverlay = overlay;
