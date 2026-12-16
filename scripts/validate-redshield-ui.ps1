@@ -90,7 +90,14 @@ foreach ($expected in @('private void OpenAiDefenseInline_Click(', 'new AiDefens
 if (-not $main.Contains('AutomationProperties.AutomationId="NavDashboard"')) { throw 'Dashboard navigation must expose its stable automation id.' }
 if (-not $main.Contains('AutomationProperties.AutomationId="OpenAiDefenseInline"')) { throw 'AI shortcut must expose its stable automation id.' }
 if (-not $main.Contains('Click="OpenAiDefenseInline_Click"')) { throw 'Dashboard AI shortcut must open the embedded AI view.' }
-if (-not $main.Contains('ResizeMode="CanMinimize"')) { throw 'Main window maximize control must be hidden.' }
+if (-not $main.Contains('ResizeMode="NoResize"') -or -not $main.Contains('WindowStyle="None"')) { throw 'Main window must use the compact custom title bar with no native maximize control.' }
+if ($main.Contains('AutomationProperties.AutomationId="MaximizeMainWindow"')) { throw 'The custom title bar must not expose a maximize button.' }
+foreach ($expected in @('AutomationProperties.AutomationId="MinimizeMainWindow"', 'AutomationProperties.AutomationId="CloseMainWindow"')) {
+    if (-not $main.Contains($expected)) { throw "Custom title bar control missing: $expected" }
+}
+foreach ($expected in @('private void MinimizeMainWindow_Click(', 'private void CloseMainWindow_Click(', 'private void WindowDragSurface_MouseLeftButtonDown(')) {
+    if (-not $inlineAi.Contains($expected)) { throw "Custom title bar behavior missing: $expected" }
+}
 if ($mainCode.Contains('WindowState = WindowState.Maximized;')) { throw 'Main window must not auto-maximize on laptop displays.' }
 
 if (-not $usage.Contains('PollIntervalMilliseconds = 10_000')) { throw 'Foreground usage sampling must use the reduced 10-second interval.' }
