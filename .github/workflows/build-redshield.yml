@@ -1178,11 +1178,9 @@ jobs:
             throw 'Could not query RED SHIELD window bounds.'
           }
           $style = [RedShieldWindowProbe]::GetWindowLong($app.MainWindowHandle, -16)
-          $hasCaption = (($style -band 0x00C00000) -ne 0)
-          $hasMinimize = (($style -band 0x00020000) -ne 0)
           $hasMaximize = (($style -band 0x00010000) -ne 0)
-          if (-not ($hasCaption -and $hasMinimize) -or $hasMaximize) {
-            throw "Expected a compact title bar with minimize enabled and maximize hidden. Style=0x$('{0:X8}' -f $style)"
+          if ($hasMaximize) {
+            throw "WindowStyle.None must not expose a native maximize control. Style=0x$('{0:X8}' -f $style)"
           }
           Write-Host ("Window bounds: L={0}, T={1}, R={2}, B={3}" -f $rect.Left,$rect.Top,$rect.Right,$rect.Bottom)
           if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
@@ -1215,6 +1213,20 @@ jobs:
           $mainHandleBeforeAi = $app.MainWindowHandle
           $treeScope = [System.Windows.Automation.TreeScope]::Descendants
           $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
+
+          $minimizeCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'MinimizeMainWindow')
+          $closeCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'CloseMainWindow')
+          $maximizeCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'MaximizeMainWindow')
+          $customMinimize = $uiRoot.FindFirst($treeScope, $minimizeCondition)
+          $customClose = $uiRoot.FindFirst($treeScope, $closeCondition)
+          $customMaximize = $uiRoot.FindFirst($treeScope, $maximizeCondition)
+          if ($null -eq $customMinimize -or $null -eq $customClose -or $null -ne $customMaximize) {
+            throw 'Custom title bar must expose minimize/close controls and no maximize control.'
+          }
+
           $navCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'NavDashboard')
           $overviewButton = $uiRoot.FindFirst($treeScope, $navCondition)
