@@ -15,7 +15,7 @@ namespace RedShield.Desktop;
 /// A compact, modern PC workspace for hardware inventory, health checks,
 /// cửa sổ đang hoạt động-app usage and preview-first cache cleanup.
 /// </summary>
-public sealed class PcCenterWindow : Window
+public sealed class PcCenterView : UserControl
 {
     private static readonly Color BackgroundColor = Color.FromRgb(241, 243, 244);
     private static readonly Color PanelColor = Color.FromRgb(255, 255, 255);
@@ -38,22 +38,14 @@ public sealed class PcCenterWindow : Window
     private readonly Dictionary<string, Button> _navButtons = new(StringComparer.Ordinal);
     private string _currentPage = "Home";
 
-    public PcCenterWindow()
+    public PcCenterView()
     {
-        Title = "KHÁNG SINH VIRUS 4.0.0 · Trung tâm PC";
-        Width = 1160;
-        Height = 780;
-        MinWidth = 900;
-        MinHeight = 600;
-        ResizeMode = ResizeMode.CanResize;
-        WindowStartupLocation = WindowStartupLocation.CenterOwner;
         Background = Brush(BackgroundColor);
         Foreground = Brush(TextColor);
         FontFamily = new FontFamily("Segoe UI");
         Content = BuildShell();
         Loaded += async (_, _) =>
         {
-            WindowLayoutHelper.FitToWorkArea(this, 1160, 780, 900, 600);
             RedShieldUiMotion.AttachButtons(this);
             _usage.Start();
             await RefreshAssessmentAsync();
@@ -525,7 +517,7 @@ public sealed class PcCenterWindow : Window
             if (appPicker.SelectedItem is not string executable ||
                 !int.TryParse(minutesInput.Text, out var minutes) || minutes is < 1 or > 1440)
             {
-                MessageBox.Show(this, "Chọn ứng dụng và nhập giới hạn từ 1 đến 1440 phút mỗi ngày.", "Giới hạn ứng dụng", MessageBoxButton.OK, MessageBoxImage.Information);
+                MessageBox.Show(Window.GetWindow(this), "Chọn ứng dụng và nhập giới hạn từ 1 đến 1440 phút mỗi ngày.", "Giới hạn ứng dụng", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
             _usage.SetDailyLimit(executable, minutes);
@@ -687,13 +679,13 @@ public sealed class PcCenterWindow : Window
         catch (Exception ex)
         {
             _status.Text = "●  KHÔNG HOÀN TẤT";
-            MessageBox.Show(this, ex.Message, "Không thể đánh giá máy tính", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể đánh giá máy tính", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
     private async Task RunFullMalwareScanAsync()
     {
-        var choice = MessageBox.Show(this,
+        var choice = MessageBox.Show(Window.GetWindow(this),
             "Yêu cầu Microsoft Defender chạy Full Scan trên toàn bộ phạm vi hệ thống. Tác vụ có thể kéo dài tùy dung lượng và số lượng tệp. Defender có thể cách ly hoặc xử lý phát hiện theo chính sách hiện tại. Tiếp tục?",
             "Xác nhận quét malware toàn bộ máy", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.Yes) return;
@@ -707,7 +699,7 @@ public sealed class PcCenterWindow : Window
                 ? "Defender không trả về kết quả scan item."
                 : $"Kết quả: {first.Verdict}{Environment.NewLine}Exit code: {first.ExitCode}{Environment.NewLine}{first.Output}";
             _status.Text = $"●  FULL SCAN KẾT THÚC · {report.Duration.TotalMinutes:F1} PHÚT";
-            MessageBox.Show(this,
+            MessageBox.Show(Window.GetWindow(this),
                 $"Thời gian lệnh: {FormatDuration(report.Duration)}{Environment.NewLine}{detail}{Environment.NewLine}{Environment.NewLine}Hãy mở Windows Security → Protection history để xem phát hiện và hành động thực tế.",
                 "Microsoft Defender Full Scan", MessageBoxButton.OK,
                 first?.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
@@ -716,12 +708,12 @@ public sealed class PcCenterWindow : Window
         catch (OperationCanceledException)
         {
             _status.Text = "●  ĐÃ HỦY FULL SCAN";
-            MessageBox.Show(this, "Lệnh quét đã bị hủy. Kiểm tra Windows Security để xác minh trạng thái tác vụ.", "Đã hủy", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), "Lệnh quét đã bị hủy. Kiểm tra Windows Security để xác minh trạng thái tác vụ.", "Đã hủy", MessageBoxButton.OK, MessageBoxImage.Information);
         }
         catch (Exception ex)
         {
             _status.Text = "●  FULL SCAN KHÔNG HOÀN TẤT";
-            MessageBox.Show(this, ex.Message, "Không thể chạy Microsoft Defender Full Scan", MessageBoxButton.OK, MessageBoxImage.Error);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể chạy Microsoft Defender Full Scan", MessageBoxButton.OK, MessageBoxImage.Error);
         }
     }
 
@@ -737,7 +729,7 @@ public sealed class PcCenterWindow : Window
         catch (Exception ex)
         {
             _status.Text = "●  KHÔNG HOÀN TẤT";
-            MessageBox.Show(this, ex.Message, "Không thể phân tích cache", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Không thể phân tích cache", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
@@ -745,11 +737,11 @@ public sealed class PcCenterWindow : Window
     {
         if (_cleanupPlan is null || _cleanupPlan.Files.Count == 0)
         {
-            MessageBox.Show(this, "Chưa có danh sách cache được xem trước hoặc không có tệp phù hợp.", "Dọn cache an toàn", MessageBoxButton.OK, MessageBoxImage.Information);
+            MessageBox.Show(Window.GetWindow(this), "Chưa có danh sách cache được xem trước hoặc không có tệp phù hợp.", "Dọn cache an toàn", MessageBoxButton.OK, MessageBoxImage.Information);
             return;
         }
 
-        var choice = MessageBox.Show(this,
+        var choice = MessageBox.Show(Window.GetWindow(this),
             $"Xác nhận xóa {_cleanupPlan.Files.Count:N0} tệp cache/temp cũ, dung lượng dự kiến {FormatBytes((ulong)_cleanupPlan.TotalBytes)}?\n\nKhông xóa Documents, Downloads, cookies, history hoặc mật khẩu.",
             "Xác nhận dọn cache", MessageBoxButton.YesNo, MessageBoxImage.Warning);
         if (choice != MessageBoxResult.Yes) return;
@@ -760,7 +752,7 @@ public sealed class PcCenterWindow : Window
             var result = await _cleanup.CleanAsync(_cleanupPlan);
             _cleanupPlan = null;
             _status.Text = "●  ĐÃ HOÀN TẤT DỌN CACHE";
-            MessageBox.Show(this,
+            MessageBox.Show(Window.GetWindow(this),
                 $"Đã xóa: {result.DeletedFiles:N0} tệp\nĐã giải phóng: {FormatBytes((ulong)result.FreedBytes)}\nBỏ qua: {result.SkippedFiles:N0} tệp (đang sử dụng/không đủ quyền/thay đổi sau xem trước).",
                 "Kết quả dọn cache", MessageBoxButton.OK, MessageBoxImage.Information);
             SetPageContent(BuildCleanupPage());
@@ -768,13 +760,21 @@ public sealed class PcCenterWindow : Window
         catch (Exception ex)
         {
             _status.Text = "●  DỌN CACHE BỊ GIÁN ĐOẠN";
-            MessageBox.Show(this, ex.Message, "Dọn cache chưa hoàn tất", MessageBoxButton.OK, MessageBoxImage.Warning);
+            MessageBox.Show(Window.GetWindow(this), ex.Message, "Dọn cache chưa hoàn tất", MessageBoxButton.OK, MessageBoxImage.Warning);
         }
     }
 
     private void OpenAiDefense()
     {
-        var window = new AiDefenseWindow { Owner = this };
+        if (Window.GetWindow(this) is MainWindow mainWindow)
+        {
+            mainWindow.OpenAiDefenseFromEmbeddedWorkspace();
+            return;
+        }
+
+        var owner = Window.GetWindow(this);
+        var window = new AiDefenseWindow();
+        if (owner is not null) window.Owner = owner;
         window.ShowDialog();
     }
 
@@ -1132,6 +1132,26 @@ internal static class RedShieldUiMotion
             Duration = TimeSpan.FromMilliseconds(milliseconds),
             EasingFunction = new CubicEase { EasingMode = EasingMode.EaseOut }
         }, HandoffBehavior.SnapshotAndReplace);
+    }
+}
+
+/// <summary>
+/// Compatibility wrapper for callers that still need PC Center as a standalone window.
+/// The main application embeds PcCenterView directly in its existing workspace.
+/// </summary>
+public sealed class PcCenterWindow : Window
+{
+    public PcCenterWindow()
+    {
+        Title = "KHÁNG SINH VIRUS 4.3.0 · Trung tâm PC";
+        Width = 1160;
+        Height = 780;
+        MinWidth = 900;
+        MinHeight = 600;
+        ResizeMode = ResizeMode.CanMinimize;
+        WindowStartupLocation = WindowStartupLocation.CenterOwner;
+        Background = new SolidColorBrush(Color.FromRgb(243, 247, 251));
+        Content = new PcCenterView();
     }
 }
 
