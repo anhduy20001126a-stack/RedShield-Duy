@@ -79,7 +79,8 @@ foreach ($expected in @(
     'Padding = new Thickness(14)',
     'CanContentScroll = false',
     'TimeSpan.FromSeconds(45)',
-    '_monitorScanRunning'
+    '_monitorScanRunning',
+    '_viewLoadGeneration', 'Volatile.Read(ref _viewLoadGeneration)'
 )) {
     if (-not $ai.Contains($expected)) { throw "AI Defense workspace requirement missing: $expected" }
 }
