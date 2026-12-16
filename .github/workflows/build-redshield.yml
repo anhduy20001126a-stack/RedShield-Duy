@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.2.0 Inline AI + Soft UI Windows x64
+name: Build KHÁNG SINH VIRUS 4.3.0 Inline AI + Soft UI Windows x64
 
 on:
   push:
@@ -1321,7 +1321,61 @@ jobs:
             throw 'The main application HWND changed while navigating to and from AI Defense.'
           }
 
-          Write-Host 'Inline AI UI Automation passed: AI opened and closed inside the original main window, without a second application window.'
+          # Exercise PC Center through its dashboard shortcut and verify it remains
+          # a descendant of the same application window with an in-app back action.
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
+          $pcCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OpenPcCenterInline')
+          $pcShortcut = $uiRoot.FindFirst($treeScope, $pcCondition)
+          if ($null -eq $pcShortcut) { throw 'PC Center shortcut was not available on the dashboard.' }
+          $pcInvoke = $pcShortcut.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+          $pcInvoke.Invoke()
+          Start-Sleep -Seconds 3
+
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
+          $pcBackCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'InlinePcBack')
+          $pcBackButton = $uiRoot.FindFirst($treeScope, $pcBackCondition)
+          if ($null -eq $pcBackButton) {
+            throw 'PC Center did not appear inside the original main-window UI tree; expected the inline back button.'
+          }
+
+          try {
+            $pcRect = New-Object RedShieldWindowProbe+RECT
+            if ([RedShieldWindowProbe]::GetWindowRect($mainHandleBeforeAi, [ref]$pcRect)) {
+              Add-Type -AssemblyName System.Drawing
+              $pcWidth = $pcRect.Right - $pcRect.Left
+              $pcHeight = $pcRect.Bottom - $pcRect.Top
+              $pcBitmap = [System.Drawing.Bitmap]::new($pcWidth, $pcHeight)
+              $pcGraphics = [System.Drawing.Graphics]::FromImage($pcBitmap)
+              try {
+                $pcGraphics.CopyFromScreen($pcRect.Left, $pcRect.Top, 0, 0, $pcBitmap.Size)
+                $pcShotPath = Join-Path $dumpDir 'redshield-pc-inline.png'
+                $pcBitmap.Save($pcShotPath, [System.Drawing.Imaging.ImageFormat]::Png)
+                Write-Host "Inline PC Center screenshot captured: $pcShotPath"
+              }
+              finally {
+                $pcGraphics.Dispose()
+                $pcBitmap.Dispose()
+              }
+            }
+          } catch {
+            Write-Warning "Could not capture the inline PC screenshot: $($_.Exception.Message)"
+          }
+
+          $pcBackInvoke = $pcBackButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+          $pcBackInvoke.Invoke()
+          Start-Sleep -Seconds 2
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
+          $restoredPcShortcut = $uiRoot.FindFirst($treeScope, $pcCondition)
+          if ($null -eq $restoredPcShortcut) { throw 'Returning from inline PC Center did not restore the main dashboard.' }
+          $uiApp.Refresh()
+          if ($uiApp.MainWindowHandle -ne $mainHandleBeforeAi) {
+            throw 'The main application HWND changed while navigating to and from PC Center.'
+          }
+
+          Write-Host 'Inline AI and PC Center UI Automation passed: both workspaces opened and closed inside the original main window.'
+          Write-Host 'Startup smoke test passed: compact window is visible with minimize/close and no maximize button.'
           Write-Host 'Startup smoke test passed: compact window is visible with minimize/close and no maximize button.'
           Stop-Process -Id $uiApp.Id -Force -ErrorAction SilentlyContinue
 
@@ -1329,7 +1383,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.2.0-Premium-UI-debug
+          name: KHANG-SINH-VIRUS-4.3.0-Premium-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1345,7 +1399,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.2.0'
+          $version = '4.3.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1412,7 +1466,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.2.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.3.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1425,7 +1479,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.2.0: đưa AI Defense vào cùng cửa sổ chính với điều hướng quay lại, bỏ nút phóng to và tự phóng to, làm mềm nền/viền/thẻ bằng tông xám sáng cùng bóng đổ nhẹ nhưng giữ chữ rõ. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký và Trung tâm PC.'
+            'KHÁNG SINH VIRUS 4.3.0: đưa AI Defense vào cùng cửa sổ chính với điều hướng quay lại, bỏ nút phóng to và tự phóng to, làm mềm nền/viền/thẻ bằng tông xám sáng cùng bóng đổ nhẹ nhưng giữ chữ rõ. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký và Trung tâm PC.'
             ''
             $signatureNote
             ''
