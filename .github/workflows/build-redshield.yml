@@ -1181,8 +1181,8 @@ jobs:
           $hasCaption = (($style -band 0x00C00000) -ne 0)
           $hasMinimize = (($style -band 0x00020000) -ne 0)
           $hasMaximize = (($style -band 0x00010000) -ne 0)
-          if (-not ($hasCaption -and $hasMinimize -and $hasMaximize)) {
-            throw "Window title bar or minimize/maximize controls are missing. Style=0x$('{0:X8}' -f $style)"
+          if (-not ($hasCaption -and $hasMinimize) -or $hasMaximize) {
+            throw "Expected a compact title bar with minimize enabled and maximize hidden. Style=0x$('{0:X8}' -f $style)"
           }
           Write-Host ("Window bounds: L={0}, T={1}, R={2}, B={3}" -f $rect.Left,$rect.Top,$rect.Right,$rect.Bottom)
           if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
@@ -1207,7 +1207,7 @@ jobs:
           } catch {
             Write-Warning "Could not capture UI screenshot on this hosted runner: $($_.Exception.Message)"
           }
-          Write-Host 'Startup smoke test passed: window is visible with native title-bar controls.'
+          Write-Host 'Startup smoke test passed: compact window is visible with minimize/close and no maximize button.'
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
