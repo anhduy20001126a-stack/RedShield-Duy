@@ -1046,7 +1046,7 @@ public sealed class AiDefenseWindow : Window
 {
     public AiDefenseWindow()
     {
-        Title = "KHÁNG SINH VIRUS 4.2.0 · Phòng thủ AI";
+        Title = "KHÁNG SINH VIRUS 4.3.0 · Phòng thủ AI";
         Width = 1160;
         Height = 760;
         MinWidth = 900;

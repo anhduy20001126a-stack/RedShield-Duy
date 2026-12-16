@@ -111,7 +111,7 @@ $aiPath = '.\Wpf\AiDefenseWindow.cs'
 $pcPath = '.\Wpf\PcCenterWindow.cs'
 $iconOutputPath = '.\Assets\RedShield_2.0.ico'
 foreach ($path in @($mainPath, $mainCodePath, $appPath, $aiPath, $pcPath, '.\Assets')) {
-    if (-not (Test-Path $path)) { throw "Thiếu tệp để áp dụng giao diện KHÁNG SINH VIRUS 4.2.0: $path" }
+    if (-not (Test-Path $path)) { throw "Thiếu tệp để áp dụng giao diện KHÁNG SINH VIRUS 4.3.0: $path" }
 }
 New-KsvApplicationIcon (Join-Path $PWD $iconOutputPath)
 $iconBytes = [System.IO.File]::ReadAllBytes((Join-Path $PWD $iconOutputPath))
@@ -366,7 +366,7 @@ $shellMarkup = @'
       <TextBlock Text="✦" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
      </Border>
      <TextBlock Text="KHÁNG SINH VIRUS" FontSize="9" FontWeight="Bold" Foreground="#43596D" VerticalAlignment="Center"/>
-     <TextBlock Text="  ·  4.2.0" FontSize="8" Foreground="#8293A3" VerticalAlignment="Center"/>
+     <TextBlock Text="  ·  4.3.0" FontSize="8" Foreground="#8293A3" VerticalAlignment="Center"/>
     </StackPanel>
    </Border>
    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0">
@@ -401,6 +401,7 @@ $shellMarkup = @'
     <Button Style="{StaticResource NavButton}" Tag="Security" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="◈" FontSize="17" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Bảo mật Windows" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Advanced" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="▦" FontSize="16" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Công cụ bảo vệ" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Office" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="▤" FontSize="16" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Office &amp; Macro" VerticalAlignment="Center"/></Grid></Button>
+    <Button Style="{StaticResource NavButton}" Tag="PcCenter" AutomationProperties.AutomationId="NavPcCenter" Click="OpenPcCenterInline_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="◫" FontSize="17" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Trung tâm PC" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Quarantine" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="▣" FontSize="16" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Khu cách ly" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="Activity" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="≋" FontSize="18" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Nhật ký hoạt động" VerticalAlignment="Center"/></Grid></Button>
     <Button Style="{StaticResource NavButton}" Tag="License" Click="BottomNav_Click"><Grid><Grid.ColumnDefinitions><ColumnDefinition Width="30"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions><TextBlock Text="✧" FontSize="17" VerticalAlignment="Center"/><TextBlock Grid.Column="1" Text="Bản quyền" VerticalAlignment="Center"/></Grid></Button>
@@ -417,7 +418,7 @@ $shellMarkup = @'
     </StackPanel>
    </Border>
    <StackPanel Grid.Row="4" Margin="2,0,0,0">
-    <TextBlock Text="KHÁNG SINH VIRUS 4.2.0" FontSize="8" FontWeight="Bold" Foreground="#8FA6B9"/>
+    <TextBlock Text="KHÁNG SINH VIRUS 4.3.0" FontSize="8" FontWeight="Bold" Foreground="#8FA6B9"/>
     <TextBlock Text="Tác giả: Nguyễn Anh Duy" FontSize="8" Foreground="#718AA0" Margin="0,3,0,0"/>
    </StackPanel>
   </Grid>
@@ -589,7 +590,7 @@ $dashboardMarkup = @'
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="DashboardPage" Visibility="Collapsed">
  <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
   <StackPanel>
-   <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="TRUNG TÂM BẢO VỆ" Style="{StaticResource Eyebrow}"/><TextBlock Text="Tổng quan bảo mật" FontSize="25" FontWeight="Bold" Foreground="#172A3F" Margin="0,3,0,2"/><TextBlock Text="Theo dõi tình trạng bảo vệ và các công cụ quan trọng trên thiết bị." FontSize="10" Foreground="#718499"/></StackPanel><TextBlock Grid.Column="1" Text="4.2.0  ·  WINDOWS x64" FontSize="8" FontWeight="Bold" Foreground="#8798A8" VerticalAlignment="Center"/></Grid>
+   <Grid Margin="0,0,0,14"><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions><StackPanel><TextBlock Text="TRUNG TÂM BẢO VỆ" Style="{StaticResource Eyebrow}"/><TextBlock Text="Tổng quan bảo mật" FontSize="25" FontWeight="Bold" Foreground="#172A3F" Margin="0,3,0,2"/><TextBlock Text="Theo dõi tình trạng bảo vệ và các công cụ quan trọng trên thiết bị." FontSize="10" Foreground="#718499"/></StackPanel><TextBlock Grid.Column="1" Text="4.3.0  ·  WINDOWS x64" FontSize="8" FontWeight="Bold" Foreground="#8798A8" VerticalAlignment="Center"/></Grid>
    <Border CornerRadius="20" Padding="24,21" Margin="0,0,0,14" BorderThickness="1" BorderBrush="#1E4A60">
     <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="1,1"><GradientStop Color="#0A1E33" Offset="0"/><GradientStop Color="#123A50" Offset=".68"/><GradientStop Color="#0E555C" Offset="1"/></LinearGradientBrush></Border.Background>
     <Grid MinHeight="185"><Grid.ColumnDefinitions><ColumnDefinition Width="1.35*"/><ColumnDefinition Width=".8*"/></Grid.ColumnDefinitions>
@@ -616,7 +617,7 @@ $dashboardMarkup = @'
     <Border Grid.Column="0" Style="{StaticResource Card}" Margin="0,0,7,0">
      <StackPanel><TextBlock Text="CÔNG CỤ BẢO VỆ" FontSize="12" FontWeight="Bold" Foreground="#1F3449" Margin="0,0,0,5"/><TextBlock Text="Mở nhanh những khu vực bạn thường sử dụng." FontSize="9" Foreground="#8293A4" Margin="0,0,0,12"/>
       <UniformGrid Columns="2"><Button Style="{StaticResource SecondaryButton}" Margin="0,0,5,6" Click="GoSecurity_Click">◈  Bảo mật Windows</Button><Button Style="{StaticResource SecondaryButton}" Margin="5,0,0,6" Click="GoOffice_Click">▤  Office &amp; Macro</Button><Button Style="{StaticResource SecondaryButton}" Margin="0,6,5,0" Click="GoQuarantine_Click">▣  Khu cách ly</Button><Button Style="{StaticResource SecondaryButton}" Margin="5,6,0,0" Click="GoActivity_Click">≋  Nhật ký hoạt động</Button></UniformGrid>
-      <WrapPanel Margin="0,14,0,0"><Button Style="{StaticResource HeaderLinkButton}" Click="OpenAiDefense_Click">AI Defense  ↗</Button><Button Style="{StaticResource HeaderLinkButton}" Click="OpenPcCenter_Click">Trung tâm PC  ↗</Button><Button Style="{StaticResource HeaderLinkButton}" Tag="Help" Click="BottomNav_Click">Hướng dẫn  ↗</Button></WrapPanel>
+      <WrapPanel Margin="0,14,0,0"><Button Style="{StaticResource HeaderLinkButton}" AutomationProperties.AutomationId="OpenAiDefenseInline" Click="OpenAiDefenseInline_Click">AI Defense  ↗</Button><Button Style="{StaticResource HeaderLinkButton}" AutomationProperties.AutomationId="OpenPcCenterInline" Click="OpenPcCenterInline_Click">Trung tâm PC  ↗</Button><Button Style="{StaticResource HeaderLinkButton}" Tag="Help" Click="BottomNav_Click">Hướng dẫn  ↗</Button></WrapPanel>
      </StackPanel>
     </Border>
     <Border Grid.Column="1" Style="{StaticResource Card}" Margin="7,0,0,0">
@@ -636,7 +637,7 @@ $dashboardMarkup = @'
 Replace-NamedNode $mainXml $ns 'DashboardPage' $dashboardMarkup
 
 # Keep the original workspaces but refresh the global canvas, page surfaces and shared typographic rhythm.
-$mainXml.DocumentElement.SetAttribute('Title', 'KHÁNG SINH VIRUS 4.2.0 · Lá chắn miễn dịch số')
+$mainXml.DocumentElement.SetAttribute('Title', 'KHÁNG SINH VIRUS 4.3.0 · Lá chắn miễn dịch số')
 $mainXml.DocumentElement.SetAttribute('Width', '1360')
 $mainXml.DocumentElement.SetAttribute('Height', '860')
 $mainXml.DocumentElement.SetAttribute('MinWidth', '1120')
@@ -647,7 +648,7 @@ $mainXml.DocumentElement.SetAttribute('WindowStyle', 'None')
 $mainXml.DocumentElement.SetAttribute('WindowState', 'Normal')
 $mainXml.DocumentElement.SetAttribute('Foreground', '#17283C')
 $mainXml.Save((Resolve-Path $mainPath))
-$mainOutput = (Get-Content -Raw $mainPath).Replace('4.0.0', '4.2.0')
+$mainOutput = (Get-Content -Raw $mainPath).Replace('4.0.0', '4.3.0')
 if (-not $mainOutput.Contains('Click="OpenAiDefense_Click"')) { throw 'Không tìm thấy lối vào AI Defense trên trang tổng quan.' }
 $mainOutput = $mainOutput.Replace('Click="OpenAiDefense_Click"', 'AutomationProperties.AutomationId="OpenAiDefenseInline" AutomationProperties.Name="AI Defense" Click="OpenAiDefenseInline_Click"')
 foreach ($pair in @(
@@ -689,7 +690,7 @@ $code = $code.Replace('WindowStyle = WindowStyle.SingleBorderWindow;', 'WindowSt
 $code = [regex]::Replace($code, 'if \(workArea\.Width < [0-9]+ \|\| workArea\.Height < [0-9]+\)\s*WindowState = WindowState\.Maximized;', '')
 
 $code = $code.Replace('if (workArea.Width < 1120 || workArea.Height < 780)', 'if (workArea.Width < 1200 || workArea.Height < 800)')
-$code = $code.Replace('KHÁNG SINH VIRUS 4.0.0', 'KHÁNG SINH VIRUS 4.2.0')
+$code = $code.Replace('KHÁNG SINH VIRUS 4.0.0', 'KHÁNG SINH VIRUS 4.3.0')
 $code = $code.Replace('HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(13, 105, 117));', 'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(14, 129, 122));')
 
 # The UI Automation smoke binary may open Dashboard on clean CI hosts without a paid
@@ -709,7 +710,7 @@ Set-Content -Path $mainCodePath -Value $code -Encoding utf8
 # Bring AI Defense and PC Center onto the same visual system while preserving their services and workflows.
 foreach ($path in @($aiPath, $pcPath)) {
     $text = Get-Content -Raw $path
-    $text = $text.Replace('KHÁNG SINH VIRUS 4.0.0', 'KHÁNG SINH VIRUS 4.2.0')
+    $text = $text.Replace('KHÁNG SINH VIRUS 4.0.0', 'KHÁNG SINH VIRUS 4.3.0')
     $text = $text.Replace('#F3F7FA', '#F3F7FB')
     $text = $text.Replace('#0D6975', '#0F9388')
     $text = $text.Replace('#18B7A4', '#42D8C0')
@@ -734,8 +735,8 @@ foreach ($path in @($aiPath, $pcPath)) {
 $versionFiles = @('.\Wpf\RedShield.Desktop.csproj', '.\Installer\RedShield.iss', '.\build.ps1')
 foreach ($path in $versionFiles) {
     $text = Get-Content -Raw $path
-    $text = $text.Replace('4.0.0', '4.2.0')
-    $text = [regex]::Replace($text, 'KhangSinhVirus_4\.0\.0', 'KhangSinhVirus_4.2.0')
+    $text = $text.Replace('4.0.0', '4.3.0')
+    $text = [regex]::Replace($text, 'KhangSinhVirus_4\.0\.0', 'KhangSinhVirus_4.3.0')
     Set-Content -Path $path -Value $text -Encoding utf8
 }
 
@@ -759,12 +760,14 @@ $finalMain = Get-Content -Raw $mainPath
 $finalApp = Get-Content -Raw $appPath
 $finalCode = Get-Content -Raw $mainCodePath
 foreach ($expected in @(
-    'KHÁNG SINH VIRUS 4.2.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY',
+    'KHÁNG SINH VIRUS 4.3.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY',
     'x:Name="AppShell"', 'x:Name="NavItems"', 'Tag="Dashboard"', 'Tag="Scan"', 'Tag="Security"',
     'x:Name="PageHost"', 'x:Name="HeaderLicenseBanner"', 'x:Name="BottomNavigation"',
     'x:Name="ScanStartButton"', 'x:Name="CancelScanButton"', 'x:Name="ScanQuickOption"',
     'x:Name="ScanFullOption"', 'x:Name="ScanCustomOption"', 'x:Name="ScanTargetPickerPanel"',
     'Click="StartSelectedScanMode_Click"', 'Click="CancelScan_Click"', 'Click="QuickScan_Click"',
+    'AutomationProperties.AutomationId="NavPcCenter"', 'AutomationProperties.AutomationId="OpenPcCenterInline"',
+    'AutomationProperties.AutomationId="OpenAiDefenseInline"', 'Click="OpenPcCenterInline_Click"',
     'x:Name="DashboardProgress"', 'x:Name="RecentLog"', 'Click="OpenAiDefenseInline_Click"', 'ResizeMode="NoResize"', 'WindowStyle="None"', 'AutomationProperties.AutomationId="MinimizeMainWindow"', 'AutomationProperties.AutomationId="CloseMainWindow"'
 )) {
     if (-not $finalMain.Contains($expected)) { throw "Main UI premium layout requirement missing: $expected" }
@@ -776,4 +779,4 @@ foreach ($expected in @('new SolidColorBrush(Color.FromRgb(23, 59, 83))', 'Color
     if (-not $finalCode.Contains($expected)) { throw "Main navigation/window behavior missing: $expected" }
 }
 if ($finalMain.Contains('#C91E3A') -or $finalApp.Contains('#C91E3A')) { throw 'Legacy red brand color remains in main WPF interface.' }
-Write-Host 'KHÁNG SINH VIRUS 4.2.0 premium UI applied: sidebar navigation, security hero, modern scan workspace and redesigned dashboard.'
+Write-Host 'KHÁNG SINH VIRUS 4.3.0 premium UI applied: compact shell, inline AI and PC workspaces, softer card surfaces and retained protection workflows.'

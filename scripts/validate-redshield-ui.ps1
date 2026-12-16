@@ -32,7 +32,7 @@ if (-not $installerMetadata.Contains('AppPublisher=Nguyễn Anh Duy')) {
     throw 'Installer publisher display metadata must identify Nguyễn Anh Duy.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.2.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
@@ -49,10 +49,10 @@ if (-not $mainCode.Contains('#if RED_SHIELD_UI_SMOKE_TEST') -or -not $mainCode.C
 if (-not $project.Contains('RedShieldUiSmokeTest') -or -not $project.Contains('RED_SHIELD_UI_SMOKE_TEST')) {
     throw 'The compile-time-only UI smoke-test build property is missing.'
 }
-if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.2.0')) {
+if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.3.0')) {
     throw 'Assembly product/author/version metadata is incomplete.'
 }
-if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.2.0')) {
+if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.3.0')) {
     throw 'Installer publisher/version metadata is incomplete.'
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -70,7 +70,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'KHÁNG SINH VIRUS 4.2.0 · Phòng thủ AI',
+    'KHÁNG SINH VIRUS 4.3.0 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -96,6 +96,15 @@ foreach ($expected in @('private void OpenAiDefenseInline_Click(', 'new AiDefens
 if (-not $main.Contains('AutomationProperties.AutomationId="NavDashboard"')) { throw 'Dashboard navigation must expose its stable automation id.' }
 if (-not $main.Contains('AutomationProperties.AutomationId="OpenAiDefenseInline"')) { throw 'AI shortcut must expose its stable automation id.' }
 if (-not $main.Contains('Click="OpenAiDefenseInline_Click"')) { throw 'Dashboard AI shortcut must open the embedded AI view.' }
+if (-not $main.Contains('AutomationProperties.AutomationId="OpenPcCenterInline"')) { throw 'PC shortcut must expose its stable automation id.' }
+if (-not $main.Contains('AutomationProperties.AutomationId="NavPcCenter"')) { throw 'PC Center navigation must expose its stable automation id.' }
+if (-not $main.Contains('Click="OpenPcCenterInline_Click"')) { throw 'PC Center must open inside the main application window.' }
+foreach ($expected in @('private void OpenPcCenterInline_Click(', 'new PcCenterView()', 'AutomationProperties.SetAutomationId(backButton, "InlinePcBack")', 'AppShell.Children.Add(overlay)', 'AppShell.Children.Remove(_inlinePcOverlay)', 'internal void OpenAiDefenseFromEmbeddedWorkspace()')) {
+    if (-not $inlineAi.Contains($expected)) { throw "Inline PC navigation requirement missing: $expected" }
+}
+if ($inlineAi.Contains('new PcCenterWindow { Owner = this }') -or $inlineAi.Contains('new AiDefenseWindow { Owner = this }')) {
+    throw 'Main-window navigation must not instantiate secondary AI/PC windows.'
+}
 if (-not $main.Contains('ResizeMode="NoResize"') -or -not $main.Contains('WindowStyle="None"')) { throw 'Main window must use the compact custom title bar with no native maximize control.' }
 if ($main.Contains('AutomationProperties.AutomationId="MaximizeMainWindow"')) { throw 'The custom title bar must not expose a maximize button.' }
 foreach ($expected in @('AutomationProperties.AutomationId="MinimizeMainWindow"', 'AutomationProperties.AutomationId="CloseMainWindow"')) {
@@ -111,19 +120,26 @@ if (-not $usage.Contains('PollIntervalMilliseconds = 10_000')) { throw 'Foregrou
 foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
     if ($ai.Contains($old)) { throw "Legacy dark AI palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.2.0', 'Background = Brush("#0A1D31")', 'Background = Brush("#42D8C0")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'Background = Brush("#0A1D31")', 'Background = Brush("#42D8C0")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $ai.Contains($expected)) { throw "AI Defense visual/motion requirement missing: $expected" }
 }
 if ($ai.Contains('#F0781E') -or $ai.Contains('#778187')) { throw 'Legacy orange/gray AI palette remains.' }
 
 foreach ($expected in @(
-    'KHÁNG SINH VIRUS 4.2.0 · Trung tâm PC',
+    'public sealed class PcCenterView : UserControl',
+    'public PcCenterView()',
+    'TRUNG TÂM PC  ·  4.3.0',
+    'DockPanel.SetDock(bottom, Dock.Bottom);',
+    'sidebar.Children.Add(navigationScroll);',
     'RefreshNavigationState(page)',
     '_navButtons[page]',
     'ActionButton("↻  Làm mới"',
     'hw?.CpuName',
     'THIẾT BỊ ĐANG ĐƯỢC THEO DÕI',
-    'WindowLayoutHelper.FitToWorkArea',
+    'new PcCenterView()',
+    'Loaded += async (_, _) =>',
+    'RedShieldUiMotion.AttachButtons(this)',
+    'MessageBox.Show(Window.GetWindow(this),',
     'Width = 1160;',
     'new GridLength(204)',
     'new Thickness(16, 14, 16, 12)',
@@ -135,11 +151,16 @@ foreach ($expected in @(
 foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Color.FromRgb(22, 36, 57)')) {
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.2.0', 'AccentColor = Color.FromRgb(15, 147, 136)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'AccentColor = Color.FromRgb(15, 147, 136)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $pc.Contains($expected)) { throw "PC Center visual/motion requirement missing: $expected" }
 }
 if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(119, 129, 135)')) {
     throw 'Legacy orange/light-gray PC palette remains.'
+}
+$bottomDockIndex = $pc.IndexOf('DockPanel.SetDock(bottom, Dock.Bottom);')
+$navigationFillIndex = $pc.IndexOf('sidebar.Children.Add(navigationScroll);')
+if ($bottomDockIndex -lt 0 -or $navigationFillIndex -le $bottomDockIndex) {
+    throw 'PC Center DockPanel must reserve its bottom panel before adding the fill navigation scroll viewer.'
 }
 
 
@@ -172,4 +193,4 @@ foreach ($oldColor in @('#F0781E', '#DB6817')) {
 }
 if (-not $app.Contains('#0F9388')) { throw 'Primary teal brand accent missing.' }
 
-Write-Host 'KHÁNG SINH VIRUS 4.2.0 validation passed: premium vertical navigation, security hero, redesigned scan workspace, shared style system and retained protection workflows.'
+Write-Host 'KHÁNG SINH VIRUS 4.3.0 validation passed: compact shell, inline AI and PC workspaces, softened card surfaces and retained protection workflows.'
