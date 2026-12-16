@@ -1,10 +1,18 @@
-# KHÁNG SINH VIRUS 4.2.0 — Premium Digital Immunity
+# KHÁNG SINH VIRUS 4.3.0 — Premium Digital Immunity
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.1 is a substantial redesign of the **actual WPF application interface**, not a static concept screen.
+KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.3 continues the actual WPF application redesign with embedded AI and PC workspaces in one compact window.
 
-## 4.1 — Premium WPF redesign
+## 4.3 — Compact unified desktop workspace
+
+- **One application window:** Dashboard, scan, Windows Security, AI Defense and PC Center are navigated inside the same WPF window. AI and PC pages include in-app return navigation; they no longer require separate top-level windows.
+- **Compact title bar:** custom title bar provides minimize and close only; there is no maximize control or automatic maximization. The window can be dragged from its title region.
+- **Soft, readable surfaces:** subtle cool-gray backgrounds, fine borders and restrained shadows soften the cards without blurring text or reducing contrast.
+- **PC Center integration:** PC health, hardware, app-usage and preview-first cleanup tools are available from the main sidebar and dashboard.
+- **AI Defense integration:** local file analysis, heuristic monitoring and optional AI assistant remain available in the main workspace.
+
+## 4.1 — Premium WPF foundation
 
 - **New application shell:** a full-height navy sidebar, dedicated vertical navigation, a compact white title bar, a spacious workspace and a restrained footer.
 - **Main dashboard:** a shield-led Digital Immunity hero, clear status cards, quick access to protection tools, live task progress and recent activity.
@@ -26,7 +34,7 @@ KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.1 i
 
 ## Build and release
 
-Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.2.0 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
+Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.3.0 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
 
 The release packages include SHA-256 sidecar files. Passing CI is not an independent malware certification. Microsoft Defender remains the primary malware-scanning engine.
 
