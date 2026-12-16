@@ -84,9 +84,11 @@ foreach ($expected in @(
 )) {
     if (-not $ai.Contains($expected)) { throw "AI Defense workspace requirement missing: $expected" }
 }
-foreach ($expected in @('private void OpenAiDefenseInline_Click(', 'new AiDefenseView()', 'QUAY LẠI TỔNG QUAN', 'AppShell.Children.Add(overlay)', 'AppShell.Children.Remove(_inlineAiOverlay)')) {
+foreach ($expected in @('private void OpenAiDefenseInline_Click(', 'new AiDefenseView()', 'QUAY LẠI TỔNG QUAN', 'AutomationProperties.SetAutomationId(backButton, "InlineAiBack")', 'AppShell.Children.Add(overlay)', 'AppShell.Children.Remove(_inlineAiOverlay)')) {
     if (-not $inlineAi.Contains($expected)) { throw "Inline AI navigation requirement missing: $expected" }
 }
+if (-not $main.Contains('AutomationProperties.AutomationId="NavDashboard"')) { throw 'Dashboard navigation must expose its stable automation id.' }
+if (-not $main.Contains('AutomationProperties.AutomationId="OpenAiDefenseInline"')) { throw 'AI shortcut must expose its stable automation id.' }
 if (-not $main.Contains('Click="OpenAiDefenseInline_Click"')) { throw 'Dashboard AI shortcut must open the embedded AI view.' }
 if (-not $main.Contains('ResizeMode="CanMinimize"')) { throw 'Main window maximize control must be hidden.' }
 if ($mainCode.Contains('WindowState = WindowState.Maximized;')) { throw 'Main window must not auto-maximize on laptop displays.' }
