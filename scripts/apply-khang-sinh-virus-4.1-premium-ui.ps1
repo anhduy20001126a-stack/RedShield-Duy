@@ -355,8 +355,27 @@ $oldNavItems.ParentNode.RemoveChild($oldNavItems) | Out-Null
 
 $shellMarkup = @'
 <Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml" x:Name="AppShell" Background="#F3F7FB" UseLayoutRounding="True" SnapsToDevicePixels="True">
+ <Grid.RowDefinitions><RowDefinition Height="34"/><RowDefinition Height="*"/></Grid.RowDefinitions>
  <Grid.ColumnDefinitions><ColumnDefinition Width="238"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
- <Border Grid.Column="0" Background="#0A1D31">
+ <Border Grid.Row="0" Grid.ColumnSpan="2" Background="#F0F3F4" BorderBrush="#DDE5E9" BorderThickness="0,0,0,1">
+  <Grid>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+   <Border Grid.Column="0" Background="Transparent" Padding="16,0,0,0" MouseLeftButtonDown="WindowDragSurface_MouseLeftButtonDown">
+    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+     <Border Width="19" Height="19" CornerRadius="6" Background="#0F9388" Margin="0,0,8,0">
+      <TextBlock Text="✦" FontSize="10" FontWeight="Bold" Foreground="#FFFFFF" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+     </Border>
+     <TextBlock Text="KHÁNG SINH VIRUS" FontSize="9" FontWeight="Bold" Foreground="#43596D" VerticalAlignment="Center"/>
+     <TextBlock Text="  ·  4.2.0" FontSize="8" Foreground="#8293A3" VerticalAlignment="Center"/>
+    </StackPanel>
+   </Border>
+   <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,9,0">
+    <Button x:Name="MinimizeWindowButton" Style="{StaticResource HeaderLinkButton}" AutomationProperties.AutomationId="MinimizeMainWindow" AutomationProperties.Name="Thu nhỏ" Click="MinimizeMainWindow_Click" Width="34" Height="28" MinHeight="28" Padding="0" FontSize="15" FontWeight="Bold" Margin="0,0,4,0">−</Button>
+    <Button x:Name="CloseWindowButton" Style="{StaticResource HeaderLinkButton}" AutomationProperties.AutomationId="CloseMainWindow" AutomationProperties.Name="Đóng ứng dụng" Click="CloseMainWindow_Click" Width="34" Height="28" MinHeight="28" Padding="0" FontSize="17" FontWeight="Bold" Foreground="#B65F68">×</Button>
+   </StackPanel>
+  </Grid>
+ </Border>
+ <Border Grid.Row="1" Grid.Column="0" Background="#0A1D31">
   <Grid Margin="18,22,17,18">
    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
    <StackPanel Grid.Row="0" Margin="2,0,0,29">
@@ -403,7 +422,7 @@ $shellMarkup = @'
    </StackPanel>
   </Grid>
  </Border>
- <Grid Grid.Column="1">
+ <Grid Grid.Row="1" Grid.Column="1">
   <Grid.RowDefinitions><RowDefinition Height="76"/><RowDefinition Height="*"/><RowDefinition Height="27"/></Grid.RowDefinitions>
   <Border Grid.Row="0" Background="#F2F5F6" BorderBrush="#DDE5E9" BorderThickness="0,0,0,1">
    <Grid Margin="27,0,27,0">
@@ -623,7 +642,8 @@ $mainXml.DocumentElement.SetAttribute('Height', '860')
 $mainXml.DocumentElement.SetAttribute('MinWidth', '1120')
 $mainXml.DocumentElement.SetAttribute('MinHeight', '720')
 $mainXml.DocumentElement.SetAttribute('Background', '#F3F7FB')
-$mainXml.DocumentElement.SetAttribute('ResizeMode', 'CanMinimize')
+$mainXml.DocumentElement.SetAttribute('ResizeMode', 'NoResize')
+$mainXml.DocumentElement.SetAttribute('WindowStyle', 'None')
 $mainXml.DocumentElement.SetAttribute('WindowState', 'Normal')
 $mainXml.DocumentElement.SetAttribute('Foreground', '#17283C')
 $mainXml.Save((Resolve-Path $mainPath))
@@ -664,7 +684,8 @@ $code = $code.Replace('MinWidth = Math.Min(900, availableWidth);', 'MinWidth = M
 $code = $code.Replace('MinHeight = Math.Min(600, availableHeight);', 'MinHeight = Math.Min(720, availableHeight);')
 $code = $code.Replace('Width = Math.Min(1024, availableWidth);', 'Width = Math.Min(1360, availableWidth);')
 $code = $code.Replace('Height = Math.Min(700, availableHeight);', 'Height = Math.Min(860, availableHeight);')
-$code = $code.Replace('ResizeMode = ResizeMode.CanResize;', 'ResizeMode = ResizeMode.CanMinimize;')
+$code = $code.Replace('ResizeMode = ResizeMode.CanResize;', 'ResizeMode = ResizeMode.NoResize;')
+$code = $code.Replace('WindowStyle = WindowStyle.SingleBorderWindow;', 'WindowStyle = WindowStyle.None;')
 $code = [regex]::Replace($code, 'if \(workArea\.Width < [0-9]+ \|\| workArea\.Height < [0-9]+\)\s*WindowState = WindowState\.Maximized;', '')
 
 $code = $code.Replace('if (workArea.Width < 1120 || workArea.Height < 780)', 'if (workArea.Width < 1200 || workArea.Height < 800)')
@@ -718,14 +739,14 @@ foreach ($expected in @(
     'x:Name="ScanStartButton"', 'x:Name="CancelScanButton"', 'x:Name="ScanQuickOption"',
     'x:Name="ScanFullOption"', 'x:Name="ScanCustomOption"', 'x:Name="ScanTargetPickerPanel"',
     'Click="StartSelectedScanMode_Click"', 'Click="CancelScan_Click"', 'Click="QuickScan_Click"',
-    'x:Name="DashboardProgress"', 'x:Name="RecentLog"', 'Click="OpenAiDefenseInline_Click"', 'ResizeMode="CanMinimize"'
+    'x:Name="DashboardProgress"', 'x:Name="RecentLog"', 'Click="OpenAiDefenseInline_Click"', 'ResizeMode="NoResize"', 'WindowStyle="None"', 'AutomationProperties.AutomationId="MinimizeMainWindow"', 'AutomationProperties.AutomationId="CloseMainWindow"'
 )) {
     if (-not $finalMain.Contains($expected)) { throw "Main UI premium layout requirement missing: $expected" }
 }
 foreach ($expected in @('x:Key="NavButton"', 'CornerRadius" Value="16"', 'x:Key="PrimaryButton"', 'x:Key="ScanModeRadio"', 'KsvFocusVisual', '#0F9388')) {
     if (-not $finalApp.Contains($expected)) { throw "Shared premium style missing: $expected" }
 }
-foreach ($expected in @('new SolidColorBrush(Color.FromRgb(23, 59, 83))', 'Color.FromRgb(93, 229, 207)', 'Width = Math.Min(1360, availableWidth);', 'Height = Math.Min(860, availableHeight);', 'ResizeMode = ResizeMode.CanMinimize;')) {
+foreach ($expected in @('new SolidColorBrush(Color.FromRgb(23, 59, 83))', 'Color.FromRgb(93, 229, 207)', 'Width = Math.Min(1360, availableWidth);', 'Height = Math.Min(860, availableHeight);', 'ResizeMode = ResizeMode.NoResize;', 'WindowStyle = WindowStyle.None;')) {
     if (-not $finalCode.Contains($expected)) { throw "Main navigation/window behavior missing: $expected" }
 }
 if ($finalMain.Contains('#C91E3A') -or $finalApp.Contains('#C91E3A')) { throw 'Legacy red brand color remains in main WPF interface.' }
