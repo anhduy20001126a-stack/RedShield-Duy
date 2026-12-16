@@ -2,6 +2,7 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Windows.Automation;
+using System.Windows.Input;
 
 namespace RedShield.Desktop;
 
@@ -90,6 +91,21 @@ public partial class MainWindow
 
         _inlineAiView = null;
         _inlineAiOverlay = null;
+    }
+
+    private void MinimizeMainWindow_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void CloseMainWindow_Click(object sender, RoutedEventArgs e) =>
+        Close();
+
+    private void WindowDragSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            try { DragMove(); }
+            catch (InvalidOperationException) { }
+        }
     }
 
     private static SolidColorBrush InlineBrush(string color) =>
