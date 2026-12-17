@@ -6,6 +6,7 @@ $service = Get-Content -Raw '.\Wpf\Services\OfficeEngineService.cs'
 $projectText = Get-Content -Raw '.\Wpf\RedShield.Desktop.csproj'
 $installer = Get-Content -Raw '.\Installer\RedShield.iss'
 $cli = Get-Content -Raw '.\OfficeEngine\cmd\redshield-office\main.go'
+$motion = Get-Content -Raw '.\Wpf\RedShieldUiMotion.cs'
 $safeCleanup = Get-Content -Raw '.\src-overrides\OfficeEngine\engine\office_batch_delete.go'
 $safeTests = Get-Content -Raw '.\src-overrides\OfficeEngine\engine\office_batch_delete_test.go'
 
@@ -35,6 +36,7 @@ if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShi
 foreach ($expected in @('KHÁNG SINH VIRUS 4.4.0','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
     if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.0 product element: $expected" }
 }
+if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not $app.Contains('#A36BFF') -or -not $main.Contains('#A36BFF') -or
     -not $main.Contains('Background="#0B0812"')) {
     throw 'Black-violet design tokens are missing from the application shell.'
