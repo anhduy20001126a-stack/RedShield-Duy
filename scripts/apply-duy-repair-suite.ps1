@@ -143,7 +143,6 @@ func BatchCleanOfficeItems(items []OfficeScanItem, progress func(string)) ([]Off
 		}
 		item.OutputPath = output
 		item.Inspection = before
-		summary.Cleaned++
 		if err = verifiedMacroFreeOutput(output); err != nil {
 			item.Outcome = "cleaned-original-kept"
 			item.Err = "Đã tạo bản sao nhưng xác minh bổ sung không đạt; tệp gốc được giữ nguyên: " + err.Error()
@@ -152,6 +151,7 @@ func BatchCleanOfficeItems(items []OfficeScanItem, progress func(string)) ([]Off
 			if progress != nil { progress("KHÔNG XÓA TỆP GỐC: " + item.Path + " — " + err.Error()) }
 			continue
 		}
+		summary.Cleaned++
 		currentHash, currentInfo, hashErr := hashRegularOfficeFile(item.Path)
 		if hashErr != nil || !os.SameFile(originalInfo, currentInfo) || originalHash != currentHash {
 			item.Outcome = "cleaned-original-kept"
@@ -278,6 +278,8 @@ $cleanButton = $xml.SelectSingleNode("//*[local-name()='Button' and @Click='Offi
 if ($null -eq $analyzeButton -or $null -eq $cleanButton) { throw 'Không tìm thấy hai thao tác phân tích/làm sạch Office.' }
 $analyzeButton.SetAttribute('AutomationProperties.AutomationId', 'OfficeAnalyzeAction')
 $cleanButton.SetAttribute('AutomationProperties.AutomationId', 'OfficeCleanAction')
+$analyzeButton.InnerText = 'Phân tích tài liệu Office'
+$cleanButton.InnerText = 'Làm sạch macro & thay tệp gốc'
 foreach ($node in $xml.SelectNodes("//*[local-name()='TextBlock']")) {
     switch -Exact ($node.GetAttribute('Text')) {
         'Office & Macro' { $node.SetAttribute('Text', 'Sửa chữa tệp Office') }
