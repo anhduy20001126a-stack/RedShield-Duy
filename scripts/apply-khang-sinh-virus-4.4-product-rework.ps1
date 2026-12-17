@@ -34,7 +34,7 @@ function New-DuyApplicationIcon([string]$Path) {
         $blackBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
         $graphics.FillPath($blackBrush, $glyph)
 
-        $pngPath = [System.IO.Path]::ChangeExtension($Path, '.png')
+        $pngPath = Join-Path (Split-Path $Path -Parent) 'DUY-Transparent.png'
         $bitmap.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
         [System.IO.File]::WriteAllBytes($pngPath, $png.ToArray())
 
@@ -71,7 +71,7 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.0: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản $Version: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
 
 # Black-violet palette. Status colors remain semantic; product accents become purple.
@@ -424,7 +424,7 @@ if ($navPanel.SelectNodes("./*[local-name()='Button']").Count -ne 4) {
 # The large top-right action cluster is redundant: security tools remain reachable from Tổng quan.
 $headerLicenseHost = $mainXml.SelectSingleNode("//*[local-name()='Border' and @*[local-name()='Name']='HeaderLicenseHost']")
 if ($null -ne $headerLicenseHost) { $headerLicenseHost.SetAttribute('Visibility','Collapsed') }
-$headerActions = $headerLicenseHost.ParentNode
+$headerActions = if ($null -ne $headerLicenseHost) { $headerLicenseHost.ParentNode } else { $null }
 if ($null -ne $headerActions -and $headerActions.LocalName -eq 'StackPanel') {
     $headerActions.SetAttribute('Visibility','Collapsed')
 }
@@ -482,8 +482,12 @@ foreach ($size in @(@('186','186','154','154'),@('160','160','132','132'),@('138
     $ellipse = $mainXml.SelectSingleNode("//*[local-name()='Ellipse' and @Width='$($size[0])' and @Height='$($size[1])']")
     if ($null -ne $ellipse) { $ellipse.SetAttribute('Width',$size[2]); $ellipse.SetAttribute('Height',$size[3]) }
 }
-$heroHeadline = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Kiểm tra an toàn.&#xA;Yên tâm sử dụng.']")
-if ($null -ne $heroHeadline) { $heroHeadline.SetAttribute('FontSize','23'); $heroHeadline.SetAttribute('LineHeight','27') }
+foreach ($heroHeadline in @($mainXml.SelectNodes("//*[local-name()='TextBlock']"))) {
+    if ($heroHeadline.GetAttribute('Text').StartsWith('Kiểm tra an toàn.')) {
+        $heroHeadline.SetAttribute('FontSize','23')
+        $heroHeadline.SetAttribute('LineHeight','27')
+    }
+}
 
 $mainXml.Save((Resolve-Path $mainPath))
 
