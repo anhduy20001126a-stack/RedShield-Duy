@@ -183,7 +183,15 @@ Set-Content -Path $batchPath -Value $batch -Encoding utf8
 # Align the existing engine tests with the new source-replacement contract.
 $batchTestsPath = '.\OfficeEngine\engine\office_batch_test.go'
 $batchTests = Get-Content -Raw $batchTestsPath
-$batchTests = Replace-Required $batchTests 'macroFile := makeOfficeFixture(t, ".docm", true)' ('macroFile := makeOfficeFixture(t, ".docm", true)' + [Environment]::NewLine + '	xlmFile := makeOfficeFixture(t, ".docm", true)') 'separate XLM fixture'
+$batchTestFunctionMarker = 'func TestBatchCleanOfficeItemsCreatesCopiesAndSkipsXLM(t *testing.T) {'
+$batchTestFunctionStart = $batchTests.IndexOf($batchTestFunctionMarker, [StringComparison]::Ordinal)
+if ($batchTestFunctionStart -lt 0) { throw 'Không tìm thấy test batch làm sạch Office.' }
+$fixtureLine = 'macroFile := makeOfficeFixture(t, ".docm", true)'
+$fixtureAt = $batchTests.IndexOf($fixtureLine, $batchTestFunctionStart, [StringComparison]::Ordinal)
+if ($fixtureAt -lt 0) { throw 'Không tìm thấy fixture macro trong test batch.' }
+$fixtureEnd = $fixtureAt + $fixtureLine.Length
+$newline = if ($batchTests.Contains(([string][char]13 + [char]10))) { ([string][char]13 + [char]10) } else { [string][char]10 }
+$batchTests = $batchTests.Insert($fixtureEnd, $newline + [string][char]9 + 'xlmFile := makeOfficeFixture(t, ".docm", true)')
 $batchTests = Replace-Required $batchTests 'Path: macroFile, Extension: ".docm", Inspection: OfficeInspection{HasVBA: true, HasXLMMacro: true}' 'Path: xlmFile, Extension: ".docm", Inspection: OfficeInspection{HasVBA: true, HasXLMMacro: true}' 'independent XLM source'
 $batchTests = Replace-Required $batchTests 'updated[0].Outcome != "cleaned"' 'updated[0].Outcome != "cleaned-original-deleted"' 'successful source deletion outcome'
 $oldOriginalCheck = @'
