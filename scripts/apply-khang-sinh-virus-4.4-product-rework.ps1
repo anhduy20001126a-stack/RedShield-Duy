@@ -103,6 +103,9 @@ $palette = [ordered]@{
  '#43596D'='#D5C9E7'; '#B65F68'='#C7A4FF'; '#F4E5E8'='#2D1D3E'; '#FFF8EB'='#281D3A'
  '#F0E3C9'='#CAB4EF'; '#D8A64E'='#C7A2FF'; '#D8E3EC'='#49345F'; '#75D9CB'='#C59BFF'
  '#E1EAF1'='#3B2A50'; '#A7B7C6'='#C4B7D7'; '#50647A'='#C4B7D7'
+ '#2F7882'='#6C43A5'; '#5AB9B3'='#B78AFF'; '#3C8390'='#6C43A5'
+ '#9BEDE2'='#DCC4FF'; '#50CDBD'='#A36BFF'; '#B8EAE2'='#DCC4FF'; '#D5FFF6'='#F0E6FF'
+ '#C2D5E1'='#D7CBE8'
 }
 foreach ($p in @($appPath,$mainPath)) {
     $text = Get-Content -Raw $p
