@@ -72,7 +72,7 @@ if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
 
 foreach ($expected in @(
     'OfficeEngine', 'OfficeClean_Click', 'clean.OriginalsDeleted', 'clean.OriginalsRetained',
-    'Tệp VBA chỉ bị xóa khi bản sạch đã được mở lại và xác minh',
+    'Tệp gốc có VBA chỉ bị xóa khi bản sạch đã được mở lại và xác minh',
     'các tệp chưa xử lý thành công vẫn được giữ nguyên'
 )) {
     if (-not $mainCode.Contains($expected)) { throw "Office repair safety/UI message missing: $expected" }
@@ -112,7 +112,7 @@ foreach ($expected in @(
     if (-not $app.Contains($expected)) { throw "Shared visual style missing: $expected" }
 }
 foreach ($expected in @(
-    'Microsoft Defender','Office &amp; Macro','OfficeCleanButton',
+    'Microsoft Defender','Sửa lỗi Office','OfficeCleanButton',
     'NavDashboard','NavScan','NavOffice','Quarantine','Activity'
 )) {
     if (-not $main.Contains($expected)) { throw "Core workspace requirement missing: $expected" }
