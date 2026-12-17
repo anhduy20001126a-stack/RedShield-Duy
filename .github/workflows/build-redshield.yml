@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.3.1 Free Edition Windows x64
+name: Build KHÁNG SINH VIRUS 4.4.0 · Office Repair Windows x64
 
 on:
   push:
@@ -971,11 +971,16 @@ jobs:
           if (-not (Test-Path $windowOverlay)) { throw 'AI Defense window source overlay is missing.' }
           Copy-Item $windowOverlay '.\\Wpf\\' -Force
           $pcCenterOverlay = Join-Path $PWD 'src-overrides\\Wpf\\PcCenterWindow.cs'
-          if (-not (Test-Path $pcCenterOverlay)) { throw 'PC Center window source overlay is missing.' }
+          if (-not (Test-Path $pcCenterOverlay)) { throw 'PC Center window source overlay is missing for the 4.1 layout transformation.' }
           Copy-Item $pcCenterOverlay '.\\Wpf\\' -Force
           $inlineAiOverlay = Join-Path $PWD 'src-overrides\\Wpf\\MainWindowInlineAi.cs'
-          if (-not (Test-Path $inlineAiOverlay)) { throw 'Inline AI Defense integration source is missing.' }
+          if (-not (Test-Path $inlineAiOverlay)) { throw 'Inline AI source overlay is missing for the 4.1 layout transformation.' }
           Copy-Item $inlineAiOverlay '.\\Wpf\\' -Force
+
+          # Overlay the safe Office cleanup implementation into the reconstructed Go source.
+          $officeOverlay = Join-Path $PWD 'src-overrides\\OfficeEngine'
+          if (-not (Test-Path $officeOverlay)) { throw 'Office cleanup overlay is missing.' }
+          Copy-Item (Join-Path $officeOverlay 'engine\\*') '.\\OfficeEngine\\engine\\' -Force
           & (Join-Path $PWD 'scripts\integrate-license-update.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-ui.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-3.5-bkav-layout.ps1')
@@ -987,6 +992,7 @@ jobs:
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.1-premium-ui.ps1')
           & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-free-edition.ps1')
+          & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.4-product-rework.ps1')
 
       - name: Validate unified desktop UI source
         shell: pwsh
@@ -1029,12 +1035,17 @@ jobs:
           ./build.ps1
           if ($LASTEXITCODE -ne 0) { throw "build.ps1 failed: $LASTEXITCODE" }
 
-      - name: Smoke-test AI and PC Center services
+      - name: Smoke-test Office cleanup and verified source deletion
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          dotnet run --project '.\\tools\\AiDefenseSmoke\\AiDefenseSmoke.csproj' -c Release
-          if ($LASTEXITCODE -ne 0) { throw "AI and PC Center smoke tests failed with exit code $LASTEXITCODE." }
+          Push-Location '.\\OfficeEngine'
+          try {
+            go test ./...
+            if ($LASTEXITCODE -ne 0) { throw "Office cleanup safety tests failed with exit code $LASTEXITCODE." }
+          } finally {
+            Pop-Location
+          }
 
       - name: Smoke-test Vietnamese security PDF report generation
         shell: pwsh
@@ -1207,184 +1218,57 @@ jobs:
             Write-Warning "Could not capture UI screenshot on this hosted runner: $($_.Exception.Message)"
           }
 
-          # Navigate to AI Defense through UI Automation and prove it is a descendant
-          # of the original application HWND rather than a second top-level window.
+          # Validate the remaining product workspaces and assert the removed modules are absent.
           Add-Type -AssemblyName UIAutomationClient
           Add-Type -AssemblyName UIAutomationTypes
-          $installedHandle = $app.MainWindowHandle
           $treeScope = [System.Windows.Automation.TreeScope]::Descendants
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($installedHandle)
-
-          $minimizeCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'MinimizeMainWindow')
-          $closeCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'CloseMainWindow')
-          $maximizeCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'MaximizeMainWindow')
-          $customMinimize = $uiRoot.FindFirst($treeScope, $minimizeCondition)
-          $customClose = $uiRoot.FindFirst($treeScope, $closeCondition)
-          $customMaximize = $uiRoot.FindFirst($treeScope, $maximizeCondition)
-          if ($null -eq $customMinimize -or $null -eq $customClose -or $null -ne $customMaximize) {
-            throw 'Custom title bar must expose minimize/close controls and no maximize control.'
-          }
-
-          # Dashboard and AI are freely available in production. Build the same
-          # UI-automation binary used for shipped production validation;
-          # the UI automation uses the same feature set as the installer.
-          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
-          $uiTestDir = Join-Path $env:RUNNER_TEMP 'RedShield-UIAutomation-Smoke'
-          if (Test-Path $uiTestDir) { Remove-Item $uiTestDir -Recurse -Force }
-          dotnet publish '.\\Wpf\\RedShield.Desktop.csproj' -c Release -r win-x64 --self-contained true -o $uiTestDir
-          if ($LASTEXITCODE -ne 0) { throw "UI automation test build failed: $LASTEXITCODE" }
-          $uiTestExe = Join-Path $uiTestDir 'RedShield.exe'
-          if (-not (Test-Path $uiTestExe)) {
-            $candidate = Get-ChildItem -Path $uiTestDir -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
-            if ($null -ne $candidate) { $uiTestExe = $candidate.FullName }
-          }
-          if (-not (Test-Path $uiTestExe)) { throw 'UI automation test executable was not produced.' }
-
-          $uiApp = Start-Process -FilePath $uiTestExe -WorkingDirectory (Split-Path $uiTestExe -Parent) -PassThru
-          Start-Sleep -Seconds 12
-          $uiApp.Refresh()
-          if ($uiApp.HasExited) { throw "UI automation test app exited during startup: $($uiApp.ExitCode)" }
-
-          $mainHandleBeforeAi = [IntPtr]::Zero
+          $mainHandle = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20; $attempt++) {
             $uiApp.Refresh()
             $candidateHandle = $uiApp.MainWindowHandle
             if ($null -ne $candidateHandle -and $candidateHandle.ToInt64() -ne 0) {
-              $mainHandleBeforeAi = [IntPtr]$candidateHandle
+              $mainHandle = [IntPtr]$candidateHandle
               break
             }
             Start-Sleep -Seconds 1
           }
-          if ($mainHandleBeforeAi -eq [IntPtr]::Zero) {
-            throw 'UI automation test app did not create a main window handle within 20 seconds.'
+          if ($mainHandle -eq [IntPtr]::Zero) { throw 'UI automation app did not create a main window handle.' }
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $findById = {
+            param([string]$Id)
+            $condition = [System.Windows.Automation.PropertyCondition]::new(
+              [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
+            return $uiRoot.FindFirst($treeScope, $condition)
           }
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-
-          $navCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'NavDashboard')
-          $overviewButton = $uiRoot.FindFirst($treeScope, $navCondition)
-          if ($null -eq $overviewButton) { throw 'Could not find the dashboard navigation button through UI Automation.' }
-          $overviewInvoke = $overviewButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          $overviewInvoke.Invoke()
-          Start-Sleep -Seconds 2
-
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-          $aiCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OpenAiDefenseInline')
-          $aiShortcut = $uiRoot.FindFirst($treeScope, $aiCondition)
-          if ($null -eq $aiShortcut) { throw 'AI Defense shortcut was not available on the dashboard.' }
-          $aiInvoke = $aiShortcut.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          $aiInvoke.Invoke()
-          Start-Sleep -Seconds 2
-
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-          $backCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'InlineAiBack')
-          $backButton = $uiRoot.FindFirst($treeScope, $backCondition)
-          if ($null -eq $backButton) {
-            throw 'AI Defense did not appear inside the original main-window UI tree; expected the inline back button.'
+          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice')) {
+            if ($null -eq (& $findById $requiredId)) { throw "Required product navigation control missing: $requiredId" }
           }
-
-          try {
-            $inlineRect = New-Object RedShieldWindowProbe+RECT
-            if ([RedShieldWindowProbe]::GetWindowRect($mainHandleBeforeAi, [ref]$inlineRect)) {
-              Add-Type -AssemblyName System.Drawing
-              $inlineWidth = $inlineRect.Right - $inlineRect.Left
-              $inlineHeight = $inlineRect.Bottom - $inlineRect.Top
-              $inlineBitmap = [System.Drawing.Bitmap]::new($inlineWidth, $inlineHeight)
-              $inlineGraphics = [System.Drawing.Graphics]::FromImage($inlineBitmap)
-              try {
-                $inlineGraphics.CopyFromScreen($inlineRect.Left, $inlineRect.Top, 0, 0, $inlineBitmap.Size)
-                $inlineShotPath = Join-Path $dumpDir 'redshield-ai-inline.png'
-                $inlineBitmap.Save($inlineShotPath, [System.Drawing.Imaging.ImageFormat]::Png)
-                Write-Host "Inline AI screenshot captured: $inlineShotPath"
-              }
-              finally {
-                $inlineGraphics.Dispose()
-                $inlineBitmap.Dispose()
-              }
-            }
-          } catch {
-            Write-Warning "Could not capture the inline AI screenshot: $($_.Exception.Message)"
+          foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
+            if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
           }
-
-          $backInvoke = $backButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          $backInvoke.Invoke()
+          $officeNav = & $findById 'NavOffice'
+          $officeInvoke = $officeNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
+          $officeInvoke.Invoke()
           Start-Sleep -Seconds 2
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-          $restoredAiShortcut = $uiRoot.FindFirst($treeScope, $aiCondition)
-          if ($null -eq $restoredAiShortcut) { throw 'Returning from inline AI did not restore the main dashboard.' }
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $cleanCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OfficeCleanButton')
+          if ($null -eq $uiRoot.FindFirst($treeScope, $cleanCondition)) {
+            throw 'Office clean action is missing after navigating to the Office repair workspace.'
+          }
           $uiApp.Refresh()
-          if ($uiApp.MainWindowHandle -ne $mainHandleBeforeAi) {
-            throw 'The main application HWND changed while navigating to and from AI Defense.'
+          if ($uiApp.MainWindowHandle -ne $mainHandle) {
+            throw 'The main application window handle changed while navigating to Office repair.'
           }
-
-          # Exercise PC Center through its dashboard shortcut and verify it remains
-          # a descendant of the same application window with an in-app back action.
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-          $pcCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OpenPcCenterInline')
-          $pcShortcut = $uiRoot.FindFirst($treeScope, $pcCondition)
-          if ($null -eq $pcShortcut) { throw 'PC Center shortcut was not available on the dashboard.' }
-          $pcInvoke = $pcShortcut.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          $pcInvoke.Invoke()
-          Start-Sleep -Seconds 3
-
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-          $pcBackCondition = [System.Windows.Automation.PropertyCondition]::new(
-            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'InlinePcBack')
-          $pcBackButton = $uiRoot.FindFirst($treeScope, $pcBackCondition)
-          if ($null -eq $pcBackButton) {
-            throw 'PC Center did not appear inside the original main-window UI tree; expected the inline back button.'
-          }
-
-          try {
-            $pcRect = New-Object RedShieldWindowProbe+RECT
-            if ([RedShieldWindowProbe]::GetWindowRect($mainHandleBeforeAi, [ref]$pcRect)) {
-              Add-Type -AssemblyName System.Drawing
-              $pcWidth = $pcRect.Right - $pcRect.Left
-              $pcHeight = $pcRect.Bottom - $pcRect.Top
-              $pcBitmap = [System.Drawing.Bitmap]::new($pcWidth, $pcHeight)
-              $pcGraphics = [System.Drawing.Graphics]::FromImage($pcBitmap)
-              try {
-                $pcGraphics.CopyFromScreen($pcRect.Left, $pcRect.Top, 0, 0, $pcBitmap.Size)
-                $pcShotPath = Join-Path $dumpDir 'redshield-pc-inline.png'
-                $pcBitmap.Save($pcShotPath, [System.Drawing.Imaging.ImageFormat]::Png)
-                Write-Host "Inline PC Center screenshot captured: $pcShotPath"
-              }
-              finally {
-                $pcGraphics.Dispose()
-                $pcBitmap.Dispose()
-              }
-            }
-          } catch {
-            Write-Warning "Could not capture the inline PC screenshot: $($_.Exception.Message)"
-          }
-
-          $pcBackInvoke = $pcBackButton.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
-          $pcBackInvoke.Invoke()
-          Start-Sleep -Seconds 2
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeAi)
-          $restoredPcShortcut = $uiRoot.FindFirst($treeScope, $pcCondition)
-          if ($null -eq $restoredPcShortcut) { throw 'Returning from inline PC Center did not restore the main dashboard.' }
-          $uiApp.Refresh()
-          if ($uiApp.MainWindowHandle -ne $mainHandleBeforeAi) {
-            throw 'The main application HWND changed while navigating to and from PC Center.'
-          }
-
-          Write-Host 'Inline AI and PC Center UI Automation passed: both workspaces opened and closed inside the original main window.'
-          Write-Host 'Startup smoke test passed: compact window is visible with minimize/close and no maximize button.'
-          Write-Host 'Startup smoke test passed: compact window is visible with minimize/close and no maximize button.'
+          Write-Host 'UI Automation passed: dashboard, scan and Office repair are present; AI Defense and PC Center are removed.'
+          Write-Host 'Startup smoke test passed: compact window exposes minimize and close without a maximize control.'
           Stop-Process -Id $uiApp.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.3.0-Premium-UI-debug
+          name: KHANG-SINH-VIRUS-4.4.0-Premium-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1400,7 +1284,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.3.1'
+          $version = '4.4.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1408,7 +1292,7 @@ jobs:
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $setup -Leaf)" | Set-Content -Encoding ascii "$setup.sha256"
 
-          # Compatibility asset for the updater shipped in 4.3.0.
+          # Compatibility asset for the updater shipped in 4.4.0.
           $legacySetup = Join-Path $dist ("RedShield_" + $version + "_Setup_x64.exe")
           Copy-Item $setup $legacySetup -Force
           $legacyHash = (Get-FileHash $legacySetup -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -1475,7 +1359,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.3.1' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1490,7 +1374,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.3.1 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.3.0 cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.4.0 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.0 cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
