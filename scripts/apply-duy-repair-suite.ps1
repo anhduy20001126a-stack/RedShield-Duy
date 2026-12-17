@@ -285,8 +285,8 @@ $mainCode = Replace-Required $mainCode $oldSummary $newSummary 'Office summary r
 $mainCode = $mainCode.Replace('StartUsageTracking();', '')
 $mainCode = [regex]::Replace($mainCode, '(?m)^\s*private readonly AppUsageService _appUsageService = AppUsageService\.Shared;\s*\r?\n', '')
 $mainCode = [regex]::Replace($mainCode, '(?m)^\s*private bool _usageTrackingHooked;\s*\r?\n', '')
-$mainCode = [regex]::Replace($mainCode, '(?m)^\s*private void OpenPcCenter_Click\([^\r\n]*\)\s*=>[^\r\n]*\r?\n', '')
-$mainCode = [regex]::Replace($mainCode, '(?m)^\s*private void OpenAiDefense_Click\([^\r\n]*\)\s*=>[^\r\n]*\r?\n', '')
+$mainCode = [regex]::Replace($mainCode, '(?ms)^\s*private\s+void\s+OpenPcCenter_Click\s*\([^)]*\)\s*=>\s*.*?;\s*', '')
+$mainCode = [regex]::Replace($mainCode, '(?ms)^\s*private\s+void\s+OpenAiDefense_Click\s*\([^)]*\)\s*=>\s*.*?;\s*', '')
 $mainCode = Remove-CSharpMethod $mainCode 'private void StartUsageTracking()'
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
@@ -331,17 +331,26 @@ $xml.PreserveWhitespace = $true
 $xml.Load((Resolve-Path $mainXamlPath))
 $ns = [System.Xml.XmlNamespaceManager]::new($xml.NameTable)
 $ns.AddNamespace('x', 'http://schemas.microsoft.com/winfx/2006/xaml')
-$allButtons = @($xml.SelectNodes("//*[local-name()='Button']"))
-foreach ($button in $allButtons) {
-    $tag = $button.GetAttribute('Tag')
-    $click = $button.GetAttribute('Click')
-    $automation = $button.GetAttribute('AutomationProperties.AutomationId')
-    if ($tag -eq 'PcCenter' -or $click -in @('OpenAiDefenseInline_Click','OpenPcCenterInline_Click','OpenAiDefense_Click','OpenPcCenter_Click') -or $automation -match 'OpenAiDefense|OpenPcCenter|NavAiDefense|NavPcCenter') {
-        [void]$button.ParentNode.RemoveChild($button)
+$removeButtonXPath = "//*[local-name()='Button' and (@Tag='PcCenter' or @Click='OpenAiDefenseInline_Click' or @Click='OpenPcCenterInline_Click' or @Click='OpenAiDefense_Click' or @Click='OpenPcCenter_Click' or @AutomationProperties.AutomationId='OpenAiDefenseInline' or @AutomationProperties.AutomationId='OpenPcCenterInline' or @AutomationProperties.AutomationId='NavPcCenter' or @AutomationProperties.AutomationId='NavAiDefense')]"
+foreach ($button in @($xml.SelectNodes($removeButtonXPath))) {
+    if ($null -ne $button.ParentNode) { [void]$button.ParentNode.RemoveChild($button) }
+}
+foreach ($name in @('NavAiDefense','NavPcCenter')) {
+    $node = $xml.SelectSingleNode("//*[@x:Name='$name']", $ns)
+    if ($null -ne $node -and $null -ne $node.ParentNode) { [void]$node.ParentNode.RemoveChild($node) }
+}
+# Remove obsolete dashboard cards by deleting their containing Border, not
+# merely hiding the action button inside them.
+foreach ($label in @('AI Defense','Trung tâm PC')) {
+    $textNode = $xml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='$label']")
+    if ($null -ne $textNode) {
+        $container = $textNode.ParentNode
+        while ($null -ne $container -and $container.LocalName -ne 'Border') { $container = $container.ParentNode }
+        if ($null -ne $container -and $null -ne $container.ParentNode) {
+            [void]$container.ParentNode.RemoveChild($container)
+        }
     }
 }
-$namedAi = $xml.SelectSingleNode("//*[@x:Name='NavAiDefense']", $ns)
-if ($null -ne $namedAi -and $null -ne $namedAi.ParentNode) { [void]$namedAi.ParentNode.RemoveChild($namedAi) }
 $navOffice = $xml.SelectSingleNode("//*[@x:Name='NavOffice']", $ns)
 if ($null -eq $navOffice) { $navOffice = $xml.SelectSingleNode("//*[local-name()='Button' and @Tag='Office']") }
 if ($null -eq $navOffice) { throw 'Không tìm thấy mục điều hướng Office.' }
@@ -366,6 +375,9 @@ foreach ($node in $officePage.SelectNodes(".//*[local-name()='TextBlock']")) {
     if ($node.GetAttribute('Text') -like '*tạo bản sao đã loại bỏ các thành phần macro được hỗ trợ*') {
         $node.SetAttribute('Text', 'Quét Word, Excel và PowerPoint; chỉ tạo bản sạch cho định dạng được hỗ trợ và xác minh trước khi xóa bản gốc.')
     }
+}
+foreach ($forbidden in @('OpenAiDefenseInline_Click','OpenPcCenterInline_Click','OpenAiDefense_Click','OpenPcCenter_Click','AI Defense','Trung tâm PC')) {
+    if ($xml.OuterXml.Contains($forbidden)) { throw "Nút hoặc thẻ giao diện lỗi thời vẫn còn: $forbidden" }
 }
 $xml.DocumentElement.SetAttribute('Title', "KHÁNG SINH VIRUS $Version · DUY")
 $xml.Save((Resolve-Path $mainXamlPath))
