@@ -1,40 +1,38 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.0'
+$Version = '4.4.1'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
     $bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
-    $outer = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $badge = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $png = [System.IO.MemoryStream]::new()
     $ico = [System.IO.MemoryStream]::new()
     $writer = [System.IO.BinaryWriter]::new($ico)
+    $family = $null
+    $format = $null
+    $letterPen = $null
+    $black = $null
     try {
+        # Transparent canvas: the desktop wallpaper must remain visible around the DUY wordmark.
+        $g.Clear([System.Drawing.Color]::Transparent)
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        $outer.AddArc(18,18,64,64,180,90); $outer.AddArc(174,18,64,64,270,90)
-        $outer.AddArc(174,174,64,64,0,90); $outer.AddArc(18,174,64,64,90,90); $outer.CloseFigure()
-        $dark = [System.Drawing.Drawing2D.LinearGradientBrush]::new([System.Drawing.Rectangle]::new(18,18,220,220),[System.Drawing.Color]::FromArgb(255,13,7,23),[System.Drawing.Color]::FromArgb(255,49,27,76),35)
-        $g.FillPath($dark,$outer)
-        $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),7)
-        $g.DrawPath($outerPen,$outer)
-        $badge.AddArc(29,72,44,44,180,90); $badge.AddArc(183,72,44,44,270,90)
-        $badge.AddArc(183,140,44,44,0,90); $badge.AddArc(29,140,44,44,90,90); $badge.CloseFigure()
-        $light = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,242,234,255))
-        $g.FillPath($light,$badge)
-        $badgePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),5)
-        $g.DrawPath($badgePen,$badge)
         $family = [System.Drawing.FontFamily]::new('Arial')
         $format = [System.Drawing.StringFormat]::new()
         $format.Alignment = [System.Drawing.StringAlignment]::Center
         $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,62,[System.Drawing.RectangleF]::new(34,81,188,96),$format)
-        $letterPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,137,76,232),4)
-        $letterPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,78,[System.Drawing.RectangleF]::new(7,39,242,178),$format)
+
+        # Black letter fill with a clean violet stroke; no tile, badge or backing plate.
         $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
-        $g.DrawPath($letterPen,$letters); $g.FillPath($black,$letters)
+        $letterPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,177,125,255),9)
+        $letterPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $letterPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $letterPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $g.FillPath($black,$letters)
+        $g.DrawPath($letterPen,$letters)
+
         $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
         $bytes = $png.ToArray()
         $writer.Write([UInt16]0); $writer.Write([UInt16]1); $writer.Write([UInt16]1)
@@ -43,7 +41,7 @@ function New-DuyApplicationIcon([string]$Path) {
         $writer.Write($bytes); $writer.Flush()
         [System.IO.File]::WriteAllBytes($Path,$ico.ToArray())
     } finally {
-        foreach ($item in @($black,$letterPen,$format,$family,$badgePen,$light,$outerPen,$dark,$letters,$badge,$outer,$g,$bitmap,$writer,$ico,$png)) {
+        foreach ($item in @($black,$letterPen,$format,$family,$letters,$g,$bitmap,$writer,$ico,$png)) {
             if ($null -ne $item) { $item.Dispose() }
         }
     }
@@ -136,21 +134,22 @@ foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
 $appXml.Save((Resolve-Path $appPath))
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
-# The requested DUY mark: pale face, black letters, purple border and a restrained glow.
+# Transparent DUY wordmark inside the app too: no filled tile behind the letters.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','28'); $smallLogo.SetAttribute('Height','20')
-    $smallLogo.SetAttribute('Background','#F2EAFF'); $smallLogo.SetAttribute('BorderBrush','#A36BFF')
-    $smallLogo.SetAttribute('BorderThickness','1'); $smallLogo.SetAttribute('CornerRadius','6')
+    $smallLogo.SetAttribute('Width','36'); $smallLogo.SetAttribute('Height','25')
+    $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
+    $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
     while ($smallLogo.HasChildNodes) { [void]$smallLogo.RemoveChild($smallLogo.FirstChild) }
-    Set-LogoText $mainXml $smallLogo '7'
+    Set-LogoText $mainXml $smallLogo '9'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Background','#F2EAFF'); $largeLogo.SetAttribute('BorderBrush','#A36BFF')
-    $largeLogo.SetAttribute('BorderThickness','2'); $largeLogo.SetAttribute('CornerRadius','13')
+    $largeLogo.SetAttribute('Width','64'); $largeLogo.SetAttribute('Height','39')
+    $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
+    $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
     while ($largeLogo.HasChildNodes) { [void]$largeLogo.RemoveChild($largeLogo.FirstChild) }
-    Set-LogoText $mainXml $largeLogo '13'
+    Set-LogoText $mainXml $largeLogo '16'
 }
 
 foreach ($button in @($mainXml.SelectNodes("//*[local-name()='Button' and (@Click='OpenAiDefenseInline_Click' or @Click='OpenPcCenterInline_Click' or @Click='OpenPcCenter_Click')]"))) {
@@ -350,6 +349,20 @@ $officeNav = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Tag='Offi
 if ($null -ne $officeNav) { $officeNav.SetAttribute('AutomationProperties.AutomationId','NavOffice') }
 $cleanButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Click='OfficeClean_Click']")
 if ($null -ne $cleanButton) { $cleanButton.SetAttribute('AutomationProperties.AutomationId','OfficeCleanButton') }
+
+# The desktop shortcut is deliberately named DUY (the product name remains in Programs and Apps).
+$installerScript = '.\Installer\RedShield.iss'
+$installerText = Get-Content -Raw $installerScript
+$iconsMatch = [regex]::Match($installerText,'(?ms)(^\[Icons\]\s*\r?\n)(.*?)(?=^\[|\z)')
+if (-not $iconsMatch.Success) { throw 'Không tìm thấy [Icons] trong Inno Setup script.' }
+$iconSection = $iconsMatch.Groups[2].Value
+$iconSection = [regex]::Replace($iconSection,'(?im)(Name:\s*"\{autodesktop\}\\)[^"]+(?=";\s*Filename:)','1DUY')
+if ($iconSection -notmatch '(?im)Name:\s*"\{autodesktop\}\\DUY"') {
+    throw 'Không thể đổi tên shortcut Desktop thành DUY một cách an toàn.'
+}
+$installerText = $installerText.Substring(0,$iconsMatch.Groups[2].Index) + $iconSection + $installerText.Substring($iconsMatch.Groups[2].Index + $iconsMatch.Groups[2].Length)
+Set-Content -Path $installerScript -Value $installerText -Encoding utf8
+
 $mainXml.Save((Resolve-Path $mainPath))
 
 $finalCode = Get-Content -Raw $codePath
