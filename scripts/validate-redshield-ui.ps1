@@ -68,6 +68,24 @@ if (-not $mainCode.Contains('private void InitializeFreeEdition()') -or
     -not $mainCode.Contains('MIỄN PHÍ · TRỌN ĐỜI')) {
     throw 'Lifetime-free initialization or automatic update check is missing.'
 }
+
+foreach ($oldBrandCode in @(
+    'Color.FromRgb(15, 147, 136)',
+    'Color.FromRgb(23, 59, 83)',
+    'Color.FromRgb(45, 102, 119)',
+    'Color.FromRgb(93, 229, 207)'
+)) {
+    if ($mainCode.Contains($oldBrandCode)) { throw "Legacy teal navigation/banner color remains: $oldBrandCode" }
+}
+foreach ($requiredVioletCode in @(
+    'nav.Background = selected ? new SolidColorBrush(Color.FromRgb(55, 34, 80))',
+    'nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(163, 107, 255))',
+    'Color.FromRgb(220, 196, 255)',
+    'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(163, 107, 255))'
+)) {
+    if (-not $mainCode.Contains($requiredVioletCode)) { throw "DUY violet navigation/banner accent missing: $requiredVioletCode" }
+}
+
 if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
     -not $mainCode.Contains('RedShieldUiMotion.AttachButtons(activePage);') -or
     -not $mainCode.Contains('RedShieldUiMotion.AttachButtons(this);')) {
