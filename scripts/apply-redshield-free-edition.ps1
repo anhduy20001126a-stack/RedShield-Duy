@@ -178,6 +178,16 @@ $freeMethods = @'
             ReleaseNotesText.Text = _latestRelease?.ReleaseNotes ?? "Chưa có ghi chú phát hành.";
             DownloadUpdateButton.IsEnabled = result.Success && result.UpdateAvailable && _latestRelease is not null;
             ReleasePageButton.IsEnabled = _latestRelease is not null;
+            if (result.UpdateAvailable && _latestRelease is not null)
+            {
+                var choice = MessageBox.Show(this,
+                    "Đã có phiên bản RED SHIELD " + _latestRelease.Version +
+                    ". Bạn có muốn mở mục Cập nhật phần mềm để xem ghi chú và tải bản mới?",
+                    "RED SHIELD · Có bản cập nhật",
+                    MessageBoxButton.YesNo,
+                    MessageBoxImage.Information);
+                if (choice == MessageBoxResult.Yes) ShowPage("License");
+            }
         }
         catch (Exception ex)
         {
