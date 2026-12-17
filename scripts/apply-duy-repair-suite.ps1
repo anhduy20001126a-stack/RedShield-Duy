@@ -281,6 +281,11 @@ Set-Content -Path $servicePath -Value $service -Encoding utf8
 
 $mainCodePath = '.\Wpf\MainWindow.xaml.cs'
 $mainCode = Get-Content -Raw $mainCodePath
+# 3.9's decorative motion hooks refer to a helper that is not part of the
+# reconstructed source bundle. Remove these non-essential calls in this edition.
+$mainCode = [regex]::Replace($mainCode, '(?ms)^\s*FrameworkElement\? activePage = page switch\s*\{.*?RedShieldUiMotion\.AttachButtons\(this\);\s*', '')
+$mainCode = [regex]::Replace($mainCode, '(?m)^\s*RedShieldUiMotion\.(?:AttachButtons|Reveal)\([^;]*\);\s*\r?\n', '')
+if ($mainCode.Contains('RedShieldUiMotion')) { throw 'Vẫn còn tham chiếu hiệu ứng giao diện không có trong bộ nguồn.' }
 $oldConfirm = 'KHÁNG SINH VIRUS sẽ tạo các bản sao tài liệu đã loại bỏ VBA/ActiveX/Custom UI được hỗ trợ. Tệp gốc không bị sửa. Macro hợp lệ cũng sẽ bị loại khỏi bản sao; XLM và OLE nhúng có thể bị bỏ qua hoặc cần kiểm tra riêng.\n\nTiếp tục?'
 $newConfirm = 'KHÁNG SINH VIRUS sẽ tạo bản sạch cho tài liệu có VBA/ActiveX được hỗ trợ, mở lại và xác minh bản sạch trước khi xử lý tệp nguồn. Chỉ khi bản sạch vượt qua xác minh và tệp nguồn không thay đổi, tệp gốc tương ứng mới bị xóa tự động.\n\nTệp có XLM, OLE nhúng, XLSB, định dạng Office cũ, lỗi hoặc không xác minh được sẽ được giữ nguyên. Macro và chữ ký số tài liệu hợp lệ cũng sẽ bị loại khỏi bản sạch.\n\nThao tác xóa tệp gốc là vĩnh viễn. Tiếp tục?'
 $mainCode = Replace-Required $mainCode $oldConfirm $newConfirm 'Office cleanup confirmation'
