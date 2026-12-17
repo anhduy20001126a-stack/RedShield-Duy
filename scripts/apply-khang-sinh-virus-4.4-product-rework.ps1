@@ -196,6 +196,7 @@ $motionMatch = [regex]::Match($pcSourceText, $motionPattern)
 if (-not $motionMatch.Success) { throw 'Could not extract the shared RedShieldUiMotion class from PC Center.' }
 $motionPath = '.\Wpf\RedShieldUiMotion.cs'
 $motionSource = @"
+using System;
 using System.Runtime.CompilerServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -219,6 +220,7 @@ if ($chromeStart -lt 0 -or $chromeEnd -le $chromeStart) { throw 'Could not extra
 $chromeMethods = $inlineSourceText.Substring($chromeStart, $chromeEnd - $chromeStart)
 $chromePath = '.\Wpf\MainWindowChrome.cs'
 $chromeSource = @"
+using System;
 using System.Windows;
 using System.Windows.Input;
 
