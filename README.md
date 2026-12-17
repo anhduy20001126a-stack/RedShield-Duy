@@ -1,8 +1,16 @@
-# KHÁNG SINH VIRUS 4.3.0 — Premium Digital Immunity
+# KHÁNG SINH VIRUS 4.3.1 — Free Edition
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.3 continues the actual WPF application redesign with embedded AI and PC workspaces in one compact window.
+KHÁNG SINH VIRUS là bộ công cụ bảo mật và chăm sóc PC cho Windows x64. **Phần mềm miễn phí trọn đời: không cần mã kích hoạt, không có thời hạn dùng thử và không khóa chức năng sau 90 ngày.**
+
+## 4.3.1 — Free Edition and software updates
+
+- Bỏ hoàn toàn mã kích hoạt 90 ngày, Device ID và cơ chế hết hạn.
+- Tự kiểm tra GitHub Releases khi khởi động, đồng thời cho phép kiểm tra thủ công.
+- Hiển thị phiên bản hiện tại, phiên bản mới và ghi chú phát hành.
+- Tải đúng bộ cài, xác minh SHA-256 trước khi mở installer.
+- Người dùng xác nhận cài đặt qua Windows UAC; ứng dụng không tự cài âm thầm.
 
 ## 4.3 — Compact unified desktop workspace
 
@@ -34,7 +42,7 @@ KHÁNG SINH VIRUS is a Windows x64 security and PC-care workspace. Version 4.3 c
 
 ## Build and release
 
-Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.3.0 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
+Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.3.1 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
 
 The release packages include SHA-256 sidecar files. Passing CI is not an independent malware certification. Microsoft Defender remains the primary malware-scanning engine.
 
