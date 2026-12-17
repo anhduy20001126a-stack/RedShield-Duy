@@ -101,10 +101,6 @@ public partial class MainWindow
 
     private void OpenPcCenterInline_Click(object sender, RoutedEventArgs e)
     {
-#if !RED_SHIELD_UI_SMOKE_TEST
-        if (!EnsureLicensed())
-            return;
-#endif
         if (_inlinePcOverlay is not null)
             return;
         if (_inlineAiOverlay is not null)
