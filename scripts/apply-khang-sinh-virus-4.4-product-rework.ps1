@@ -125,6 +125,9 @@ Set-StyleSetter $appXml 'ListBox' 'Background' '#171020'
 Set-StyleSetter $appXml 'ToolTip' 'Background' '#2A1B3D'
 Set-StyleSetter $appXml 'ToolTip' 'Foreground' '#F2ECFF'
 Set-StyleSetter $appXml 'Card' 'Background' '#1A1227'
+foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
+    if ($attribute.LocalName -eq 'Background' -and $attribute.Value -eq '#FFFFFF') { $attribute.Value = '#1A1227' }
+}
 $appXml.Save((Resolve-Path $appPath))
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
