@@ -205,7 +205,7 @@ $code = $code.Replace('Bản gốc được giữ nguyên. Hãy kiểm tra từn
 $code = $code.Replace('OfficeStatus.Text = action == "scan" ? "Đang phân tích tài liệu…" : "Đang tạo bản sao…";','OfficeStatus.Text = action == "scan" ? "Đang phân tích tài liệu…" : "Đang tạo và xác minh bản sạch…";')
 $code = $code.Replace('Tạo bản sao thành công: {clean.Cleaned}\nBỏ qua XLM:', 'Tạo bản sạch thành công: {clean.Cleaned}\nTệp gốc đã xóa sau xác minh: {clean.OriginalsDeleted}\nTệp gốc được giữ lại: {clean.OriginalsRetained}\nBỏ qua XLM:')
 $code = $code.Replace(
-    'OfficeSummaryText.Text = $"Đã tạo {c.Cleaned} bản sao · {c.Failed} thất bại · {c.SkippedXLM} bỏ qua XLM · {c.SkippedOLE} cần kiểm tra OLE."; ',
+    'OfficeSummaryText.Text = $"Đã tạo {c.Cleaned} bản sao · {c.Failed} thất bại · {c.SkippedXLM} bỏ qua XLM · {c.SkippedOLE} cần kiểm tra OLE.";
     'OfficeSummaryText.Text = $"Bản sạch {c.Cleaned} · Gốc đã xóa {c.OriginalsDeleted} · Gốc giữ lại {c.OriginalsRetained} · Lỗi {c.Failed} · XLM {c.SkippedXLM} · OLE {c.SkippedOLE}.";
 )
 Set-Content -Path $codePath -Value $code -Encoding utf8
