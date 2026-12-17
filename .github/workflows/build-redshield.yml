@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.4.0 · Office Repair Windows x64
+name: Build KHÁNG SINH VIRUS 4.4.1 · Office Repair Windows x64
 
 on:
   push:
@@ -1240,10 +1240,10 @@ jobs:
               [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
             return $uiRoot.FindFirst($treeScope, $condition)
           }
-          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice')) {
+          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice','NavQuarantine')) {
             if ($null -eq (& $findById $requiredId)) { throw "Required product navigation control missing: $requiredId" }
           }
-          foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
+          foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline','NavSecurity','NavAdvanced','NavActivity','NavLicense','NavHelp')) {
             if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
           }
           $officeNav = & $findById 'NavOffice'
@@ -1260,7 +1260,7 @@ jobs:
           if ($app.MainWindowHandle -ne $mainHandle) {
             throw 'The main application window handle changed while navigating to Office repair.'
           }
-          Write-Host 'UI Automation passed: dashboard, scan and Office repair are present; AI Defense and PC Center are removed.'
+          Write-Host 'UI Automation passed: dashboard, scan, Office repair and quarantine are present; secondary navigation entries and removed AI/PC modules are not exposed.'
           Write-Host 'Startup smoke test passed: compact window exposes minimize and close without a maximize control.'
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
@@ -1268,7 +1268,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.4.0-Premium-UI-debug
+          name: KHANG-SINH-VIRUS-4.4.1-Premium-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1284,7 +1284,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.4.0'
+          $version = '4.4.1'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1292,7 +1292,7 @@ jobs:
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $setup -Leaf)" | Set-Content -Encoding ascii "$setup.sha256"
 
-          # Compatibility asset for the updater shipped in 4.4.0.
+          # Compatibility asset for the updater shipped in 4.4.1.
           $legacySetup = Join-Path $dist ("RedShield_" + $version + "_Setup_x64.exe")
           Copy-Item $setup $legacySetup -Force
           $legacyHash = (Get-FileHash $legacySetup -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -1359,7 +1359,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.1' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1374,7 +1374,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.4.0 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.0 cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.4.1 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.1 cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
