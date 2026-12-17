@@ -1238,7 +1238,7 @@ jobs:
           $dashboard.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep -Seconds 1
 
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeOffice)
+          # Reuse the same root AutomationElement; the HWND belongs to the same main window.
           $officeCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'NavOffice')
           $officeNav = $uiRoot.FindFirst($treeScope, $officeCondition)
@@ -1246,7 +1246,6 @@ jobs:
           $officeNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep -Seconds 2
 
-          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandleBeforeOffice)
           $analyzeCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'OfficeAnalyzeAction')
           $cleanCondition = [System.Windows.Automation.PropertyCondition]::new(
