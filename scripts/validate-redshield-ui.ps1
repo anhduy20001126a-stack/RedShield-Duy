@@ -42,7 +42,8 @@ foreach ($expected in @('KHÁNG SINH VIRUS 4.4.1','DUY','SỬA TỆP • QUÉT V
     if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.1 product element: $expected" }
 }
 
-$navPanel = $main.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
+[xml]$mainXml = $main
+$navPanel = $mainXml.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
 if ($null -eq $navPanel) { throw 'Primary navigation panel is missing.' }
 $visibleNavTags = @($navPanel.SelectNodes("./*[local-name()='Button']") | ForEach-Object { $_.GetAttribute('Tag') })
 foreach ($requiredTag in @('Dashboard','Scan','Office','Quarantine')) {
@@ -55,12 +56,12 @@ foreach ($removedTag in @('Security','Advanced','Activity','License','Help')) {
 if (-not $main.Contains('DUY-Transparent.png') -or -not $main.Contains('pack://application:,,,/Assets/DUY-Transparent.png')) {
     throw 'Main window must use the transparent DUY logo asset.'
 }
-$windowRoot = $main.DocumentElement
+$windowRoot = $mainXml.DocumentElement
 if ($windowRoot.GetAttribute('Width') -ne '1160' -or $windowRoot.GetAttribute('Height') -ne '760' -or
     $windowRoot.GetAttribute('MinWidth') -ne '1000' -or $windowRoot.GetAttribute('MinHeight') -ne '680') {
     throw 'Desktop window dimensions are not the compact 1160x760 layout.'
 }
-$oldTile = $main.SelectSingleNode("//*[local-name()='Border' and @Width='58' and @Height='58' and @Background='#F2EAFF']")
+$oldTile = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='58' and @Height='58' and @Background='#F2EAFF']")
 if ($null -ne $oldTile) { throw 'Opaque logo backing tile is still present behind DUY.' }
 
 
