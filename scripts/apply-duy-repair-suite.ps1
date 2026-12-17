@@ -427,6 +427,117 @@ foreach ($path in @('.\Wpf\App.xaml', '.\Wpf\MainWindow.xaml')) {
     Set-Content -Path $path -Value $xamlText -Encoding utf8
 }
 
+# Normalize every remaining light surface / low-contrast text color in XAML.
+$backgroundMap = @{
+    '#F0F3F4'='#090510'; '#F2F5F6'='#090510'; '#F4F6F7'='#12091D';
+    '#F8F9FC'='#171021'; '#FAFAFA'='#171021'; '#FFFFFF'='#171021';
+    '#F5F6F6'='#171021'; '#FFF8EB'='#21162F'; '#F4E5E8'='#38264F';
+    '#F2FFFC'='#21162F'; '#F4F6F7'='#12091D'; '#DDE8EF'='#38264F';
+    '#D9DDE0'='#38264F'; '#E5EBF1'='#49305D'; '#E1EAF1'='#49305D'
+}
+$foregroundMap = @{
+    '#43596D'='#F2ECFF'; '#8293A3'='#B8A5CC'; '#8FA6B9'='#B8A5CC';
+    '#7991A7'='#B8A5CC'; '#8EA8BD'='#B8A5CC'; '#A8BDCE'='#C8BBD7';
+    '#6F8194'='#C8BBD7'; '#728499'='#B8A5CC'; '#6D8094'='#B8A5CC';
+    '#97A6B4'='#C8BBD7'; '#747C82'='#C8BBD7'; '#30363A'='#F2ECFF';
+    '#282B30'='#F2ECFF'; '#687078'='#C8BBD7'; '#687589'='#B8A5CC';
+    '#8091A2'='#B8A5CC'; '#52786F'='#C8BBD7'; '#147C72'='#C084FC';
+    '#167D72'='#C084FC'; '#8B9AAA'='#B8A5CC'; '#174E5A'='#221430';
+    '#25384D'='#F2ECFF'; '#6F8194'='#C8BBD7'; '#687589'='#B8A5CC'
+}
+$borderMap = @{
+    '#D9DDE0'='#49305D'; '#D8E3EC'='#49305D'; '#E1EAF1'='#49305D';
+    '#E5EBF1'='#49305D'; '#C6EDE4'='#A855F7'; '#B5F7EC'='#A855F7'
+}
+$purpleAccentMap = @{
+    '#159F94'='#A855F7'; '#159C81'='#A855F7'; '#0F766E'='#7C3AED';
+    '#2F7882'='#75449B'; '#5AB9B3'='#A855F7'; '#78DCCC'='#C084FC';
+    '#7BE3D1'='#C084FC'; '#9FEADB'='#C084FC'; '#D5FFF8'='#F2ECFF';
+    '#D5FFF6'='#F2ECFF'; '#F2FFFC'='#F2ECFF'; '#B5F7EC'='#A855F7';
+    '#8CDCCF'='#C084FC'; '#A6F2E6'='#C084FC'; '#B8EAE2'='#C084FC';
+    '#65E4CE'='#C084FC'; '#D8A64E'='#C084FC'; '#75D9CB'='#A855F7'
+}
+foreach ($themePath in @('.\Wpf\App.xaml', '.\Wpf\MainWindow.xaml')) {
+    $doc = [System.Xml.XmlDocument]::new()
+    $doc.PreserveWhitespace = $true
+    $doc.Load((Resolve-Path $themePath))
+    foreach ($node in $doc.SelectNodes('//*')) {
+        foreach ($attribute in @($node.Attributes)) {
+            $value = $attribute.Value.ToUpperInvariant()
+            switch ($attribute.LocalName) {
+                'Background' {
+                    if ($backgroundMap.ContainsKey($value)) { $attribute.Value = $backgroundMap[$value] }
+                }
+                'Foreground' {
+                    if ($foregroundMap.ContainsKey($value)) { $attribute.Value = $foregroundMap[$value] }
+                    elseif ($purpleAccentMap.ContainsKey($value)) { $attribute.Value = $purpleAccentMap[$value] }
+                }
+                'BorderBrush' {
+                    if ($borderMap.ContainsKey($value)) { $attribute.Value = $borderMap[$value] }
+                    elseif ($purpleAccentMap.ContainsKey($value)) { $attribute.Value = $purpleAccentMap[$value] }
+                }
+                'Fill' {
+                    if ($purpleAccentMap.ContainsKey($value)) { $attribute.Value = $purpleAccentMap[$value] }
+                }
+                'Stroke' {
+                    if ($purpleAccentMap.ContainsKey($value)) { $attribute.Value = $purpleAccentMap[$value] }
+                }
+            }
+        }
+        if ($node.LocalName -eq 'Setter') {
+            $property = $node.GetAttribute('Property')
+            $value = $node.GetAttribute('Value').ToUpperInvariant()
+            switch ($property) {
+                'Background' {
+                    if ($backgroundMap.ContainsKey($value)) { $node.SetAttribute('Value', $backgroundMap[$value]) }
+                    elseif ($purpleAccentMap.ContainsKey($value)) { $node.SetAttribute('Value', $purpleAccentMap[$value]) }
+                }
+                'Foreground' {
+                    if ($foregroundMap.ContainsKey($value)) { $node.SetAttribute('Value', $foregroundMap[$value]) }
+                    elseif ($purpleAccentMap.ContainsKey($value)) { $node.SetAttribute('Value', $purpleAccentMap[$value]) }
+                }
+                'BorderBrush' {
+                    if ($borderMap.ContainsKey($value)) { $node.SetAttribute('Value', $borderMap[$value]) }
+                    elseif ($purpleAccentMap.ContainsKey($value)) { $node.SetAttribute('Value', $purpleAccentMap[$value]) }
+                }
+            }
+        }
+        if ($node.LocalName -eq 'Color') {
+            $value = $node.InnerText.ToUpperInvariant()
+            if ($purpleAccentMap.ContainsKey($value)) { $node.InnerText = $purpleAccentMap[$value] }
+            elseif ($foregroundMap.ContainsKey($value)) { $node.InnerText = $foregroundMap[$value] }
+            elseif ($backgroundMap.ContainsKey($value)) { $node.InnerText = $backgroundMap[$value] }
+        }
+    }
+    $doc.Save((Resolve-Path $themePath))
+}
+
+# Replace the medical-cross sidebar mark and sparkle title mark with the DUY monogram.
+$brandDoc = [System.Xml.XmlDocument]::new()
+$brandDoc.PreserveWhitespace = $true
+$brandDoc.Load((Resolve-Path $mainXamlPath))
+$sidebarLogo = $brandDoc.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
+if ($null -eq $sidebarLogo) { throw 'Không tìm thấy biểu tượng sidebar 44x44 để đổi thành DUY.' }
+$logoFragment = [System.Xml.XmlDocument]::new()
+$logoFragment.LoadXml('<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Width="44" Height="44" CornerRadius="13" Background="#F3E8FF" BorderBrush="#A855F7" BorderThickness="2" VerticalAlignment="Center"><TextBlock Text="DUY" FontSize="10" FontWeight="ExtraBold" Foreground="#090510" HorizontalAlignment="Center" VerticalAlignment="Center"><TextBlock.Effect><DropShadowEffect Color="#A855F7" BlurRadius="0" ShadowDepth="0" /></TextBlock.Effect></TextBlock></Border>')
+[void]$sidebarLogo.ParentNode.ReplaceChild($brandDoc.ImportNode($logoFragment.DocumentElement, $true), $sidebarLogo)
+$titleMark = $brandDoc.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
+if ($null -ne $titleMark) {
+    $titleMark.SetAttribute('Background', '#F3E8FF')
+    $titleMark.SetAttribute('BorderBrush', '#A855F7')
+    $titleMark.SetAttribute('BorderThickness', '1')
+    while ($titleMark.HasChildNodes) { [void]$titleMark.RemoveChild($titleMark.FirstChild) }
+    $markText = $brandDoc.CreateElement('TextBlock', $brandDoc.DocumentElement.NamespaceURI)
+    $markText.SetAttribute('Text', 'DUY')
+    $markText.SetAttribute('FontSize', '5')
+    $markText.SetAttribute('FontWeight', 'ExtraBold')
+    $markText.SetAttribute('Foreground', '#090510')
+    $markText.SetAttribute('HorizontalAlignment', 'Center')
+    $markText.SetAttribute('VerticalAlignment', 'Center')
+    [void]$titleMark.AppendChild($markText)
+}
+$brandDoc.Save((Resolve-Path $mainXamlPath))
+
 # Draw the app icon with DUY black glyphs and a violet outline.
 $iconPath = '.\Assets\RedShield_2.0.ico'
 $pngPath = Join-Path $env:TEMP 'duy-purple-icon.png'
