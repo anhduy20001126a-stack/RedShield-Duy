@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.3.1'
+$Version = '4.4.0'
 
 function Find-CSharpBlockEnd([string]$Text, [int]$OpenBrace) {
     $depth = 0
@@ -223,8 +223,6 @@ if (Test-Path $licenseSource) { Remove-Item $licenseSource -Force }
 $versionFiles = @(
     '.\Wpf\MainWindow.xaml',
     '.\Wpf\MainWindow.xaml.cs',
-    '.\Wpf\AiDefenseWindow.cs',
-    '.\Wpf\PcCenterWindow.cs',
     '.\Wpf\RedShield.Desktop.csproj',
     '.\Installer\RedShield.iss',
     '.\build.ps1'
