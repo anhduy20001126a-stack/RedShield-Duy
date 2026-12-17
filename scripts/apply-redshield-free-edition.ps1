@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.3.1'
+$Version = '4.4.0'
 
 function Find-CSharpBlockEnd([string]$Text, [int]$OpenBrace) {
     $depth = 0
@@ -232,7 +232,7 @@ $versionFiles = @(
 foreach ($path in $versionFiles) {
     if (-not (Test-Path $path)) { throw "Thiếu tệp phiên bản cần cập nhật: $path" }
     $text = Get-Content -Raw $path
-    $text = $text.Replace('4.3.0', $Version)
+    $text = $text.Replace('4.3.1', $Version).Replace('4.3.0', $Version)
     Set-Content -Path $path -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
