@@ -26,17 +26,44 @@ if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy' 
     throw 'Assembly publisher/author metadata must identify Nguyễn Anh Duy.'
 }
 if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or
-    -not $installer.Contains('AppVersion=4.4.0') -or
-    -not $projectText.Contains('<Version>4.4.0</Version>')) {
-    throw 'Installer or assembly version metadata is not 4.4.0.'
+    -not $installer.Contains('AppVersion=4.4.1') -or
+    -not $projectText.Contains('<Version>4.4.1</Version>')) {
+    throw 'Installer or assembly version metadata is not 4.4.1.'
 }
 if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShield_2.0.ico').Length -lt 500) {
     throw 'DUY application icon is missing or unexpectedly small.'
 }
-
-foreach ($expected in @('KHÁNG SINH VIRUS 4.4.0','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
-    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.0 product element: $expected" }
+if (-not (Test-Path '.\Assets\DUY-Transparent.png') -or (Get-Item '.\Assets\DUY-Transparent.png').Length -lt 500) {
+    throw 'Transparent DUY logo PNG is missing or unexpectedly small.'
 }
+if (-not $projectText.Contains('DUY-Transparent.png')) { throw 'Transparent DUY logo is not embedded as a WPF resource.' }
+
+foreach ($expected in @('KHÁNG SINH VIRUS 4.4.1','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
+    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.1 product element: $expected" }
+}
+
+$navPanel = $main.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
+if ($null -eq $navPanel) { throw 'Primary navigation panel is missing.' }
+$visibleNavTags = @($navPanel.SelectNodes("./*[local-name()='Button']") | ForEach-Object { $_.GetAttribute('Tag') })
+foreach ($requiredTag in @('Dashboard','Scan','Office','Quarantine')) {
+    if ($requiredTag -notin $visibleNavTags) { throw "Primary navigation is missing $requiredTag." }
+}
+if ($visibleNavTags.Count -ne 4) { throw "Primary navigation should expose exactly four entries; found $($visibleNavTags.Count)." }
+foreach ($removedTag in @('Security','Advanced','Activity','License','Help')) {
+    if ($removedTag -in $visibleNavTags) { throw "Secondary navigation entry should be hidden: $removedTag" }
+}
+if (-not $main.Contains('DUY-Transparent.png') -or -not $main.Contains('pack://application:,,,/Assets/DUY-Transparent.png')) {
+    throw 'Main window must use the transparent DUY logo asset.'
+}
+$windowRoot = $main.DocumentElement
+if ($windowRoot.GetAttribute('Width') -ne '1160' -or $windowRoot.GetAttribute('Height') -ne '760' -or
+    $windowRoot.GetAttribute('MinWidth') -ne '1000' -or $windowRoot.GetAttribute('MinHeight') -ne '680') {
+    throw 'Desktop window dimensions are not the compact 1160x760 layout.'
+}
+$oldTile = $main.SelectSingleNode("//*[local-name()='Border' and @Width='58' and @Height='58' and @Background='#F2EAFF']")
+if ($null -ne $oldTile) { throw 'Opaque logo backing tile is still present behind DUY.' }
+
+
 if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not (Test-Path '.\Wpf\MainWindowChrome.cs') -or -not $chrome.Contains('MinimizeMainWindow_Click') -or -not $chrome.Contains('CloseMainWindow_Click') -or -not $chrome.Contains('WindowDragSurface_MouseLeftButtonDown')) { throw 'Custom title-bar controls must survive removal of the inline AI/PC partial.' }
 if (-not $app.Contains('#A36BFF') -or -not $main.Contains('#A36BFF') -or
@@ -55,7 +82,7 @@ foreach ($removed in @('AppUsageService','OpenAiDefenseInline_Click','OpenPcCent
 foreach ($path in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs','.\Wpf\Services\AiDefenseService.cs',
     '.\Wpf\Services\AppUsageService.cs','.\Wpf\Services\PcDiagnosticsService.cs','.\Wpf\Services\SafeCacheCleanupService.cs')) {
-    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.0 build: $path" }
+    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.1 build: $path" }
 }
 
 if ($mainCode.Contains('LicenseService') -or $mainCode.Contains('LicenseStatusSnapshot') -or
@@ -140,4 +167,4 @@ foreach ($expected in @(
     if (-not $main.Contains($expected)) { throw "Core workspace requirement missing: $expected" }
 }
 
-Write-Host 'KHÁNG SINH VIRUS 4.4.0 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'
+Write-Host 'KHÁNG SINH VIRUS 4.4.1 validation passed: transparent DUY wordmark, four primary navigation entries, compact window, Defender and Office focus, lifetime-free access, and verified source deletion safeguards.'
