@@ -32,7 +32,7 @@ if (-not $installerMetadata.Contains('AppPublisher=Nguyễn Anh Duy')) {
     throw 'Installer publisher display metadata must identify Nguyễn Anh Duy.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.3.1', 'LÁ CHẮN MIỄN DỊCH SỐ', 'TÁC GIẢ: NGUYỄN ANH DUY')) {
     if (-not $main.Contains($expected)) { throw "Main window missing current brand text: $expected" }
 }
 if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
@@ -43,16 +43,30 @@ if (-not $mainCode.Contains('RedShieldUiMotion.Reveal(activePage);') -or
 if (-not $app.Contains('KsvFocusVisual') -or -not $app.Contains('FocusVisualStyle')) {
     throw 'Keyboard focus visual is missing.'
 }
-if (-not $mainCode.Contains('#if RED_SHIELD_UI_SMOKE_TEST') -or -not $mainCode.Contains('page != "Dashboard"')) {
-    throw 'The dashboard license exception must exist only behind the dedicated UI smoke-test compile symbol.'
+if ($mainCode.Contains('RED_SHIELD_UI_SMOKE_TEST') -or
+    $mainCode.Contains('LicenseService') -or
+    $mainCode.Contains('LicenseStatusSnapshot') -or
+    $mainCode.Contains('LicenseValidity') -or
+    $mainCode.Contains('EnsureLicensed') -or
+    $mainCode.Contains('_licenseGateReady') -or
+    $mainCode.Contains('_licenseSnapshot')) {
+    throw 'Free edition must not include an activation or expiry gate.'
 }
-if (-not $project.Contains('RedShieldUiSmokeTest') -or -not $project.Contains('RED_SHIELD_UI_SMOKE_TEST')) {
-    throw 'The compile-time-only UI smoke-test build property is missing.'
+if (-not $mainCode.Contains('private void InitializeFreeEdition()') -or
+    -not $mainCode.Contains('CheckUpdatesOnStartupAsync()') -or
+    -not $mainCode.Contains('MIỄN PHÍ · TRỌN ĐỜI')) {
+    throw 'Free edition initialization or automatic update check is not wired.'
 }
-if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.3.0')) {
+if (-not $main.Contains('Cập nhật phần mềm') -or
+    $main.Contains('MÃ KÍCH HOẠT 90 NGÀY') -or
+    $main.Contains('Kích hoạt RED SHIELD 90 ngày') -or
+    $main.Contains('LicenseKeyInput')) {
+    throw 'The activation panel must be removed and the update page must remain available.'
+}
+if (-not $project.Contains('Nguyễn Anh Duy') -or -not $project.Contains('4.3.1')) {
     throw 'Assembly product/author/version metadata is incomplete.'
 }
-if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.3.0')) {
+if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or -not $installer.Contains('AppVersion=4.3.1')) {
     throw 'Installer publisher/version metadata is incomplete.'
 }
 if ($main.Contains('RED SHIELD 2.0') -or $main.Contains('BẢN THỬ 2.0')) { throw 'Legacy 2.0 branding remains.' }
@@ -70,7 +84,7 @@ foreach ($expected in @(
 }
 
 foreach ($expected in @(
-    'KHÁNG SINH VIRUS 4.3.0 · Phòng thủ AI',
+    'KHÁNG SINH VIRUS 4.3.1 · Phòng thủ AI',
     'private ContentControl _sectionHost',
     'SectionButton("◉", "Tổng quan"',
     'SectionButton("⌕", "Phân tích tệp"',
@@ -120,7 +134,7 @@ if (-not $usage.Contains('PollIntervalMilliseconds = 10_000')) { throw 'Foregrou
 foreach ($old in @('#0A1220', '#111C2D', '#121E30', '#14243A')) {
     if ($ai.Contains($old)) { throw "Legacy dark AI palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'Background = Brush("#0A1D31")', 'Background = Brush("#42D8C0")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.3.1', 'Background = Brush("#0A1D31")', 'Background = Brush("#42D8C0")', 'RedShieldUiMotion.Reveal(activeContent);', 'RedShieldUiMotion.AttachButtons(this);', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $ai.Contains($expected)) { throw "AI Defense visual/motion requirement missing: $expected" }
 }
 if ($ai.Contains('#F0781E') -or $ai.Contains('#778187')) { throw 'Legacy orange/gray AI palette remains.' }
@@ -128,7 +142,7 @@ if ($ai.Contains('#F0781E') -or $ai.Contains('#778187')) { throw 'Legacy orange/
 foreach ($expected in @(
     'public sealed class PcCenterView : UserControl',
     'public PcCenterView()',
-    'TRUNG TÂM PC  ·  4.3.0',
+    'TRUNG TÂM PC  ·  4.3.1',
     'DockPanel.SetDock(bottom, Dock.Bottom);',
     'sidebar.Children.Add(navigationScroll);',
     'RefreshNavigationState(page)',
@@ -151,7 +165,7 @@ foreach ($expected in @(
 foreach ($old in @('Color.FromRgb(8, 15, 27)', 'Color.FromRgb(17, 28, 46)', 'Color.FromRgb(22, 36, 57)')) {
     if ($pc.Contains($old)) { throw "Legacy dark PC palette token remains: $old" }
 }
-foreach ($expected in @('KHÁNG SINH VIRUS 4.3.0', 'AccentColor = Color.FromRgb(15, 147, 136)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
+foreach ($expected in @('KHÁNG SINH VIRUS 4.3.1', 'AccentColor = Color.FromRgb(15, 147, 136)', 'RedShieldUiMotion.Reveal(content);', 'RedShieldUiMotion.AttachButtons(content);', 'SystemParameters.ClientAreaAnimation', 'ConditionalWeakTable<Button, ScaleTransform>', 'VerticalScrollBarVisibility = ScrollBarVisibility.Auto')) {
     if (-not $pc.Contains($expected)) { throw "PC Center visual/motion requirement missing: $expected" }
 }
 if ($pc.Contains('Color.FromRgb(240, 120, 30)') -or $pc.Contains('Color.FromRgb(119, 129, 135)')) {
@@ -176,7 +190,7 @@ foreach ($expected in @(
 foreach ($expected in @('AppShell', 'PageViewport', 'NavItems', 'HeaderLicenseBanner', 'BottomNavigation', 'ScanCircleButton', 'ScanQuickOption', 'ScanFullOption', 'ScanCustomOption', 'Checked="ScanMode_Changed"', 'ScanTargetPickerPanel', 'ScanModeHint', 'Visibility="Collapsed"', 'Click="StartSelectedScanMode_Click"', 'Click="OfficeDefenderScan_Click"', 'Click="GoSecurity_Click"', 'Columns="5"', 'Tag="Scan"', 'Tag="Advanced"', 'Tag="Help"', 'ScanElapsedText', 'ScanTargetText', 'ScanProgress', 'ScanResultSummaryText', 'LÁ CHẮN MIỄN DỊCH SỐ', 'PHẠM VI QUÉT', 'TIẾN TRÌNH QUÉT', 'BẢO VỆ CHỦ ĐỘNG', 'ScanResultsList', 'ScanHistoryList')) {
     if (-not $main.Contains($expected)) { throw "BKAV-inspired main workspace requirement missing: $expected" }
 }
-foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'private void ScanMode_Changed(', 'private void UpdateScanModeLayout()', 'UpdateScanModeLayout();', 'private void StartSelectedScanMode_Click(', 'ScanModePanel.IsEnabled = !busy;', 'ScanTargetPickerPanel.IsEnabled = !busy;', 'ScanCustomOption.IsChecked = true;', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HeaderLicenseStatusText.ToolTip =', 'CHƯA KÍCH HOẠT', 'ScanModeHint.Text =', 'UpdateScanModeLayout();', 'HelpPage.Visibility = page == "Help"')) {
+foreach ($expected in @('private async void OfficeDefenderScan_Click(', '_defender.RunCustomScanAsync(existing', 'private void ScanMode_Changed(', 'private void UpdateScanModeLayout()', 'UpdateScanModeLayout();', 'private void StartSelectedScanMode_Click(', 'ScanModePanel.IsEnabled = !busy;', 'ScanTargetPickerPanel.IsEnabled = !busy;', 'ScanCustomOption.IsChecked = true;', 'RefreshBottomNavigation(page);', 'ShowPage("Scan");', 'StartScanClock(scanType, targetSnapshot);', 'HeaderLicenseStatusText.Text =', 'HeaderLicenseStatusText.ToolTip =', 'MIỄN PHÍ · TRỌN ĐỜI', 'ScanModeHint.Text =', 'UpdateScanModeLayout();', 'HelpPage.Visibility = page == "Help"')) {
     if (-not (Get-Content -Raw '.\Wpf\MainWindow.xaml.cs').Contains($expected)) { throw "Office/Macro or bottom navigation behavior missing: $expected" }
 }
 
@@ -193,4 +207,4 @@ foreach ($oldColor in @('#F0781E', '#DB6817')) {
 }
 if (-not $app.Contains('#0F9388')) { throw 'Primary teal brand accent missing.' }
 
-Write-Host 'KHÁNG SINH VIRUS 4.3.0 validation passed: compact shell, inline AI and PC workspaces, softened card surfaces and retained protection workflows.'
+Write-Host 'KHÁNG SINH VIRUS 4.3.1 validation passed: compact shell, inline AI and PC workspaces, softened card surfaces and retained protection workflows.'
