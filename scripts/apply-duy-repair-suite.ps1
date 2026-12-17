@@ -1,0 +1,459 @@
+$ErrorActionPreference = 'Stop'
+$Version = '4.4.0'
+
+function Find-CSharpBlockEnd([string]$Text, [int]$OpenBrace) {
+    $depth = 0
+    $state = 'code'
+    for ($i = $OpenBrace; $i -lt $Text.Length; $i++) {
+        $ch = $Text[$i]
+        $next = if ($i + 1 -lt $Text.Length) { $Text[$i + 1] } else { [char]0 }
+        if ($state -eq 'string') { if ($ch -eq '\') { $i++; continue }; if ($ch -eq '"') { $state = 'code' }; continue }
+        if ($state -eq 'char') { if ($ch -eq '\') { $i++; continue }; if ($ch -eq "'") { $state = 'code' }; continue }
+        if ($state -eq 'line-comment') { if ($ch -eq [char]10) { $state = 'code' }; continue }
+        if ($state -eq 'block-comment') { if ($ch -eq '*' -and $next -eq '/') { $state = 'code'; $i++ }; continue }
+        if ($ch -eq '/' -and $next -eq '/') { $state = 'line-comment'; $i++; continue }
+        if ($ch -eq '/' -and $next -eq '*') { $state = 'block-comment'; $i++; continue }
+        if ($ch -eq '"') { $state = 'string'; continue }
+        if ($ch -eq "'") { $state = 'char'; continue }
+        if ($ch -eq '{') { $depth++ }
+        if ($ch -eq '}') { $depth--; if ($depth -eq 0) { return $i } }
+    }
+    throw 'Không tìm thấy dấu đóng khối C# tương ứng.'
+}
+function Remove-CSharpMethod([string]$Text, [string]$Signature) {
+    $at = $Text.IndexOf($Signature, [StringComparison]::Ordinal)
+    if ($at -lt 0) { return $Text }
+    $open = $Text.IndexOf('{', $at + $Signature.Length)
+    if ($open -lt 0) { throw "Không tìm thấy thân phương thức: $Signature" }
+    $close = Find-CSharpBlockEnd $Text $open
+    $lineStart = $Text.LastIndexOf([char]10, $at)
+    $lineStart = if ($lineStart -lt 0) { 0 } else { $lineStart + 1 }
+    $end = $close + 1
+    while ($end -lt $Text.Length -and ($Text[$end] -eq [char]13 -or $Text[$end] -eq [char]10)) { $end++ }
+    return $Text.Substring(0, $lineStart) + $Text.Substring($end)
+}
+function Replace-Required([string]$Text, [string]$Old, [string]$New, [string]$Label) {
+    if (-not $Text.Contains($Old)) { throw "Không tìm thấy điểm chèn bắt buộc: $Label" }
+    return $Text.Replace($Old, $New)
+}
+
+$batchPath = '.\OfficeEngine\engine\office_batch.go'
+$batch = Get-Content -Raw $batchPath
+$nl = [Environment]::NewLine
+$tab = [string][char]9
+$importPattern = '(?s)import\s*\(\s*"fmt"\s*"os"\s*"path/filepath"\s*"strings"\s*\)'
+$newImports = 'import (' + $nl + $tab + '"crypto/sha256"' + $nl + $tab + '"fmt"' + $nl + $tab + '"io"' + $nl + $tab + '"os"' + $nl + $tab + '"path/filepath"' + $nl + $tab + '"strings"' + $nl + ')'
+if (-not [regex]::IsMatch($batch, $importPattern)) { throw 'Không khớp khối import Office Engine.' }
+$batch = [regex]::Replace($batch, $importPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newImports })
+$summaryPattern = '(?m)(\s*Warnings\s+int)\r?\n\s*}'
+if (-not [regex]::IsMatch($batch, $summaryPattern)) { throw 'Không khớp bộ đếm tổng kết Office.' }
+$batch = [regex]::Replace($batch, $summaryPattern, '$1' + $nl + $tab + 'OriginalsDeleted   int' + $nl + $tab + 'OriginalsKept      int' + $nl + '}')
+$batch = $batch.Replace('item.NeedsClean = inspection.HasVBA || inspection.HasActiveX || inspection.HasCustomUI',
+    'item.NeedsClean = inspection.HasVBA || inspection.HasXLMMacro || inspection.HasActiveX || inspection.HasCustomUI || inspection.HasOLE')
+$goTail = @'
+// hashRegularOfficeFile hashes a regular, non-symlink file. The file identity
+// and SHA-256 are checked again before deletion so changed/replaced sources stay.
+func hashRegularOfficeFile(path string) ([32]byte, os.FileInfo, error) {
+	var zero [32]byte
+	linkInfo, err := os.Lstat(path)
+	if err != nil { return zero, nil, err }
+	if linkInfo.Mode()&os.ModeSymlink != 0 || !linkInfo.Mode().IsRegular() {
+		return zero, nil, fmt.Errorf("đường dẫn nguồn không phải tệp thường hoặc là liên kết tượng trưng")
+	}
+	f, err := os.Open(path)
+	if err != nil { return zero, nil, err }
+	defer f.Close()
+	openedInfo, err := f.Stat()
+	if err != nil { return zero, nil, err }
+	if !os.SameFile(linkInfo, openedInfo) { return zero, nil, fmt.Errorf("tệp nguồn đã thay đổi trong lúc mở") }
+	h := sha256.New()
+	if _, err := io.Copy(h, f); err != nil { return zero, nil, err }
+	var sum [32]byte
+	copy(sum[:], h.Sum(nil))
+	return sum, openedInfo, nil
+}
+
+func verifiedMacroFreeOutput(path string) error {
+	info, err := os.Lstat(path)
+	if err != nil { return fmt.Errorf("không tìm thấy bản sạch: %w", err) }
+	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || info.Size() == 0 {
+		return fmt.Errorf("bản sạch không phải tệp thường hợp lệ")
+	}
+	inspection, err := InspectOfficeFile(path)
+	if err != nil { return fmt.Errorf("không đọc lại được bản sạch: %w", err) }
+	if inspection.HasVBA || inspection.HasXLMMacro || inspection.HasActiveX || inspection.HasOLE || inspection.HasCustomUI || inspection.HasSignature {
+		return fmt.Errorf("bản sạch vẫn còn thành phần macro, OLE hoặc chữ ký chưa được loại bỏ")
+	}
+	return nil
+}
+
+// BatchCleanOfficeItems creates and verifies a clean copy before attempting to
+// remove the source. XLM, embedded OLE, XLSB, failures and changed sources are
+// intentionally left untouched.
+func BatchCleanOfficeItems(items []OfficeScanItem, progress func(string)) ([]OfficeScanItem, OfficeBatchCleanSummary) {
+	var summary OfficeBatchCleanSummary
+	updated := make([]OfficeScanItem, len(items))
+	copy(updated, items)
+	for i := range updated {
+		item := &updated[i]
+		if item.Err != "" || !item.NeedsClean { continue }
+		summary.Candidates++
+		if item.Inspection.HasXLMMacro {
+			item.Outcome = "skipped-xlm"
+			item.Err = "Có macro Excel 4.0 (XLM); chưa thể loại bỏ an toàn. Tệp gốc được giữ nguyên."
+			summary.SkippedXLM++
+			summary.OriginalsKept++
+			if progress != nil { progress("BỎ QUA XLM — GIỮ NGUYÊN TỆP GỐC: " + item.Path) }
+			continue
+		}
+		if item.Inspection.HasOLE {
+			item.Outcome = "skipped-ole"
+			item.Err = "Có đối tượng OLE nhúng có thể chứa macro chưa nhận diện; tệp gốc được giữ nguyên."
+			summary.SkippedOLE++
+			summary.OriginalsKept++
+			if progress != nil { progress("BỎ QUA OLE — GIỮ NGUYÊN TỆP GỐC: " + item.Path) }
+			continue
+		}
+		if strings.EqualFold(item.Extension, ".xlsb") {
+			item.Outcome = "skipped-xlsb"
+			item.Err = "XLSB là định dạng nhị phân chưa hỗ trợ làm sạch an toàn; tệp gốc được giữ nguyên."
+			summary.SkippedUnsupported++
+			summary.OriginalsKept++
+			if progress != nil { progress("BỎ QUA XLSB — GIỮ NGUYÊN TỆP GỐC: " + item.Path) }
+			continue
+		}
+		if progress != nil { progress("Đang tạo và xác minh bản sạch: " + item.Path) }
+		originalHash, originalInfo, err := hashRegularOfficeFile(item.Path)
+		if err != nil {
+			item.Outcome = "failed"
+			item.Err = "Không thể xác minh tệp gốc trước khi xử lý: " + err.Error()
+			summary.Failed++
+			summary.OriginalsKept++
+			if progress != nil { progress("KHÔNG XÓA TỆP GỐC: " + item.Path + " — " + item.Err) }
+			continue
+		}
+		output, before, err := CleanOfficeCopy(item.Path)
+		if err != nil {
+			item.Outcome = "failed"
+			item.Err = err.Error()
+			summary.Failed++
+			summary.OriginalsKept++
+			if progress != nil { progress("TẠO BẢN SẠCH THẤT BẠI — GIỮ NGUYÊN TỆP GỐC: " + item.Path + " — " + err.Error()) }
+			continue
+		}
+		item.OutputPath = output
+		item.Inspection = before
+		if err = verifiedMacroFreeOutput(output); err != nil {
+			item.Outcome = "cleaned-original-kept"
+			item.Err = "Đã tạo bản sao nhưng xác minh bổ sung không đạt; tệp gốc được giữ nguyên: " + err.Error()
+			summary.Failed++
+			summary.OriginalsKept++
+			if progress != nil { progress("KHÔNG XÓA TỆP GỐC: " + item.Path + " — " + err.Error()) }
+			continue
+		}
+		summary.Cleaned++
+		currentHash, currentInfo, hashErr := hashRegularOfficeFile(item.Path)
+		if hashErr != nil || !os.SameFile(originalInfo, currentInfo) || originalHash != currentHash {
+			item.Outcome = "cleaned-original-kept"
+			item.Err = "Tệp gốc đã thay đổi hoặc không thể xác minh sau khi tạo bản sạch; giữ nguyên tệp gốc."
+			summary.OriginalsKept++
+			if progress != nil { progress("TỆP GỐC ĐÃ THAY ĐỔI — GIỮ NGUYÊN CẢ HAI BẢN: " + item.Path) }
+			continue
+		}
+		if err = os.Remove(item.Path); err != nil {
+			item.Outcome = "cleaned-original-kept"
+			item.Err = "Đã tạo bản sạch nhưng Windows không cho phép xóa tệp gốc; giữ lại cả hai bản: " + err.Error()
+			summary.OriginalsKept++
+			if progress != nil { progress("ĐÃ TẠO BẢN SẠCH, KHÔNG XÓA ĐƯỢC TỆP GỐC: " + item.Path) }
+			continue
+		}
+		item.Outcome = "cleaned-original-deleted"
+		summary.OriginalsDeleted++
+		if progress != nil { progress("ĐÃ XÁC MINH BẢN SẠCH VÀ XÓA TỆP GỐC: " + output) }
+	}
+	return updated, summary
+}
+'@
+$batchMarker = '// BatchCleanOfficeItems creates verified no-VBA copies for supported files.'
+$batchIndex = $batch.IndexOf($batchMarker, [StringComparison]::Ordinal)
+if ($batchIndex -lt 0) { throw 'Không tìm thấy BatchCleanOfficeItems để thay thế.' }
+$batch = $batch.Substring(0, $batchIndex) + $goTail
+Set-Content -Path $batchPath -Value $batch -Encoding utf8
+
+# Align the existing engine tests with the new source-replacement contract.
+$batchTestsPath = '.\OfficeEngine\engine\office_batch_test.go'
+$batchTests = Get-Content -Raw $batchTestsPath
+$batchTests = Replace-Required $batchTests 'macroFile := makeOfficeFixture(t, ".docm", true)' ('macroFile := makeOfficeFixture(t, ".docm", true)' + [Environment]::NewLine + '	xlmFile := makeOfficeFixture(t, ".docm", true)') 'separate XLM fixture'
+$batchTests = Replace-Required $batchTests 'Path: macroFile, Extension: ".docm", Inspection: OfficeInspection{HasVBA: true, HasXLMMacro: true}' 'Path: xlmFile, Extension: ".docm", Inspection: OfficeInspection{HasVBA: true, HasXLMMacro: true}' 'independent XLM source'
+$batchTests = Replace-Required $batchTests 'updated[0].Outcome != "cleaned"' 'updated[0].Outcome != "cleaned-original-deleted"' 'successful source deletion outcome'
+$oldOriginalCheck = @'
+	if _, err := os.Stat(macroFile); err != nil {
+		t.Fatalf("original document was altered or removed: %v", err)
+	}
+'@
+$newOriginalCheck = @'
+	if _, err := os.Stat(macroFile); !os.IsNotExist(err) {
+		t.Fatalf("original source should be removed only after a verified clean copy: %v", err)
+	}
+	if _, err := os.Stat(xlmFile); err != nil {
+		t.Fatalf("XLM source must remain untouched: %v", err)
+	}
+	if summary.OriginalsDeleted != 1 || summary.OriginalsKept != 1 {
+		t.Fatalf("unexpected source deletion counters: %+v", summary)
+	}
+'@
+$batchTests = Replace-Required $batchTests $oldOriginalCheck $newOriginalCheck 'batch source retention assertions'
+$batchTests = $batchTests.Replace('if check.HasVBA || check.HasActiveX || check.HasCustomUI {', 'if check.HasVBA || check.HasXLMMacro || check.HasActiveX || check.HasOLE || check.HasCustomUI || check.HasSignature {')
+$batchTests = $batchTests.Replace('Inspection: OfficeInspection{HasOLE: true}, NeedsClean: false', 'Inspection: OfficeInspection{HasOLE: true}, NeedsClean: true')
+$batchTestMarker = 'func TestExpandWindowsFileDialogParts(t *testing.T) {'
+$extraBatchTests = @'
+func TestBatchCleanFailureKeepsOriginal(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "broken.docm")
+	if err := os.WriteFile(path, []byte("not a valid Office ZIP"), 0600); err != nil { t.Fatal(err) }
+	items := []OfficeScanItem{{Path: path, Extension: ".docm", Inspection: OfficeInspection{HasVBA: true}, NeedsClean: true}}
+	updated, summary := BatchCleanOfficeItems(items, nil)
+	if summary.Failed != 1 || summary.OriginalsDeleted != 0 || summary.OriginalsKept != 1 {
+		t.Fatalf("failure must leave the original in place: %+v", summary)
+	}
+	if updated[0].Outcome != "failed" { t.Fatalf("unexpected failure outcome: %+v", updated[0]) }
+	if _, err := os.Stat(path); err != nil { t.Fatalf("failed cleanup removed the source: %v", err) }
+}
+
+'@
+$batchTests = Replace-Required $batchTests $batchTestMarker ($extraBatchTests + $batchTestMarker) 'failure retention test'
+Set-Content -Path $batchTestsPath -Value $batchTests -Encoding utf8
+
+$cliTestsPath = '.\OfficeEngine\cmd\redshield-office\main_test.go'
+$cliTests = Get-Content -Raw $cliTestsPath
+$cliTests = Replace-Required $cliTests 'updated[0].Outcome != "cleaned"' 'updated[0].Outcome != "cleaned-original-deleted"' 'CLI source deletion outcome'
+$oldCliOriginalCheck = @'
+	if _, err := os.Stat(macroFile); err != nil {
+		t.Fatalf("original file was changed: %v", err)
+	}
+'@
+$newCliOriginalCheck = @'
+	if _, err := os.Stat(macroFile); !os.IsNotExist(err) {
+		t.Fatalf("original source should be removed after the verified clean copy: %v", err)
+	}
+	if cleanSummary.OriginalsDeleted != 1 || cleanSummary.OriginalsKept != 0 {
+		t.Fatalf("unexpected source deletion counters: %+v", cleanSummary)
+	}
+'@
+$cliTests = Replace-Required $cliTests $oldCliOriginalCheck $newCliOriginalCheck 'CLI source deletion assertion'
+Set-Content -Path $cliTestsPath -Value $cliTests -Encoding utf8
+
+$corePath = '.\OfficeEngine\engine\office_core.go'
+$core = Get-Content -Raw $corePath
+$core = Replace-Required $core 'after.HasVBA || after.HasXLMMacro || after.HasActiveX || after.HasCustomUI || after.HasSignature' 'after.HasVBA || after.HasXLMMacro || after.HasActiveX || after.HasOLE || after.HasCustomUI || after.HasSignature' 'OLE post-clean validation'
+$core = $core.Replace('gói kết quả vẫn còn thành phần VBA/ActiveX/Custom UI/chữ ký', 'gói kết quả vẫn còn thành phần VBA/XLM/ActiveX/OLE/Custom UI/chữ ký')
+Set-Content -Path $corePath -Value $core -Encoding utf8
+
+$cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
+$cli = Get-Content -Raw $cliPath
+$cli = $cli.Replace('item.NeedsClean = inspection.HasVBA || inspection.HasActiveX || inspection.HasCustomUI',
+    'item.NeedsClean = inspection.HasVBA || inspection.HasXLMMacro || inspection.HasActiveX || inspection.HasCustomUI || inspection.HasOLE')
+$cli = Replace-Required $cli 'out.Message = "Đã hoàn tất xử lý hàng loạt; bản gốc được giữ nguyên."' 'out.Message = fmt.Sprintf("Đã hoàn tất: %d bản sạch được tạo và xác minh; đã xóa %d tệp gốc tương ứng; giữ nguyên %d tệp gốc do bỏ qua hoặc có lỗi.", cleanSummary.Cleaned, cleanSummary.OriginalsDeleted, cleanSummary.OriginalsKept)' 'CLI result message'
+Set-Content -Path $cliPath -Value $cli -Encoding utf8
+
+$servicePath = '.\Wpf\Services\OfficeEngineService.cs'
+$service = Get-Content -Raw $servicePath
+$newStatus = @'
+                "cleaned-original-deleted" => "Đã xác minh bản sạch và xóa bản gốc",
+                "cleaned-original-kept" => "Đã tạo bản sạch; giữ bản gốc vì chưa thể xóa an toàn",
+'@
+$service = Replace-Required $service '"cleaned" => "Đã tạo bản sao không macro được hỗ trợ",' $newStatus.TrimEnd() 'Office outcome labels'
+$service = Replace-Required $service '    public int Warnings { get; set; }' '    public int Warnings { get; set; }
+    public int OriginalsDeleted { get; set; }
+    public int OriginalsKept { get; set; }' 'Office clean summary DTO'
+Set-Content -Path $servicePath -Value $service -Encoding utf8
+
+$mainCodePath = '.\Wpf\MainWindow.xaml.cs'
+$mainCode = Get-Content -Raw $mainCodePath
+$oldConfirm = 'RED SHIELD sẽ tạo các bản sao tài liệu đã loại bỏ VBA/ActiveX/Custom UI được hỗ trợ. Tệp gốc không bị sửa. Macro hợp lệ cũng sẽ bị loại khỏi bản sao; XLM và OLE nhúng có thể bị bỏ qua hoặc cần kiểm tra riêng.\n\nTiếp tục?'
+$newConfirm = 'RED SHIELD sẽ tạo bản sạch cho tài liệu có VBA/ActiveX được hỗ trợ, mở lại và xác minh bản sạch trước khi xử lý tệp nguồn. Chỉ khi bản sạch vượt qua xác minh và tệp nguồn không thay đổi, tệp gốc tương ứng mới bị xóa tự động.\n\nTệp có XLM, OLE nhúng, XLSB, định dạng Office cũ, lỗi hoặc không xác minh được sẽ được giữ nguyên. Macro và chữ ký số tài liệu hợp lệ cũng sẽ bị loại khỏi bản sạch.\n\nThao tác xóa tệp gốc là vĩnh viễn. Tiếp tục?'
+$mainCode = Replace-Required $mainCode $oldConfirm $newConfirm 'Office cleanup confirmation'
+$oldResult = '                    $"Đã hoàn tất xử lý Office.\n\nỨng viên: {clean.Candidates}\nTạo bản sao thành công: {clean.Cleaned}\nBỏ qua XLM: {clean.SkippedXLM}\nBỏ qua OLE: {clean.SkippedOLE}\nKhông hỗ trợ: {clean.SkippedUnsupported}\nThất bại: {clean.Failed}\nCảnh báo OLE còn lại: {clean.Warnings}\n\nBản gốc được giữ nguyên. Hãy kiểm tra từng đường dẫn kết quả trong danh sách.",'
+$newResult = '                    $"Đã hoàn tất xử lý Office.\n\nỨng viên: {clean.Candidates}\nBản sạch đã tạo và xác minh: {clean.Cleaned}\nTệp gốc đã xóa sau xác minh: {clean.OriginalsDeleted}\nTệp gốc được giữ nguyên: {clean.OriginalsKept}\nBỏ qua XLM: {clean.SkippedXLM}\nBỏ qua OLE: {clean.SkippedOLE}\nKhông hỗ trợ: {clean.SkippedUnsupported}\nThất bại: {clean.Failed}\n\nCác bản gốc không đạt điều kiện an toàn sẽ được giữ lại. Hãy kiểm tra đường dẫn kết quả.",'
+$mainCode = Replace-Required $mainCode $oldResult $newResult 'Office result dialog'
+$oldSummary = 'OfficeSummaryText.Text = $"Đã tạo {c.Cleaned} bản sao · {c.Failed} thất bại · {c.SkippedXLM} bỏ qua XLM · {c.SkippedOLE} cần kiểm tra OLE.";'
+$newSummary = 'OfficeSummaryText.Text = $"Bản sạch: {c.Cleaned} · Đã xóa gốc: {c.OriginalsDeleted} · Giữ gốc: {c.OriginalsKept} · Thất bại: {c.Failed} · Bỏ qua XLM/OLE: {c.SkippedXLM + c.SkippedOLE}.";'
+$mainCode = Replace-Required $mainCode $oldSummary $newSummary 'Office summary row'
+$mainCode = $mainCode.Replace('StartUsageTracking();', '')
+$mainCode = [regex]::Replace($mainCode, '(?m)^\s*private readonly AppUsageService _appUsageService = AppUsageService\.Shared;\s*\r?\n', '')
+$mainCode = [regex]::Replace($mainCode, '(?m)^\s*private bool _usageTrackingHooked;\s*\r?\n', '')
+$mainCode = [regex]::Replace($mainCode, '(?m)^\s*private void OpenPcCenter_Click\([^\r\n]*\)\s*=>[^\r\n]*\r?\n', '')
+$mainCode = [regex]::Replace($mainCode, '(?m)^\s*private void OpenAiDefense_Click\([^\r\n]*\)\s*=>[^\r\n]*\r?\n', '')
+$mainCode = Remove-CSharpMethod $mainCode 'private void StartUsageTracking()'
+Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
+
+$inlinePath = '.\Wpf\MainWindowInlineAi.cs'
+if (Test-Path $inlinePath) {
+    $inline = Get-Content -Raw $inlinePath
+    foreach ($fieldPattern in @(
+        '(?m)^\s*private Grid\? _inlineAiOverlay;\s*\r?\n',
+        '(?m)^\s*private AiDefenseView\? _inlineAiView;\s*\r?\n',
+        '(?m)^\s*private Grid\? _inlinePcOverlay;\s*\r?\n',
+        '(?m)^\s*private PcCenterView\? _inlinePcView;\s*\r?\n'
+    )) { $inline = [regex]::Replace($inline, $fieldPattern, '') }
+    foreach ($signature in @(
+        'private void OpenAiDefenseInline_Click(object sender, RoutedEventArgs e)',
+        'private void CloseAiDefenseInline()',
+        'private void OpenPcCenterInline_Click(object sender, RoutedEventArgs e)',
+        'private void ClosePcCenterInline()'
+    )) { $inline = Remove-CSharpMethod $inline $signature }
+    $inline = [regex]::Replace($inline, '(?m)^\s*internal void OpenAiDefenseFromEmbeddedWorkspace\(\)\s*=>[^\r\n]*\r?\n', '')
+    $inline = [regex]::Replace($inline, '(?m)^\s*private static SolidColorBrush InlineBrush\([^\r\n]*\)\s*=>[^\r\n]*\r?\n', '')
+    if ($inline.Contains('AiDefenseView') -or $inline.Contains('PcCenterView') -or $inline.Contains('OpenAiDefense') -or $inline.Contains('OpenPcCenter')) { throw 'Vẫn còn đường gọi AI hoặc Trung tâm PC trong partial MainWindow.' }
+    Set-Content -Path $inlinePath -Value $inline -Encoding utf8
+}
+foreach ($unused in @(
+    '.\Wpf\AiDefenseWindow.cs', '.\Wpf\PcCenterWindow.cs',
+    '.\Wpf\Services\AiAssistantService.cs', '.\Wpf\Services\AiDefenseService.cs',
+    '.\Wpf\Services\PcDiagnosticsService.cs', '.\Wpf\Services\AppUsageService.cs',
+    '.\Wpf\Services\SafeCacheCleanupService.cs'
+)) { if (Test-Path $unused) { Remove-Item $unused -Force } }
+
+# Remove AI/PC navigation and assign stable automation IDs to Office actions.
+$mainXamlPath = '.\Wpf\MainWindow.xaml'
+$xml = [System.Xml.XmlDocument]::new()
+$xml.PreserveWhitespace = $true
+$xml.Load((Resolve-Path $mainXamlPath))
+$ns = [System.Xml.XmlNamespaceManager]::new($xml.NameTable)
+$ns.AddNamespace('x', 'http://schemas.microsoft.com/winfx/2006/xaml')
+$allButtons = @($xml.SelectNodes("//*[local-name()='Button']"))
+foreach ($button in $allButtons) {
+    $tag = $button.GetAttribute('Tag')
+    $click = $button.GetAttribute('Click')
+    $automation = $button.GetAttribute('AutomationProperties.AutomationId')
+    if ($tag -eq 'PcCenter' -or $click -in @('OpenAiDefenseInline_Click','OpenPcCenterInline_Click','OpenAiDefense_Click','OpenPcCenter_Click') -or $automation -match 'OpenAiDefense|OpenPcCenter|NavAiDefense|NavPcCenter') {
+        [void]$button.ParentNode.RemoveChild($button)
+    }
+}
+$namedAi = $xml.SelectSingleNode("//*[@x:Name='NavAiDefense']", $ns)
+if ($null -ne $namedAi -and $null -ne $namedAi.ParentNode) { [void]$namedAi.ParentNode.RemoveChild($namedAi) }
+$navOffice = $xml.SelectSingleNode("//*[@x:Name='NavOffice']", $ns)
+if ($null -eq $navOffice) { $navOffice = $xml.SelectSingleNode("//*[local-name()='Button' and @Tag='Office']") }
+if ($null -eq $navOffice) { throw 'Không tìm thấy mục điều hướng Office.' }
+$navOffice.SetAttribute('AutomationProperties.AutomationId', 'NavOffice')
+$analyzeButton = $xml.SelectSingleNode("//*[local-name()='Button' and @Click='OfficeAnalyze_Click']")
+$cleanButton = $xml.SelectSingleNode("//*[local-name()='Button' and @Click='OfficeClean_Click']")
+if ($null -eq $analyzeButton -or $null -eq $cleanButton) { throw 'Không tìm thấy hai thao tác phân tích/làm sạch Office.' }
+$analyzeButton.SetAttribute('AutomationProperties.AutomationId', 'OfficeAnalyzeAction')
+$cleanButton.SetAttribute('AutomationProperties.AutomationId', 'OfficeCleanAction')
+$analyzeButton.InnerText = 'Phân tích tài liệu Office'
+$cleanButton.InnerText = 'Làm sạch macro & thay tệp gốc'
+foreach ($node in $xml.SelectNodes("//*[local-name()='TextBlock']")) {
+    switch -Exact ($node.GetAttribute('Text')) {
+        'Office & Macro' { $node.SetAttribute('Text', 'Sửa chữa tệp Office') }
+        'Phân tích cấu trúc Office' { $node.SetAttribute('Text', 'Phân tích tài liệu Office') }
+        'Tạo bản sao không macro' { $node.SetAttribute('Text', 'Làm sạch macro & thay tệp gốc') }
+    }
+}
+$officePage = $xml.SelectSingleNode("//*[@x:Name='OfficePage']", $ns)
+if ($null -eq $officePage) { throw 'Không tìm thấy trang làm sạch Office.' }
+foreach ($node in $officePage.SelectNodes(".//*[local-name()='TextBlock']")) {
+    if ($node.GetAttribute('Text') -like '*tạo bản sao đã loại bỏ các thành phần macro được hỗ trợ*') {
+        $node.SetAttribute('Text', 'Quét Word, Excel và PowerPoint; chỉ tạo bản sạch cho định dạng được hỗ trợ và xác minh trước khi xóa bản gốc.')
+    }
+}
+$xml.DocumentElement.SetAttribute('Title', "KHÁNG SINH VIRUS $Version · DUY")
+$xml.Save((Resolve-Path $mainXamlPath))
+
+# Purple/black surfaces and lavender foregrounds; preserve semantic status colors.
+$themePairs = @(
+    @('#0F9388','#A855F7'), @('#0B766F','#7C3AED'), @('#42D8C0','#C084FC'),
+    @('#50CDBD','#B56CFF'), @('#58DCC8','#C084FC'), @('#49D6B9','#B56CFF'),
+    @('#0A1D31','#090510'), @('#0A1E33','#12091D'), @('#102C43','#1A1028'),
+    @('#123A50','#221430'), @('#0E555C','#2A173D'), @('#183F51','#2E1B45'),
+    @('#1E4A60','#4A2A68'), @('#2D6B77','#75449B'), @('#F3F7FB','#0D0815'),
+    @('#F3F7FA','#0D0815'), @('#FCFDFE','#171021'), @('#FBFCFE','#171021'),
+    @('#F5F9FC','#1C1427'), @('#F7FAFC','#21162F'), @('#EAF7F4','#251832'),
+    @('#E5FAF5','#281738'), @('#EFFAF8','#251832'), @('#E7F8F4','#251832'),
+    @('#E7EDF1','#38264F'), @('#E2EAF1','#39284B'), @('#E8EAF0','#38264F'),
+    @('#EEF0F4','#38264F'), @('#E0EAF1','#49305D'), @('#DDE5E9','#49305D'),
+    @('#DDE7EF','#49305D'), @('#17283C','#F2ECFF'), @('#172A3F','#F2ECFF'),
+    @('#1D3147','#F2ECFF'), @('#1F3449','#F2ECFF'), @('#1F354A','#F2ECFF'),
+    @('#1E354A','#EFE8FA'), @('#303849','#ECE2FA'), @('#2A4055','#E8DDF5'),
+    @('#536A7E','#C3B4D3'), @('#596273','#C8BBD7'), @('#687284','#BBAFCB'),
+    @('#718499','#B8A5CC'), @('#718391','#B8A5CC'), @('#8293A4','#AE9CBD'),
+    @('#8394A5','#B8A8C8'), @('#8494A5','#B8A8C8'), @('#858D9C','#AE9CBD'),
+    @('#9299A7','#A995BE'), @('#7A8293','#B4A4C8'), @('#7A8B98','#B3A2C8'),
+    @('#8A92A1','#B8A8C8'), @('#8294A6','#AE9CBD'), @('#718AA0','#B8A5CC'),
+    @('#60758A','#C3B4D3'), @('#64768A','#B8A5CC')
+)
+foreach ($path in @('.\Wpf\App.xaml', '.\Wpf\MainWindow.xaml')) {
+    $xamlText = Get-Content -Raw $path
+    foreach ($pair in $themePairs) { $xamlText = $xamlText.Replace($pair[0], $pair[1]) }
+    $xamlText = [regex]::Replace($xamlText, '(Background|BorderBrush)="White"', '$1="#171021"')
+    $xamlText = [regex]::Replace($xamlText, '(Background|BorderBrush)="#FFFFFF"', '$1="#171021"')
+    $xamlText = [regex]::Replace($xamlText, '(<Setter Property="Background" Value=)"White"', '$1"#171021"')
+    $xamlText = [regex]::Replace($xamlText, '(<Setter Property="Background" Value=)"#FFFFFF"', '$1"#171021"')
+    Set-Content -Path $path -Value $xamlText -Encoding utf8
+}
+
+# Draw the app icon with DUY black glyphs and a violet outline.
+$iconPath = '.\Assets\RedShield_2.0.ico'
+$pngPath = Join-Path $env:TEMP 'duy-purple-icon.png'
+Add-Type -AssemblyName System.Drawing
+$bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+$graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+$graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+$graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+$graphics.Clear([System.Drawing.Color]::FromArgb(250, 246, 255))
+$round = [System.Drawing.Drawing2D.GraphicsPath]::new()
+$round.AddArc(18,18,54,54,180,90); $round.AddArc(184,18,54,54,270,90)
+$round.AddArc(184,184,54,54,0,90); $round.AddArc(18,184,54,54,90,90); $round.CloseFigure()
+foreach ($width in @(18,12,7)) {
+    $alpha = if ($width -eq 18) { 35 } elseif ($width -eq 12) { 75 } else { 150 }
+    $pen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb($alpha,168,85,247), [single]$width)
+    $graphics.DrawPath($pen, $round); $pen.Dispose()
+}
+$outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,124,58,237), [single]5)
+$graphics.DrawPath($outerPen, $round); $outerPen.Dispose()
+$fontFamily = [System.Drawing.FontFamily]::new('Arial')
+$format = [System.Drawing.StringFormat]::new()
+$format.Alignment = [System.Drawing.StringAlignment]::Center
+$format.LineAlignment = [System.Drawing.StringAlignment]::Center
+$textPath = [System.Drawing.Drawing2D.GraphicsPath]::new()
+$textPath.AddString('DUY', $fontFamily, [int][System.Drawing.FontStyle]::Bold, 65, [System.Drawing.RectangleF]::new(28,76,200,100), $format)
+$graphics.FillPath([System.Drawing.Brushes]::Black, $textPath)
+$textPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,168,85,247), [single]4)
+$graphics.DrawPath($textPen, $textPath)
+$textPen.Dispose(); $textPath.Dispose(); $fontFamily.Dispose(); $format.Dispose()
+$bitmap.Save($pngPath, [System.Drawing.Imaging.ImageFormat]::Png)
+$graphics.Dispose(); $bitmap.Dispose()
+$pngBytes = [System.IO.File]::ReadAllBytes($pngPath)
+$stream = [System.IO.MemoryStream]::new()
+$writer = [System.IO.BinaryWriter]::new($stream)
+$writer.Write([byte[]](0,0,1,0,1,0))
+$writer.Write([byte]0); $writer.Write([byte]0); $writer.Write([byte]0); $writer.Write([byte]0)
+$writer.Write([UInt16]1); $writer.Write([UInt16]32)
+$writer.Write([UInt32]$pngBytes.Length); $writer.Write([UInt32]22)
+$writer.Write($pngBytes); $writer.Flush()
+[System.IO.File]::WriteAllBytes($iconPath, $stream.ToArray())
+$writer.Dispose(); $stream.Dispose()
+Remove-Item $pngPath -Force
+
+$projectPath = '.\Wpf\RedShield.Desktop.csproj'
+$project = Get-Content -Raw $projectPath
+$project = [regex]::Replace($project, '<Version>[^<]+</Version>', "<Version>$Version</Version>")
+Set-Content -Path $projectPath -Value $project -Encoding utf8
+$installerPath = '.\Installer\RedShield.iss'
+$installer = (Get-Content -Raw $installerPath).Replace('AppVersion=4.3.1', "AppVersion=$Version")
+Set-Content -Path $installerPath -Value $installer -Encoding utf8
+
+[xml]$null = Get-Content -Raw '.\Wpf\App.xaml'
+[xml]$null = Get-Content -Raw $mainXamlPath
+$finalMain = Get-Content -Raw $mainXamlPath
+$finalCode = Get-Content -Raw $mainCodePath
+$finalInline = Get-Content -Raw $inlinePath
+$finalBatch = Get-Content -Raw $batchPath
+if ($finalMain.Contains('OpenAiDefenseInline') -or $finalMain.Contains('OpenPcCenterInline') -or $finalMain.Contains('NavAiDefense') -or $finalMain.Contains('NavPcCenter')) { throw 'Vẫn còn nút AI hoặc Trung tâm PC trong giao diện.' }
+if ($finalCode.Contains('EnsureLicensed') -or $finalCode.Contains('LicenseService') -or $finalCode.Contains('StartUsageTracking') -or $finalCode.Contains('AppUsageService')) { throw 'Vẫn còn cơ chế kích hoạt hoặc theo dõi sử dụng không cần thiết.' }
+if ($finalInline.Contains('AiDefenseView') -or $finalInline.Contains('PcCenterView')) { throw 'Vẫn còn mã khởi tạo AI/PC trong MainWindow.' }
+foreach ($required in @('hashRegularOfficeFile', 'verifiedMacroFreeOutput', 'OriginalsDeleted', 'OriginalsKept', 'os.Remove(item.Path)')) {
+    if (-not $finalBatch.Contains($required)) { throw "Luồng xóa bản gốc chưa đủ điều kiện: $required" }
+}
+if (-not $finalMain.Contains('AutomationProperties.AutomationId="NavOffice"') -or -not $finalMain.Contains('AutomationProperties.AutomationId="OfficeCleanAction"') -or -not $finalMain.Contains('Sửa chữa tệp Office')) { throw 'Các điểm điều hướng và làm sạch Office chưa hoàn chỉnh.' }
+if (-not (Test-Path $iconPath) -or (Get-Item $iconPath).Length -lt 1000) { throw 'Không tạo được biểu tượng DUY.' }
+Write-Host "KHÁNG SINH VIRUS $Version DUY Repair Suite: no AI/activation, dark-purple UI, verified Office output before source deletion."
