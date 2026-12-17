@@ -264,24 +264,36 @@ $code = $code.Replace(
 
 # Replace the remaining teal/blue navigation and free-edition banner accents with the DUY violet palette.
 $brandCodeReplacements = @(
-    @('nav.Background = selected ? new SolidColorBrush(Color.FromRgb(23, 59, 83)) : Brushes.Transparent;',
-      'nav.Background = selected ? new SolidColorBrush(Color.FromRgb(55, 34, 80)) : Brushes.Transparent;'),
-    @('nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(45, 102, 119)) : Brushes.Transparent;',
-      'nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(163, 107, 255)) : Brushes.Transparent;'),
-    @('nav.Foreground = selected ? new SolidColorBrush(Color.FromRgb(93, 229, 207)) : new SolidColorBrush(Color.FromRgb(189, 202, 216));',
-      'nav.Foreground = selected ? new SolidColorBrush(Color.FromRgb(220, 196, 255)) : new SolidColorBrush(Color.FromRgb(183, 170, 207));'),
-    @('button.BorderBrush = new SolidColorBrush(selected ? Color.FromRgb(13, 105, 117) : Color.FromRgb(85, 91, 95));',
-      'button.BorderBrush = new SolidColorBrush(selected ? Color.FromRgb(131, 82, 197) : Color.FromRgb(55, 42, 72));'),
-    @('button.Background = new SolidColorBrush(selected ? Color.FromRgb(66, 70, 74) : Color.FromRgb(85, 91, 95));',
-      'button.Background = new SolidColorBrush(selected ? Color.FromRgb(55, 34, 80) : Color.FromRgb(35, 25, 47));'),
-    @('HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(15, 147, 136));',
-      'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(163, 107, 255));')
+    [pscustomobject]@{
+        Old = 'nav.Background = selected ? new SolidColorBrush(Color.FromRgb(23, 59, 83)) : Brushes.Transparent;'
+        New = 'nav.Background = selected ? new SolidColorBrush(Color.FromRgb(55, 34, 80)) : Brushes.Transparent;'
+    },
+    [pscustomobject]@{
+        Old = 'nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(45, 102, 119)) : Brushes.Transparent;'
+        New = 'nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(163, 107, 255)) : Brushes.Transparent;'
+    },
+    [pscustomobject]@{
+        Old = 'nav.Foreground = selected ? new SolidColorBrush(Color.FromRgb(93, 229, 207)) : new SolidColorBrush(Color.FromRgb(189, 202, 216));'
+        New = 'nav.Foreground = selected ? new SolidColorBrush(Color.FromRgb(220, 196, 255)) : new SolidColorBrush(Color.FromRgb(183, 170, 207));'
+    },
+    [pscustomobject]@{
+        Old = 'button.BorderBrush = new SolidColorBrush(selected ? Color.FromRgb(13, 105, 117) : Color.FromRgb(85, 91, 95));'
+        New = 'button.BorderBrush = new SolidColorBrush(selected ? Color.FromRgb(131, 82, 197) : Color.FromRgb(55, 42, 72));'
+    },
+    [pscustomobject]@{
+        Old = 'button.Background = new SolidColorBrush(selected ? Color.FromRgb(66, 70, 74) : Color.FromRgb(85, 91, 95));'
+        New = 'button.Background = new SolidColorBrush(selected ? Color.FromRgb(55, 34, 80) : Color.FromRgb(35, 25, 47));'
+    },
+    [pscustomobject]@{
+        Old = 'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(15, 147, 136));'
+        New = 'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(163, 107, 255));'
+    }
 )
 foreach ($replacement in $brandCodeReplacements) {
-    if (-not $code.Contains($replacement[0])) {
-        throw "Không tìm thấy điểm màu giao diện cần chuyển sang tím: $($replacement[0])"
+    if (-not $code.Contains($replacement.Old)) {
+        throw "Không tìm thấy điểm màu giao diện cần chuyển sang tím: $($replacement.Old)"
     }
-    $code = $code.Replace($replacement[0], $replacement[1])
+    $code = $code.Replace($replacement.Old, $replacement.New)
 }
 
 Set-Content -Path $codePath -Value $code -Encoding utf8
