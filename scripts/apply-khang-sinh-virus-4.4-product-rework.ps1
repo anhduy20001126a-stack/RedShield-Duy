@@ -209,6 +209,28 @@ $($motionMatch.Groups[1].Value)
 "@
 Set-Content -Path $motionPath -Value $motionSource -Encoding utf8
 
+# Preserve the custom title-bar controls from the embedded-workspace partial before removing AI/PC navigation.
+$inlineSourcePath = '.\Wpf\MainWindowInlineAi.cs'
+if (-not (Test-Path $inlineSourcePath)) { throw 'Inline workspace source is required until the custom title-bar handlers are extracted.' }
+$inlineSourceText = Get-Content -Raw $inlineSourcePath
+$chromeStart = $inlineSourceText.IndexOf('    private void MinimizeMainWindow_Click', [StringComparison]::Ordinal)
+$chromeEnd = $inlineSourceText.IndexOf('    private static SolidColorBrush InlineBrush', $chromeStart, [StringComparison]::Ordinal)
+if ($chromeStart -lt 0 -or $chromeEnd -le $chromeStart) { throw 'Could not extract custom title-bar event handlers.' }
+$chromeMethods = $inlineSourceText.Substring($chromeStart, $chromeEnd - $chromeStart)
+$chromePath = '.\Wpf\MainWindowChrome.cs'
+$chromeSource = @"
+using System.Windows;
+using System.Windows.Input;
+
+namespace RedShield.Desktop;
+
+public partial class MainWindow
+{
+$($chromeMethods)
+}
+"@
+Set-Content -Path $chromePath -Value $chromeSource -Encoding utf8
+
 # Delete modules that are no longer part of the product build.
 foreach ($p in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs','.\Wpf\Services\AiDefenseService.cs','.\Wpf\Services\AppUsageService.cs',
