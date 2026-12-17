@@ -291,25 +291,32 @@ $mainCode = Remove-CSharpMethod $mainCode 'private void StartUsageTracking()'
 Set-Content -Path $mainCodePath -Value $mainCode -Encoding utf8
 
 $inlinePath = '.\Wpf\MainWindowInlineAi.cs'
-if (Test-Path $inlinePath) {
-    $inline = Get-Content -Raw $inlinePath
-    foreach ($fieldPattern in @(
-        '(?m)^\s*private Grid\? _inlineAiOverlay;\s*\r?\n',
-        '(?m)^\s*private AiDefenseView\? _inlineAiView;\s*\r?\n',
-        '(?m)^\s*private Grid\? _inlinePcOverlay;\s*\r?\n',
-        '(?m)^\s*private PcCenterView\? _inlinePcView;\s*\r?\n'
-    )) { $inline = [regex]::Replace($inline, $fieldPattern, '') }
-    foreach ($signature in @(
-        'private void OpenAiDefenseInline_Click(object sender, RoutedEventArgs e)',
-        'private void CloseAiDefenseInline()',
-        'private void OpenPcCenterInline_Click(object sender, RoutedEventArgs e)',
-        'private void ClosePcCenterInline()'
-    )) { $inline = Remove-CSharpMethod $inline $signature }
-    $inline = [regex]::Replace($inline, '(?m)^\s*internal void OpenAiDefenseFromEmbeddedWorkspace\(\)\s*=>[^\r\n]*\r?\n', '')
-    $inline = [regex]::Replace($inline, '(?m)^\s*private static SolidColorBrush InlineBrush\([^\r\n]*\)\s*=>[^\r\n]*\r?\n', '')
-    if ($inline.Contains('AiDefenseView') -or $inline.Contains('PcCenterView') -or $inline.Contains('OpenAiDefense') -or $inline.Contains('OpenPcCenter')) { throw 'Vẫn còn đường gọi AI hoặc Trung tâm PC trong partial MainWindow.' }
-    Set-Content -Path $inlinePath -Value $inline -Encoding utf8
+$inline = @'
+using System.Windows;
+using System.Windows.Input;
+
+namespace RedShield.Desktop;
+
+public partial class MainWindow
+{
+    private void MinimizeMainWindow_Click(object sender, RoutedEventArgs e) =>
+        WindowState = WindowState.Minimized;
+
+    private void CloseMainWindow_Click(object sender, RoutedEventArgs e) =>
+        Close();
+
+    private void WindowDragSurface_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
+    {
+        if (e.ButtonState == MouseButtonState.Pressed)
+        {
+            try { DragMove(); }
+            catch (InvalidOperationException) { }
+        }
+    }
 }
+'@
+Set-Content -Path $inlinePath -Value $inline -Encoding utf8
+
 foreach ($unused in @(
     '.\Wpf\AiDefenseWindow.cs', '.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs', '.\Wpf\Services\AiDefenseService.cs',
