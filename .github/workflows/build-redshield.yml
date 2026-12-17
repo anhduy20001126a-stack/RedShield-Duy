@@ -1,8 +1,8 @@
-name: Build KHÁNG SINH VIRUS 4.3.0 Inline AI + Soft UI Windows x64
+name: Build KHÁNG SINH VIRUS 4.3.1 Free Edition Windows x64
 
 on:
   push:
-    branches: [main, master, feature/security-center-foundation, feature/license-updater-90day, feature/redshield-3-ai-defense, feature/redshield-3.1-experience, feature/redshield-3.3-premium-ui]
+    branches: [main, master, feature/security-center-foundation, feature/license-updater-90day, feature/redshield-3-ai-defense, feature/redshield-3.1-experience, feature/redshield-3.3-premium-ui, feature/free-edition-updater]
     tags: ['v*']
   pull_request:
     branches: [main, master]
@@ -986,6 +986,7 @@ jobs:
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.0-branding.ps1')
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.1-premium-ui.ps1')
           & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
+          & (Join-Path $PWD 'scripts\apply-redshield-free-edition.ps1')
 
       - name: Validate unified desktop UI source
         shell: pwsh
@@ -1227,13 +1228,13 @@ jobs:
             throw 'Custom title bar must expose minimize/close controls and no maximize control.'
           }
 
-          # Dashboard and AI are license-gated in production. Build a separate
-          # UI-automation binary with a compile-time-only Dashboard exception;
-          # the installer above remains the normal, fully gated release build.
+          # Dashboard and AI are freely available in production. Build the same
+          # UI-automation binary used for shipped production validation;
+          # the UI automation uses the same feature set as the installer.
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           $uiTestDir = Join-Path $env:RUNNER_TEMP 'RedShield-UIAutomation-Smoke'
           if (Test-Path $uiTestDir) { Remove-Item $uiTestDir -Recurse -Force }
-          dotnet publish '.\\Wpf\\RedShield.Desktop.csproj' -c Release -r win-x64 --self-contained true -p:RedShieldUiSmokeTest=true -o $uiTestDir
+          dotnet publish '.\\Wpf\\RedShield.Desktop.csproj' -c Release -r win-x64 --self-contained true -o $uiTestDir
           if ($LASTEXITCODE -ne 0) { throw "UI automation test build failed: $LASTEXITCODE" }
           $uiTestExe = Join-Path $uiTestDir 'RedShield.exe'
           if (-not (Test-Path $uiTestExe)) {
@@ -1466,7 +1467,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.3.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.3.1' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1479,7 +1480,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.3.0: đưa AI Defense vào cùng cửa sổ chính với điều hướng quay lại, bỏ nút phóng to và tự phóng to, làm mềm nền/viền/thẻ bằng tông xám sáng cùng bóng đổ nhẹ nhưng giữ chữ rõ. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký và Trung tâm PC.'
+            'KHÁNG SINH VIRUS 4.3.1 Free Edition: miễn phí trọn đời, bỏ mã kích hoạt 90 ngày và khóa hết hạn. Tự kiểm tra GitHub Releases khi khởi động, hiển thị phiên bản mới và ghi chú, tải bộ cài, xác minh SHA-256 rồi yêu cầu người dùng xác nhận UAC. Giữ nguyên các chức năng bảo mật. Trước đó: đưa AI Defense vào cùng cửa sổ chính với điều hướng quay lại, bỏ nút phóng to và tự phóng to, làm mềm nền/viền/thẻ bằng tông xám sáng cùng bóng đổ nhẹ nhưng giữ chữ rõ. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký và Trung tâm PC.'
             ''
             $signatureNote
             ''
