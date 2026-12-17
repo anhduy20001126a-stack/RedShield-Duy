@@ -1212,7 +1212,7 @@ jobs:
           # Validate Office workspace navigation inside the original main window.
           Add-Type -AssemblyName UIAutomationClient
           Add-Type -AssemblyName UIAutomationTypes
-          $mainHandleBeforeOffice = $uiApp.MainWindowHandle
+          $mainHandleBeforeOffice = $app.MainWindowHandle
           if ($mainHandleBeforeOffice -eq [IntPtr]::Zero) {
             throw 'Office UI automation app did not create a main window handle.'
           }
@@ -1287,13 +1287,13 @@ jobs:
             Write-Warning "Could not capture Office repair screenshot: $($_.Exception.Message)"
           }
 
-          $uiApp.Refresh()
-          if ($uiApp.MainWindowHandle -ne $mainHandleBeforeOffice) {
+          $app.Refresh()
+          if ($app.MainWindowHandle -ne $mainHandleBeforeOffice) {
             throw 'Navigating to Office repair changed the application main window handle.'
           }
           Write-Host 'Office repair workspace is available; UI automation did not invoke destructive cleanup.'
           Write-Host 'Startup smoke test passed: minimize/close controls are present and maximize is absent.'
-          Stop-Process -Id $uiApp.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
         if: always()
