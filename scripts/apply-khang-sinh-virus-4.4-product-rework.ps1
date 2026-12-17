@@ -1,40 +1,38 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.0'
+$Version = '4.4.1'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
     $bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
-    $outer = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $badge = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $png = [System.IO.MemoryStream]::new()
     $ico = [System.IO.MemoryStream]::new()
     $writer = [System.IO.BinaryWriter]::new($ico)
+    $family = $null
+    $format = $null
+    $letterPen = $null
+    $black = $null
     try {
+        # Transparent canvas: the desktop wallpaper must remain visible around the DUY wordmark.
+        $g.Clear([System.Drawing.Color]::Transparent)
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
         $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        $outer.AddArc(18,18,64,64,180,90); $outer.AddArc(174,18,64,64,270,90)
-        $outer.AddArc(174,174,64,64,0,90); $outer.AddArc(18,174,64,64,90,90); $outer.CloseFigure()
-        $dark = [System.Drawing.Drawing2D.LinearGradientBrush]::new([System.Drawing.Rectangle]::new(18,18,220,220),[System.Drawing.Color]::FromArgb(255,13,7,23),[System.Drawing.Color]::FromArgb(255,49,27,76),35)
-        $g.FillPath($dark,$outer)
-        $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),7)
-        $g.DrawPath($outerPen,$outer)
-        $badge.AddArc(29,72,44,44,180,90); $badge.AddArc(183,72,44,44,270,90)
-        $badge.AddArc(183,140,44,44,0,90); $badge.AddArc(29,140,44,44,90,90); $badge.CloseFigure()
-        $light = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,242,234,255))
-        $g.FillPath($light,$badge)
-        $badgePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),5)
-        $g.DrawPath($badgePen,$badge)
         $family = [System.Drawing.FontFamily]::new('Arial')
         $format = [System.Drawing.StringFormat]::new()
         $format.Alignment = [System.Drawing.StringAlignment]::Center
         $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,62,[System.Drawing.RectangleF]::new(34,81,188,96),$format)
-        $letterPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,137,76,232),4)
-        $letterPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,78,[System.Drawing.RectangleF]::new(7,39,242,178),$format)
+
+        # Black letter fill with a clean violet stroke; no tile, badge or backing plate.
         $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
-        $g.DrawPath($letterPen,$letters); $g.FillPath($black,$letters)
+        $letterPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,177,125,255),9)
+        $letterPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $letterPen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $letterPen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $g.FillPath($black,$letters)
+        $g.DrawPath($letterPen,$letters)
+
         $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
         $bytes = $png.ToArray()
         $writer.Write([UInt16]0); $writer.Write([UInt16]1); $writer.Write([UInt16]1)
@@ -43,7 +41,7 @@ function New-DuyApplicationIcon([string]$Path) {
         $writer.Write($bytes); $writer.Flush()
         [System.IO.File]::WriteAllBytes($Path,$ico.ToArray())
     } finally {
-        foreach ($item in @($black,$letterPen,$format,$family,$badgePen,$light,$outerPen,$dark,$letters,$badge,$outer,$g,$bitmap,$writer,$ico,$png)) {
+        foreach ($item in @($black,$letterPen,$format,$family,$letters,$g,$bitmap,$writer,$ico,$png)) {
             if ($null -ne $item) { $item.Dispose() }
         }
     }
@@ -58,7 +56,7 @@ function Set-LogoText([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent,
     $tb.SetAttribute('VerticalAlignment','Center')
     $effect = $Xml.CreateElement('TextBlock.Effect',$ns)
     $shadow = $Xml.CreateElement('DropShadowEffect',$ns)
-    $shadow.SetAttribute('Color','#A36BFF'); $shadow.SetAttribute('BlurRadius','3')
+    $shadow.SetAttribute('Color','#B17DFF'); $shadow.SetAttribute('BlurRadius','5')
     $shadow.SetAttribute('ShadowDepth','0'); $shadow.SetAttribute('Opacity','1')
     [void]$effect.AppendChild($shadow); [void]$tb.AppendChild($effect); [void]$Parent.AppendChild($tb)
 }
@@ -69,7 +67,7 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.0: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.1: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
 
 # Black-violet palette. Status colors remain semantic; product accents become purple.
@@ -136,21 +134,22 @@ foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
 $appXml.Save((Resolve-Path $appPath))
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
-# The requested DUY mark: pale face, black letters, purple border and a restrained glow.
+# Transparent DUY wordmark inside the app too: no filled tile behind the letters.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','28'); $smallLogo.SetAttribute('Height','20')
-    $smallLogo.SetAttribute('Background','#F2EAFF'); $smallLogo.SetAttribute('BorderBrush','#A36BFF')
-    $smallLogo.SetAttribute('BorderThickness','1'); $smallLogo.SetAttribute('CornerRadius','6')
+    $smallLogo.SetAttribute('Width','36'); $smallLogo.SetAttribute('Height','25')
+    $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
+    $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
     while ($smallLogo.HasChildNodes) { [void]$smallLogo.RemoveChild($smallLogo.FirstChild) }
-    Set-LogoText $mainXml $smallLogo '7'
+    Set-LogoText $mainXml $smallLogo '9'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Background','#F2EAFF'); $largeLogo.SetAttribute('BorderBrush','#A36BFF')
-    $largeLogo.SetAttribute('BorderThickness','2'); $largeLogo.SetAttribute('CornerRadius','13')
+    $largeLogo.SetAttribute('Width','64'); $largeLogo.SetAttribute('Height','39')
+    $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
+    $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
     while ($largeLogo.HasChildNodes) { [void]$largeLogo.RemoveChild($largeLogo.FirstChild) }
-    Set-LogoText $mainXml $largeLogo '13'
+    Set-LogoText $mainXml $largeLogo '16'
 }
 
 foreach ($button in @($mainXml.SelectNodes("//*[local-name()='Button' and (@Click='OpenAiDefenseInline_Click' or @Click='OpenPcCenterInline_Click' or @Click='OpenPcCenter_Click')]"))) {
@@ -187,6 +186,7 @@ $mainText = $mainText.Replace('Tệp gốc luôn được giữ. Macro hợp l�
 $mainText = $mainText.Replace('Kiểm tra tình trạng bảo vệ, khởi chạy quét hoặc mở các công cụ phân tích khi cần.','Quét mã độc bằng Microsoft Defender và kiểm tra, tạo bản sạch cho tài liệu Office.')
 $mainText = $mainText.Replace('Các công cụ bảo vệ và quản lý hệ thống của KHÁNG SINH VIRUS.','Các công cụ cốt lõi để sửa tệp Office và kiểm tra mã độc.')
 $mainText = $mainText.Replace('KHÁNG SINH VIRUS 4.3.1',"KHÁNG SINH VIRUS $Version")
+$mainText = $mainText.Replace('KHÁNG SINH VIRUS 4.4.0',"KHÁNG SINH VIRUS $Version")
 $mainText = $mainText.Replace('  ·  4.3.1',"  ·  $Version")
 $mainText = $mainText.Replace('4.3.1  ·  WINDOWS x64',"$Version  ·  WINDOWS x64")
 [xml]$null = $mainText
@@ -253,6 +253,7 @@ $code = [regex]::Replace($code,'(?s)\r?\n    private void StartUsageTracking\(\)
 $code = [regex]::Replace($code,'(?m)^\s*private void OpenPcCenter_Click\(object sender, RoutedEventArgs e\)\s*=>\s*OpenPcCenterInline_Click\(sender, e\);\s*\r?\n','')
 $code = [regex]::Replace($code,'(?m)^\s*private void OpenAiDefense_Click\(object sender, RoutedEventArgs e\)\s*=>\s*OpenAiDefenseInline_Click\(sender, e\);\s*\r?\n','')
 $code = $code.Replace('KHÁNG SINH VIRUS 4.3.1 đã khởi động.',"KHÁNG SINH VIRUS $Version đã khởi động.")
+$code = $code.Replace('KHÁNG SINH VIRUS 4.4.0 đã khởi động.',"KHÁNG SINH VIRUS $Version đã khởi động.")
 $code = $code.Replace('KHÁNG SINH VIRUS sẽ tạo các bản sao tài liệu đã loại bỏ VBA/ActiveX/Custom UI được hỗ trợ. Tệp gốc không bị sửa. Macro hợp lệ cũng sẽ bị loại khỏi bản sao; XLM và OLE nhúng có thể bị bỏ qua hoặc cần kiểm tra riêng.\n\nTiếp tục?',
 'KHÁNG SINH VIRUS sẽ tạo bản sạch cho tài liệu Office. Với file có VBA, chỉ khi bản sạch được mở lại và xác minh không còn VBA/XLM/ActiveX/Custom UI/chữ ký/OLE, đồng thời dấu vân tay file gốc không thay đổi, chương trình mới xóa file gốc. Nếu xử lý lỗi, có XLM/OLE hoặc xác minh không đạt, file gốc được giữ nguyên. Macro hợp lệ cũng bị loại khỏi bản sạch.\n\nTiếp tục?')
 $code = $code.Replace('Xác nhận tạo bản sao không macro','Xác nhận làm sạch tài liệu Office')
@@ -329,7 +330,7 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
@@ -350,6 +351,20 @@ $officeNav = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Tag='Offi
 if ($null -ne $officeNav) { $officeNav.SetAttribute('AutomationProperties.AutomationId','NavOffice') }
 $cleanButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Click='OfficeClean_Click']")
 if ($null -ne $cleanButton) { $cleanButton.SetAttribute('AutomationProperties.AutomationId','OfficeCleanButton') }
+
+# The desktop shortcut is deliberately named DUY (the product name remains in Programs and Apps).
+$installerScript = '.\Installer\RedShield.iss'
+$installerText = Get-Content -Raw $installerScript
+$iconsMatch = [regex]::Match($installerText,'(?ms)(^\[Icons\]\s*\r?\n)(.*?)(?=^\[|\z)')
+if (-not $iconsMatch.Success) { throw 'Không tìm thấy [Icons] trong Inno Setup script.' }
+$iconSection = $iconsMatch.Groups[2].Value
+$iconSection = [regex]::Replace($iconSection,'(?im)(Name:\s*"\{autodesktop\}\\)[^"]+(?=";\s*Filename:)','$1DUY')
+if ($iconSection -notmatch '(?im)Name:\s*"\{autodesktop\}\\DUY"') {
+    throw 'Không thể đổi tên shortcut Desktop thành DUY một cách an toàn.'
+}
+$installerText = $installerText.Substring(0,$iconsMatch.Groups[2].Index) + $iconSection + $installerText.Substring($iconsMatch.Groups[2].Index + $iconsMatch.Groups[2].Length)
+Set-Content -Path $installerScript -Value $installerText -Encoding utf8
+
 $mainXml.Save((Resolve-Path $mainPath))
 
 $finalCode = Get-Content -Raw $codePath

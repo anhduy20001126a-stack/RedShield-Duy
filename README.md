@@ -1,11 +1,13 @@
-# KHÁNG SINH VIRUS 4.4.0 — Office Repair & Virus Protection
+# KHÁNG SINH VIRUS 4.4.1 — Office Repair & Virus Protection
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS 4.4.0 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
+KHÁNG SINH VIRUS 4.4.1 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
 
-## Điểm mới trong 4.4.0
+## Điểm mới trong 4.4.1
 
+- **Biểu tượng trong suốt:** chỉ còn chữ DUY màu đen, viền tím, không có nền vuông hay ô trắng; shortcut trên Desktop mang tên DUY để hình nền được nhìn xuyên qua.
+- **Màn hình gọn hơn:** tập trung vào Trang chủ, Quét virus, Sửa lỗi Office và các mục cần thiết để xem nhật ký/khu cách ly; bỏ AI Defense và Trung tâm PC.
 - **Giao diện đen–tím:** nền tối huyền ảo, điểm nhấn tím/lavender và biểu tượng chữ **DUY** màu đen, viền tím.
 - **Tập trung tính năng:** giữ Dashboard, Quét virus, Sửa lỗi Office, Bảo mật Windows, Khu cách ly và Nhật ký. Đã gỡ AI Defense và Trung tâm PC khỏi bản build.
 - **Không có phí kích hoạt:** giữ cơ chế miễn phí trọn đời đã có ở 4.3.x; không yêu cầu mã hoặc đăng ký thiết bị.
@@ -28,7 +30,7 @@ KHÁNG SINH VIRUS 4.4.0 tập trung vào hai nhóm công việc thực tế trê
 - Tạo bản sao đã chuẩn hóa và gỡ các thành phần chủ động được hỗ trợ; kiểm tra lại bản mới trước khi xử lý file gốc.
 - Xóa file gốc chỉ trong trường hợp VBA được xử lý thành công và mọi bước xác minh cuối cùng đều đạt. File không hỗ trợ hoặc có thành phần cần kiểm tra riêng không bị xóa tự động.
 
-**Giới hạn quan trọng:** 4.4.0 chưa phải công cụ khôi phục mọi tài liệu Office bị hỏng. Tính năng hiện có tập trung vào kiểm tra cấu trúc và làm sạch macro trong các định dạng Open XML được hỗ trợ; không thể đảm bảo phục hồi nội dung của file bị hỏng, mã hóa, thiếu thành phần hoặc định dạng Office nhị phân cũ (.doc/.xls/.ppt). Các tài liệu quan trọng nên được sao lưu trước khi xử lý.
+**Giới hạn quan trọng:** 4.4.1 chưa phải công cụ khôi phục mọi tài liệu Office bị hỏng. Tính năng hiện có tập trung vào kiểm tra cấu trúc và làm sạch macro trong các định dạng Open XML được hỗ trợ; không thể đảm bảo phục hồi nội dung của file bị hỏng, mã hóa, thiếu thành phần hoặc định dạng Office nhị phân cũ (.doc/.xls/.ppt). Các tài liệu quan trọng nên được sao lưu trước khi xử lý.
 
 ### 3. Bảo mật Windows, khu cách ly và nhật ký
 
@@ -48,7 +50,7 @@ Việc phát hiện macro **không đồng nghĩa** tài liệu bị nhiễm vir
 
 ## Build và kiểm thử
 
-Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.4.0 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
+Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.4.1 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
 
 Release bao gồm bộ cài, bản portable và checksum SHA-256. CI thành công không phải chứng nhận bảo mật độc lập. Bộ cài có thể hiện Unknown Publisher nếu repository chưa cấu hình chứng thư ký mã hợp lệ.
 
