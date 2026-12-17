@@ -1,8 +1,8 @@
-name: Build KHÁNG SINH VIRUS 4.3.0 Inline AI + Soft UI Windows x64
+name: Build KHÁNG SINH VIRUS 4.3.1 Free Edition Windows x64
 
 on:
   push:
-    branches: [main, master, feature/security-center-foundation, feature/license-updater-90day, feature/redshield-3-ai-defense, feature/redshield-3.1-experience, feature/redshield-3.3-premium-ui]
+    branches: [main, master, feature/security-center-foundation, feature/license-updater-90day, feature/redshield-3-ai-defense, feature/redshield-3.1-experience, feature/redshield-3.3-premium-ui, feature/free-edition-updater]
     tags: ['v*']
   pull_request:
     branches: [main, master]
@@ -986,6 +986,7 @@ jobs:
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.0-branding.ps1')
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.1-premium-ui.ps1')
           & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
+          & (Join-Path $PWD 'scripts\apply-redshield-free-edition.ps1')
 
       - name: Validate unified desktop UI source
         shell: pwsh
@@ -1227,13 +1228,13 @@ jobs:
             throw 'Custom title bar must expose minimize/close controls and no maximize control.'
           }
 
-          # Dashboard and AI are license-gated in production. Build a separate
-          # UI-automation binary with a compile-time-only Dashboard exception;
-          # the installer above remains the normal, fully gated release build.
+          # Dashboard and AI are freely available in production. Build the same
+          # UI-automation binary used for shipped production validation;
+          # the UI automation uses the same feature set as the installer.
           Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
           $uiTestDir = Join-Path $env:RUNNER_TEMP 'RedShield-UIAutomation-Smoke'
           if (Test-Path $uiTestDir) { Remove-Item $uiTestDir -Recurse -Force }
-          dotnet publish '.\\Wpf\\RedShield.Desktop.csproj' -c Release -r win-x64 --self-contained true -p:RedShieldUiSmokeTest=true -o $uiTestDir
+          dotnet publish '.\\Wpf\\RedShield.Desktop.csproj' -c Release -r win-x64 --self-contained true -o $uiTestDir
           if ($LASTEXITCODE -ne 0) { throw "UI automation test build failed: $LASTEXITCODE" }
           $uiTestExe = Join-Path $uiTestDir 'RedShield.exe'
           if (-not (Test-Path $uiTestExe)) {
@@ -1399,13 +1400,19 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.3.0'
+          $version = '4.3.1'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
           if (-not (Test-Path $setup)) { throw "Installer missing: $setup" }
           $hash = (Get-FileHash $setup -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $setup -Leaf)" | Set-Content -Encoding ascii "$setup.sha256"
+
+          # Compatibility asset for the updater shipped in 4.3.0.
+          $legacySetup = Join-Path $dist ("RedShield_" + $version + "_Setup_x64.exe")
+          Copy-Item $setup $legacySetup -Force
+          $legacyHash = (Get-FileHash $legacySetup -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$legacyHash  $(Split-Path $legacySetup -Leaf)" | Set-Content -Encoding ascii "$legacySetup.sha256"
           $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
           $portable = Join-Path $dist ("KhangSinhVirus_" + $version + "_Portable_x64.zip")
           if (Test-Path $portable) { Remove-Item $portable -Force }
@@ -1421,6 +1428,8 @@ jobs:
           path: |
             dist/KhangSinhVirus_*_Setup_x64.exe
             dist/KhangSinhVirus_*_Setup_x64.exe.sha256
+            dist/RedShield_*_Setup_x64.exe
+            dist/RedShield_*_Setup_x64.exe.sha256
             dist/KhangSinhVirus_*_Portable_x64.zip
             dist/KhangSinhVirus_*_Portable_x64.zip.sha256
           if-no-files-found: error
@@ -1466,20 +1475,22 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.3.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.3.1' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           $portable = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Portable_x64.zip' -File | Select-Object -First 1
           if (-not $setup -or -not $portable) { throw 'Release installer or portable package is missing.' }
-          $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
+          $legacySetup = Join-Path $setup.DirectoryName ("RedShield_" + $tag.TrimStart('v') + "_Setup_x64.exe")
+          if (-not (Test-Path $legacySetup)) { throw "Compatibility installer missing: $legacySetup" }
+          $assets = @($setup.FullName, ($setup.FullName + '.sha256'), $legacySetup, ($legacySetup + '.sha256'), $portable.FullName, ($portable.FullName + '.sha256'))
           $signatureNote = if ($env:RED_SHIELD_AUTHENTICODE_SIGNED -eq 'true') {
             'CHỮ KÝ AUTHENTICODE: HỢP LỆ. Thông tin nhà phát hành được xác minh từ chứng thư ký số.'
           } else {
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.3.0: đưa AI Defense vào cùng cửa sổ chính với điều hướng quay lại, bỏ nút phóng to và tự phóng to, làm mềm nền/viền/thẻ bằng tông xám sáng cùng bóng đổ nhẹ nhưng giữ chữ rõ. Giữ nguyên luồng Microsoft Defender, Office/Macro, Bảo mật Windows, Cách ly, nhật ký và Trung tâm PC.'
+            'KHÁNG SINH VIRUS 4.3.1 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.3.0 cũng có thể cập nhật.'
             ''
             $signatureNote
             ''

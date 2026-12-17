@@ -68,8 +68,14 @@ public sealed class UpdateService
             if (isPrerelease || isDraft)
                 return new(true, false, null, "Bản mới nhất đang ở trạng thái thử nghiệm hoặc nháp, không tự động đề xuất cài đặt.");
 
-            var setupName = $"RedShield_{releaseVersionText}_Setup_x64.exe";
-            var checksumName = setupName + ".sha256";
+            var supportedSetupNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+            {
+                $"RedShield_{releaseVersionText}_Setup_x64.exe",
+                $"KhangSinhVirus_{releaseVersionText}_Setup_x64.exe"
+            };
+            var supportedChecksumNames = new HashSet<string>(
+                supportedSetupNames.Select(name => name + ".sha256"),
+                StringComparer.OrdinalIgnoreCase);
             string? setupUrl = null;
             string? checksumUrl = null;
 
@@ -79,14 +85,14 @@ public sealed class UpdateService
                 {
                     var name = ReadString(asset, "name");
                     var url = ReadString(asset, "browser_download_url");
-                    if (string.Equals(name, setupName, StringComparison.OrdinalIgnoreCase)) setupUrl = url;
-                    if (string.Equals(name, checksumName, StringComparison.OrdinalIgnoreCase)) checksumUrl = url;
+                    if (name is not null && supportedSetupNames.Contains(name)) setupUrl = url;
+                    if (name is not null && supportedChecksumNames.Contains(name)) checksumUrl = url;
                 }
             }
 
             if (string.IsNullOrWhiteSpace(setupUrl) || string.IsNullOrWhiteSpace(checksumUrl))
                 return new(false, false, null,
-                    $"Release {tag} thiếu installer hoặc tệp SHA-256 tương ứng ({setupName}).");
+                    $"Release {tag} thiếu installer hoặc tệp SHA-256 tương ứng.");
 
             var publishedAt = DateTimeOffset.TryParse(ReadString(root, "published_at"), out var parsedDate)
                 ? parsedDate
@@ -128,7 +134,10 @@ public sealed class UpdateService
 
         var folder = Path.Combine(Path.GetTempPath(), "RED SHIELD", "Updates");
         Directory.CreateDirectory(folder);
-        var fileName = $"RedShield_{release.Version}_Setup_x64.exe";
+        var assetFileName = Path.GetFileName(new Uri(release.SetupDownloadUrl).AbsolutePath);
+        var fileName = string.IsNullOrWhiteSpace(assetFileName)
+            ? $"RedShield_{release.Version}_Setup_x64.exe"
+            : assetFileName;
         var installerPath = Path.Combine(folder, fileName);
         var checksumPath = installerPath + ".sha256";
 
