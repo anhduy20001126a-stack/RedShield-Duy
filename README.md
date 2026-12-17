@@ -1,57 +1,63 @@
-# KHÁNG SINH VIRUS 4.3.1 — Free Edition
+# KHÁNG SINH VIRUS 4.4.0 — Office Repair & Virus Protection
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS là bộ công cụ bảo mật và chăm sóc PC cho Windows x64. **Phần mềm miễn phí trọn đời: không cần mã kích hoạt, không có thời hạn dùng thử và không khóa chức năng sau 90 ngày.**
+KHÁNG SINH VIRUS 4.4.0 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
 
-## 4.3.1 — Free Edition and software updates
+## Điểm mới trong 4.4.0
 
-- Bỏ hoàn toàn mã kích hoạt 90 ngày, Device ID và cơ chế hết hạn.
-- Tự kiểm tra GitHub Releases khi khởi động, đồng thời cho phép kiểm tra thủ công.
-- Hiển thị phiên bản hiện tại, phiên bản mới và ghi chú phát hành.
-- Tải đúng bộ cài, xác minh SHA-256 trước khi mở installer.
-- Người dùng xác nhận cài đặt qua Windows UAC; ứng dụng không tự cài âm thầm.
+- **Giao diện đen–tím:** nền tối huyền ảo, điểm nhấn tím/lavender và biểu tượng chữ **DUY** màu đen, viền tím.
+- **Tập trung tính năng:** giữ Dashboard, Quét virus, Sửa lỗi Office, Bảo mật Windows, Khu cách ly và Nhật ký. Đã gỡ AI Defense và Trung tâm PC khỏi bản build.
+- **Không có phí kích hoạt:** giữ cơ chế miễn phí trọn đời đã có ở 4.3.x; không yêu cầu mã hoặc đăng ký thiết bị.
+- **Xử lý macro theo nguyên tắc xác minh trước khi xóa:** nếu file có VBA và engine tạo được bản sạch, mở lại kiểm tra thành công, không còn VBA/XLM/ActiveX/Custom UI/chữ ký/OLE được nhận diện và dấu vân tay file gốc không thay đổi, chương trình mới xóa file gốc.
+- **Giữ file khi không an toàn:** file lỗi, không đọc/ghi được, bản sạch không vượt qua xác minh, file có XLM/OLE cần xử lý riêng hoặc file gốc thay đổi trong lúc quét sẽ được giữ nguyên. Kết quả báo riêng số file đã xóa và số file được giữ lại.
+- **Bản sạch dùng định dạng Office không macro:** ví dụ DOCM thành DOCX, XLSM thành XLSX, PPTM thành PPTX. Kiểm tra kỹ đường dẫn bản sạch trước khi tiếp tục làm việc.
 
-## 4.3 — Compact unified desktop workspace
+## Chức năng cốt lõi
 
-- **One application window:** Dashboard, scan, Windows Security, AI Defense and PC Center are navigated inside the same WPF window. AI and PC pages include in-app return navigation; they no longer require separate top-level windows.
-- **Compact title bar:** custom title bar provides minimize and close only; there is no maximize control or automatic maximization. The window can be dragged from its title region.
-- **Soft, readable surfaces:** subtle cool-gray backgrounds, fine borders and restrained shadows soften the cards without blurring text or reducing contrast.
-- **PC Center integration:** PC health, hardware, app-usage and preview-first cleanup tools are available from the main sidebar and dashboard.
-- **AI Defense integration:** local file analysis, heuristic monitoring and optional AI assistant remain available in the main workspace.
+### 1. Quét virus
 
-## 4.1 — Premium WPF foundation
+- Quét nhanh, quét toàn bộ hoặc quét mục tiêu tùy chỉnh thông qua Microsoft Defender.
+- Báo kết quả, mã thoát và hướng dẫn kiểm tra Windows Security / Protection history.
+- Ứng dụng không thay thế engine Microsoft Defender và không tuyên bố mã thoát 0 là chứng nhận file sạch.
 
-- **New application shell:** a full-height navy sidebar, dedicated vertical navigation, a compact white title bar, a spacious workspace and a restrained footer.
-- **Main dashboard:** a shield-led Digital Immunity hero, clear status cards, quick access to protection tools, live task progress and recent activity.
-- **Scan workspace:** a redesigned security hero, prominent scan action, three scan modes, conditional custom-target picker, progress feedback and result summary.
-- **Consistent secondary workspaces:** AI Defense and PC Center share the same navy, teal and cyan visual language, updated card surfaces and softer geometry.
-- **New product shield:** the in-app shield and the Windows executable icon are both generated in the coordinated navy/teal identity. Brand red has been removed.
-- **Function-preserving layout work:** existing page names, event handlers, license gate, scan actions, Microsoft Defender integration, Office/Macro, Windows Security, Quarantine, Activity, AI Defense and PC Center services remain wired to their existing workflows.
-- **Window sizing:** the main interface is designed for modern laptop/desktop work areas and adapts to smaller work areas using the existing window layout logic.
+### 2. Sửa lỗi / làm sạch tài liệu Office
 
-## Existing capabilities and scope
+- Quét thư mục và tài liệu Office Open XML được hỗ trợ, gồm Word, Excel và PowerPoint.
+- Phân tích VBA, Excel 4.0/XLM, ActiveX, OLE, chữ ký và external links ở mức cấu trúc gói tài liệu.
+- Tạo bản sao đã chuẩn hóa và gỡ các thành phần chủ động được hỗ trợ; kiểm tra lại bản mới trước khi xử lý file gốc.
+- Xóa file gốc chỉ trong trường hợp VBA được xử lý thành công và mọi bước xác minh cuối cùng đều đạt. File không hỗ trợ hoặc có thành phần cần kiểm tra riêng không bị xóa tự động.
 
-- **Microsoft Defender scanning:** quick, full and custom-target scans are performed by Microsoft Defender. Defender remediation follows Windows policy.
-- **Windows Security Center:** reads Defender, real-time protection, Firewall, signature, Controlled Folder Access and Tamper Protection status. It does not silently change Windows security policy.
-- **Office/Macro:** inspects Office Open XML structure for VBA, Excel 4.0/XLM macro sheets, ActiveX, OLE, signatures and external links. This is structural triage, not proof that a macro is malicious. Microsoft Defender performs the malware scan.
-- **AI Defense:** explainable local file triage and monitoring; heuristic results are not a trained neural-network malware classifier and do not prove a file clean or malicious. Deep scanning is delegated to Microsoft Defender.
-- **PC Center:** hardware inventory, explainable health checklist, foreground-app usage while the workspace is running, preview-first cache cleanup and a Vietnamese guide.
-- **Safe Cache Cleanup:** uses an allowlist and previews candidates before user-confirmed deletion. It does not target documents, Downloads, cookies, browser history, passwords or profile data.
-- **Quarantine and reporting:** existing user-confirmed quarantine and report workflows are retained.
+**Giới hạn quan trọng:** 4.4.0 chưa phải công cụ khôi phục mọi tài liệu Office bị hỏng. Tính năng hiện có tập trung vào kiểm tra cấu trúc và làm sạch macro trong các định dạng Open XML được hỗ trợ; không thể đảm bảo phục hồi nội dung của file bị hỏng, mã hóa, thiếu thành phần hoặc định dạng Office nhị phân cũ (.doc/.xls/.ppt). Các tài liệu quan trọng nên được sao lưu trước khi xử lý.
 
-## Build and release
+### 3. Bảo mật Windows, khu cách ly và nhật ký
 
-Push to main or run Actions → **Build KHÁNG SINH VIRUS 4.3.1 Premium WPF Redesign Windows x64**. Windows CI reconstructs and verifies the source bundle, applies the WPF redesign layer, builds the application and installer, runs UI validation and performs install/startup smoke tests. Compatibility jobs validate the installer on Windows Server 2022 and 2025.
+- Đọc trạng thái Microsoft Defender, Firewall và một số cấu hình Windows Security.
+- Công cụ Khu cách ly là luồng riêng có xác nhận người dùng; không âm thầm thay đổi chính sách bảo mật Windows.
+- Nhật ký hiển thị tiến trình và kết quả xử lý trong ứng dụng.
 
-The release packages include SHA-256 sidecar files. Passing CI is not an independent malware certification. Microsoft Defender remains the primary malware-scanning engine.
+## Quy tắc xóa file gốc
 
-## Publisher identity and Authenticode
+1. Ghi lại SHA-256 của file gốc trước khi bắt đầu làm sạch.
+2. Dùng Office Engine tạo bản sạch ở cùng thư mục, với phần mở rộng không macro tương ứng.
+3. Mở lại bản sạch và kiểm tra các thành phần VBA, XLM, ActiveX, Custom UI, chữ ký và OLE.
+4. Tính lại SHA-256 của file gốc. Nếu file đã bị thay đổi, dừng và giữ file gốc.
+5. Chỉ khi các bước trên đạt mới xóa file gốc có VBA. Nếu bất kỳ bước nào thất bại, file gốc được giữ lại và lý do được ghi trong kết quả.
 
-AppPublisher=Nguyễn Anh Duy is installer display metadata; it does not make Windows trust the installer. A trusted publisher indication requires a valid CA-issued Code Signing certificate whose trust chain is accepted by the target Windows device.
+Việc phát hiện macro **không đồng nghĩa** tài liệu bị nhiễm virus; macro hợp lệ cũng có thể bị loại khỏi bản sạch. Hãy chỉ xử lý các tệp mà bạn có quyền quản lý và luôn kiểm tra bản sạch trước khi sử dụng.
 
-Configure these repository-level GitHub Actions secrets under Settings → Secrets and variables → Actions:
-- RED_SHIELD_SIGNING_CERT_BASE64 — Base64 content of the genuine CA-issued PFX file.
-- RED_SHIELD_SIGNING_CERT_PASSWORD — the PFX password.
+## Build và kiểm thử
 
-Without a valid certificate, packages are intentionally published unsigned and Windows may display Unknown Publisher. The release pipeline reports this status transparently.
+Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.4.0 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
+
+Release bao gồm bộ cài, bản portable và checksum SHA-256. CI thành công không phải chứng nhận bảo mật độc lập. Bộ cài có thể hiện Unknown Publisher nếu repository chưa cấu hình chứng thư ký mã hợp lệ.
+
+## Publisher và Authenticode
+
+`AppPublisher=Nguyễn Anh Duy` chỉ là thông tin nhà phát hành hiển thị trong bộ cài, không tự làm Windows tin cậy ứng dụng. Để được nhận diện là nhà phát hành đáng tin cậy, cần chứng thư Code Signing hợp lệ do CA cấp và được Windows đích tin cậy.
+
+Secrets dùng cho GitHub Actions (không bắt buộc):
+- `RED_SHIELD_SIGNING_CERT_BASE64`: nội dung PFX hợp lệ đã mã hóa Base64.
+- `RED_SHIELD_SIGNING_CERT_PASSWORD`: mật khẩu PFX.
+
+Không có chứng thư hợp lệ thì release sẽ được công bố không ký; Windows có thể hiển thị Unknown Publisher.
