@@ -56,8 +56,22 @@ try
     if (usageSummary.TodayApps.Count > 30 || usageSummary.DeviceActiveSecondsLast7Days < 0)
         throw new InvalidOperationException("App usage summary returned invalid values.");
 
+    var updater = new UpdateService();
+    var updateResult = await updater.CheckForUpdatesAsync("0.0.1");
+    if (!updateResult.Success || !updateResult.UpdateAvailable || updateResult.Release is null)
+        throw new InvalidOperationException("Updater could not find a newer official release.");
+    var releaseAssetName = Path.GetFileName(new Uri(updateResult.Release.SetupDownloadUrl).AbsolutePath);
+    var expectedAssetNames = new[]
+    {
+        $"RedShield_{updateResult.Release.Version}_Setup_x64.exe",
+        $"KhangSinhVirus_{updateResult.Release.Version}_Setup_x64.exe"
+    };
+    if (!expectedAssetNames.Contains(releaseAssetName, StringComparer.OrdinalIgnoreCase) ||
+        !updateResult.Release.ChecksumDownloadUrl.EndsWith(".sha256", StringComparison.OrdinalIgnoreCase))
+        throw new InvalidOperationException("Updater did not resolve the matching installer and SHA-256 sidecar.");
+
     Console.WriteLine(
-        $"RED SHIELD 3.3.1 smoke tests passed. benign={safe.RiskScore}, suspicious={risky.RiskScore}, " +
+        $"RED SHIELD 4.3.1 free-edition and updater smoke tests passed. benign={safe.RiskScore}, suspicious={risky.RiskScore}, " +
         $"multiPointSamples={multiPoint.SampledBytes}, cpuThreads={hardware.LogicalProcessors}, " +
         $"drives={hardware.Drives.Count}, cacheFiles={cachePlan.Files.Count}, trackedApps={usageSummary.TodayApps.Count}.");
 }
