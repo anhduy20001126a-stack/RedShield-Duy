@@ -72,6 +72,14 @@ jobs:
             if (-not (Test-Path $file)) { throw "Required source file is missing: $file" }
           }
 
+          # Temporary source inspection for the Office macro-repair refactor.
+          Write-Output '--- OFFICE ENGINE FUNCTION INDEX ---'
+          Select-String -Path '.\\OfficeEngine\\cmd\\redshield-office\\main.go' -Pattern '^\\s*func ' | ForEach-Object { Write-Output ($_.LineNumber.ToString() + ': ' + $_.Line.Trim()) }
+          Write-Output '--- OFFICE ENGINE MACRO / CLEAN / REPAIR REFERENCES ---'
+          Select-String -Path '.\\OfficeEngine\\cmd\\redshield-office\\main.go' -Pattern 'macro|vba|clean|repair|sanitize|remove|office|xlsx|docx|pptx' -Context 3,8 -CaseSensitive:$false | ForEach-Object { Write-Output $_.ToString() }
+          Write-Output '--- WPF OFFICE HANDLER / PAGE INDEX ---'
+          Select-String -Path '.\\Wpf\\MainWindow.xaml.cs' -Pattern 'RunOfficeAsync|OfficePage|Office|Macro|OfficeDefenderScan|GoOffice|OfficeEngine' -Context 3,8 -CaseSensitive:$false | ForEach-Object { Write-Output $_.ToString() }
+
           # Add explicit global namespaces for the WPF project.
           @'
           global using System;
