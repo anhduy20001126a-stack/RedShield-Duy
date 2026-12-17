@@ -1,66 +1,68 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.0'
+$Version = '4.4.1'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
-    $bitmap = [System.Drawing.Bitmap]::new(256, 256, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
-    $g = [System.Drawing.Graphics]::FromImage($bitmap)
-    $outer = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $badge = [System.Drawing.Drawing2D.GraphicsPath]::new()
-    $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $size = 256
+    $bitmap = [System.Drawing.Bitmap]::new($size, $size, [System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
+    $glyph = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $png = [System.IO.MemoryStream]::new()
     $ico = [System.IO.MemoryStream]::new()
     $writer = [System.IO.BinaryWriter]::new($ico)
+    $family = [System.Drawing.FontFamily]::new('Arial')
+    $format = [System.Drawing.StringFormat]::new()
+    $glowPen = $null
+    $outlinePen = $null
+    $blackBrush = $null
     try {
-        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-        $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
-        $outer.AddArc(18,18,64,64,180,90); $outer.AddArc(174,18,64,64,270,90)
-        $outer.AddArc(174,174,64,64,0,90); $outer.AddArc(18,174,64,64,90,90); $outer.CloseFigure()
-        $dark = [System.Drawing.Drawing2D.LinearGradientBrush]::new([System.Drawing.Rectangle]::new(18,18,220,220),[System.Drawing.Color]::FromArgb(255,13,7,23),[System.Drawing.Color]::FromArgb(255,49,27,76),35)
-        $g.FillPath($dark,$outer)
-        $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),7)
-        $g.DrawPath($outerPen,$outer)
-        $badge.AddArc(29,72,44,44,180,90); $badge.AddArc(183,72,44,44,270,90)
-        $badge.AddArc(183,140,44,44,0,90); $badge.AddArc(29,140,44,44,90,90); $badge.CloseFigure()
-        $light = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,242,234,255))
-        $g.FillPath($light,$badge)
-        $badgePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),5)
-        $g.DrawPath($badgePen,$badge)
-        $family = [System.Drawing.FontFamily]::new('Arial')
-        $format = [System.Drawing.StringFormat]::new()
+        $graphics.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $graphics.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+        $graphics.Clear([System.Drawing.Color]::Transparent)
         $format.Alignment = [System.Drawing.StringAlignment]::Center
         $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,62,[System.Drawing.RectangleF]::new(34,81,188,96),$format)
-        $letterPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,137,76,232),4)
-        $letterPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-        $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
-        $g.DrawPath($letterPen,$letters); $g.FillPath($black,$letters)
-        $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
+        # Only the DUY lettering is drawn. There is deliberately no tile,
+        # rounded square, fill panel, or opaque background behind the mark.
+        $glyph.AddString('DUY', $family, [int][System.Drawing.FontStyle]::Bold, 112,
+            [System.Drawing.RectangleF]::new(4, 58, 248, 140), $format)
+        $glowPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(100,163,107,255),24)
+        $glowPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $graphics.DrawPath($glowPen, $glyph)
+        $outlinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,163,107,255),10)
+        $outlinePen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+        $graphics.DrawPath($outlinePen, $glyph)
+        $blackBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
+        $graphics.FillPath($blackBrush, $glyph)
+
+        $pngPath = Join-Path (Split-Path $Path -Parent) 'DUY-Transparent.png'
+        $bitmap.Save($png, [System.Drawing.Imaging.ImageFormat]::Png)
+        [System.IO.File]::WriteAllBytes($pngPath, $png.ToArray())
+
+        # PNG-in-ICO preserves the 32-bit alpha channel for transparent desktop icons.
         $bytes = $png.ToArray()
         $writer.Write([UInt16]0); $writer.Write([UInt16]1); $writer.Write([UInt16]1)
         $writer.Write([byte]0); $writer.Write([byte]0); $writer.Write([byte]0); $writer.Write([byte]0)
-        $writer.Write([UInt16]1); $writer.Write([UInt16]32); $writer.Write([UInt32]$bytes.Length); $writer.Write([UInt32]22)
+        $writer.Write([UInt16]1); $writer.Write([UInt16]32)
+        $writer.Write([UInt32]$bytes.Length); $writer.Write([UInt32]22)
         $writer.Write($bytes); $writer.Flush()
-        [System.IO.File]::WriteAllBytes($Path,$ico.ToArray())
+        [System.IO.File]::WriteAllBytes($Path, $ico.ToArray())
     } finally {
-        foreach ($item in @($black,$letterPen,$format,$family,$badgePen,$light,$outerPen,$dark,$letters,$badge,$outer,$g,$bitmap,$writer,$ico,$png)) {
+        foreach ($item in @($blackBrush,$outlinePen,$glowPen,$format,$family,$glyph,$graphics,$bitmap,$writer,$ico,$png)) {
             if ($null -ne $item) { $item.Dispose() }
         }
     }
 }
 
-function Set-LogoText([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Size) {
+function Set-LogoImage([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Width, [string]$Height) {
     $ns = $Xml.DocumentElement.NamespaceURI
-    $tb = $Xml.CreateElement('TextBlock',$ns)
-    $tb.SetAttribute('Text','DUY'); $tb.SetAttribute('FontFamily','Segoe UI')
-    $tb.SetAttribute('FontSize',$Size); $tb.SetAttribute('FontWeight','Black')
-    $tb.SetAttribute('Foreground','#080511'); $tb.SetAttribute('HorizontalAlignment','Center')
-    $tb.SetAttribute('VerticalAlignment','Center')
-    $effect = $Xml.CreateElement('TextBlock.Effect',$ns)
-    $shadow = $Xml.CreateElement('DropShadowEffect',$ns)
-    $shadow.SetAttribute('Color','#A36BFF'); $shadow.SetAttribute('BlurRadius','3')
-    $shadow.SetAttribute('ShadowDepth','0'); $shadow.SetAttribute('Opacity','1')
-    [void]$effect.AppendChild($shadow); [void]$tb.AppendChild($effect); [void]$Parent.AppendChild($tb)
+    $image = $Xml.CreateElement('Image', $ns)
+    $image.SetAttribute('Source','pack://application:,,,/Assets/DUY-Transparent.png')
+    $image.SetAttribute('Width',$Width)
+    $image.SetAttribute('Height',$Height)
+    $image.SetAttribute('Stretch','Uniform')
+    $image.SetAttribute('SnapsToDevicePixels','True')
+    $image.SetAttribute('IsHitTestVisible','False')
+    [void]$Parent.AppendChild($image)
 }
 
 $mainPath = '.\Wpf\MainWindow.xaml'
@@ -69,7 +71,7 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.0: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản ${Version}: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
 
 # Black-violet palette. Status colors remain semantic; product accents become purple.
@@ -136,21 +138,22 @@ foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
 $appXml.Save((Resolve-Path $appPath))
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
-# The requested DUY mark: pale face, black letters, purple border and a restrained glow.
+# Transparent DUY mark: black lettering with a violet contour, no backing tile.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','28'); $smallLogo.SetAttribute('Height','20')
-    $smallLogo.SetAttribute('Background','#F2EAFF'); $smallLogo.SetAttribute('BorderBrush','#A36BFF')
-    $smallLogo.SetAttribute('BorderThickness','1'); $smallLogo.SetAttribute('CornerRadius','6')
+    $smallLogo.SetAttribute('Width','40'); $smallLogo.SetAttribute('Height','28')
+    $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
+    $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
     while ($smallLogo.HasChildNodes) { [void]$smallLogo.RemoveChild($smallLogo.FirstChild) }
-    Set-LogoText $mainXml $smallLogo '7'
+    Set-LogoImage $mainXml $smallLogo '40' '28'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Background','#F2EAFF'); $largeLogo.SetAttribute('BorderBrush','#A36BFF')
-    $largeLogo.SetAttribute('BorderThickness','2'); $largeLogo.SetAttribute('CornerRadius','13')
+    $largeLogo.SetAttribute('Width','58'); $largeLogo.SetAttribute('Height','58')
+    $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
+    $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
     while ($largeLogo.HasChildNodes) { [void]$largeLogo.RemoveChild($largeLogo.FirstChild) }
-    Set-LogoText $mainXml $largeLogo '13'
+    Set-LogoImage $mainXml $largeLogo '58' '58'
 }
 
 foreach ($button in @($mainXml.SelectNodes("//*[local-name()='Button' and (@Click='OpenAiDefenseInline_Click' or @Click='OpenPcCenterInline_Click' or @Click='OpenPcCenter_Click')]"))) {
@@ -339,6 +342,24 @@ if ($project -match '<Version>[^<]+</Version>') {
 }
 Set-Content -Path $projectPath -Value $project -Encoding utf8
 
+$projectXml = [System.Xml.XmlDocument]::new()
+$projectXml.PreserveWhitespace = $false
+$projectXml.Load((Resolve-Path $projectPath))
+$resourceExists = $projectXml.SelectSingleNode("//*[local-name()='Resource' and @Include='..\Assets\DUY-Transparent.png']")
+if ($null -eq $resourceExists) {
+    $resource = $projectXml.CreateElement('Resource')
+    $resource.SetAttribute('Include','..\Assets\DUY-Transparent.png')
+    $resource.SetAttribute('Link','Assets\DUY-Transparent.png')
+    $resourceGroup = $projectXml.SelectSingleNode("//*[local-name()='ItemGroup' and ./*[local-name()='Resource']]")
+    if ($null -eq $resourceGroup) {
+        $resourceGroup = $projectXml.CreateElement('ItemGroup')
+        [void]$projectXml.DocumentElement.AppendChild($resourceGroup)
+    }
+    [void]$resourceGroup.AppendChild($resource)
+}
+$projectXml.Save((Resolve-Path $projectPath))
+
+
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
 foreach ($attribute in @($mainXml.SelectNodes('//@*'))) {
     if ($attribute.LocalName -eq 'Background' -and $attribute.Value -eq '#FFFFFF') { $attribute.Value = '#1A1227' }
@@ -351,6 +372,125 @@ if ($null -ne $officeNav) { $officeNav.SetAttribute('AutomationProperties.Automa
 $cleanButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Click='OfficeClean_Click']")
 if ($null -ne $cleanButton) { $cleanButton.SetAttribute('AutomationProperties.AutomationId','OfficeCleanButton') }
 $mainXml.Save((Resolve-Path $mainPath))
+
+# Compact the shell and keep only four primary work areas in the left navigation.
+$window = $mainXml.DocumentElement
+$window.SetAttribute('Title',"KHÁNG SINH VIRUS $Version · DUY")
+$window.SetAttribute('Width','1160')
+$window.SetAttribute('Height','760')
+$window.SetAttribute('MinWidth','1000')
+$window.SetAttribute('MinHeight','680')
+
+$appShell = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='AppShell']")
+if ($null -eq $appShell) { throw 'Không tìm thấy AppShell để thu gọn giao diện.' }
+$sideColumn = $appShell.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition'][1]")
+if ($null -ne $sideColumn) { $sideColumn.SetAttribute('Width','208') }
+
+$sideLayout = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Margin='18,22,17,18']")
+if ($null -ne $sideLayout) { $sideLayout.SetAttribute('Margin','15,16,14,14') }
+
+$pageHost = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='PageHost']")
+if ($null -ne $pageHost) { $pageHost.SetAttribute('Margin','18,14,18,14') }
+
+$contentGrid = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Grid.Row='1' and @Grid.Column='1']")
+if ($null -ne $contentGrid) {
+    $rows = $contentGrid.SelectSingleNode("./*[local-name()='Grid.RowDefinitions']")
+    if ($null -ne $rows) {
+        $firstRow = $rows.SelectSingleNode("./*[local-name()='RowDefinition'][1]")
+        $lastRow = $rows.SelectSingleNode("./*[local-name()='RowDefinition'][3]")
+        if ($null -ne $firstRow) { $firstRow.SetAttribute('Height','58') }
+        if ($null -ne $lastRow) { $lastRow.SetAttribute('Height','22') }
+    }
+}
+
+$navPanel = $mainXml.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
+if ($null -eq $navPanel) { throw 'Không tìm thấy danh sách điều hướng chính.' }
+foreach ($navButton in @($navPanel.SelectNodes("./*[local-name()='Button']"))) {
+    $tag = $navButton.GetAttribute('Tag')
+    if ($tag -in @('Security','Advanced','Activity','License','Help')) {
+        [void]$navPanel.RemoveChild($navButton)
+    }
+    if ($tag -eq 'Quarantine') { $navButton.SetAttribute('AutomationProperties.AutomationId','NavQuarantine') }
+}
+$requiredNavTags = @()
+foreach ($navButton in @($navPanel.SelectNodes("./*[local-name()='Button']"))) { $requiredNavTags += $navButton.GetAttribute('Tag') }
+foreach ($requiredTag in @('Dashboard','Scan','Office','Quarantine')) {
+    if ($requiredTag -notin $requiredNavTags) { throw "Thiếu lối điều hướng chính: $requiredTag" }
+}
+if ($navPanel.SelectNodes("./*[local-name()='Button']").Count -ne 4) {
+    throw 'Thanh điều hướng phải chỉ giữ đúng bốn khu vực chính.'
+}
+
+# The large top-right action cluster is redundant: security tools remain reachable from Tổng quan.
+$headerLicenseHost = $mainXml.SelectSingleNode("//*[local-name()='Border' and @*[local-name()='Name']='HeaderLicenseHost']")
+if ($null -ne $headerLicenseHost) { $headerLicenseHost.SetAttribute('Visibility','Collapsed') }
+$headerActions = if ($null -ne $headerLicenseHost) { $headerLicenseHost.ParentNode } else { $null }
+if ($null -ne $headerActions -and $headerActions.LocalName -eq 'StackPanel') {
+    $headerActions.SetAttribute('Visibility','Collapsed')
+}
+
+# Replace the visually heavy engine tile with one quiet status line.
+if ($null -ne $sideLayout) {
+    $engineTile = $sideLayout.SelectSingleNode("./*[local-name()='Border' and @Grid.Row='3']")
+    if ($null -ne $engineTile) {
+        $engineTile.SetAttribute('Background','Transparent')
+        $engineTile.SetAttribute('BorderBrush','Transparent')
+        $engineTile.SetAttribute('BorderThickness','0')
+        $engineTile.SetAttribute('CornerRadius','0')
+        $engineTile.SetAttribute('Padding','0')
+        $engineTile.SetAttribute('Margin','0,8,0,10')
+        while ($engineTile.HasChildNodes) { [void]$engineTile.RemoveChild($engineTile.FirstChild) }
+        $stack = $mainXml.CreateElement('StackPanel',$mainXml.DocumentElement.NamespaceURI)
+        $free = $mainXml.CreateElement('TextBlock',$mainXml.DocumentElement.NamespaceURI)
+        $free.SetAttribute('Text','MIỄN PHÍ  ·  TRỌN ĐỜI')
+        $free.SetAttribute('FontSize','8'); $free.SetAttribute('FontWeight','Bold')
+        $free.SetAttribute('Foreground','#C9AFFF')
+        $engine = $mainXml.CreateElement('TextBlock',$mainXml.DocumentElement.NamespaceURI)
+        $engine.SetAttribute('Text','Microsoft Defender')
+        $engine.SetAttribute('FontSize','9'); $engine.SetAttribute('Foreground','#9584B2')
+        $engine.SetAttribute('Margin','0,4,0,0')
+        [void]$stack.AppendChild($free); [void]$stack.AppendChild($engine)
+        [void]$engineTile.AppendChild($stack)
+    }
+}
+
+# Hide the repeated Defender pill on the scan page; the hero already identifies the scan engine.
+$defenderPillText = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='DEFENDER ENGINE']")
+if ($null -ne $defenderPillText) {
+    $pill = $defenderPillText.ParentNode
+    while ($null -ne $pill -and $pill.LocalName -ne 'Border') { $pill = $pill.ParentNode }
+    if ($null -ne $pill -and $null -ne $pill.ParentNode) { [void]$pill.ParentNode.RemoveChild($pill) }
+}
+
+# Make the scan hero shorter and calmer while retaining all scan controls.
+$heroLabel = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='BẢO VỆ CHỦ ĐỘNG  ·  DIGITAL IMMUNITY']")
+if ($null -ne $heroLabel) {
+    $hero = $heroLabel.ParentNode
+    while ($null -ne $hero -and $hero.LocalName -ne 'Border') { $hero = $hero.ParentNode }
+    if ($null -ne $hero) {
+        $hero.SetAttribute('Padding','19,15')
+        $hero.SetAttribute('CornerRadius','16')
+    }
+}
+$scanStart = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='ScanStartButton']")
+if ($null -ne $scanStart) { $scanStart.SetAttribute('Width','128'); $scanStart.SetAttribute('Height','128') }
+$scanCancel = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='CancelScanButton']")
+if ($null -ne $scanCancel) { $scanCancel.SetAttribute('Width','128'); $scanCancel.SetAttribute('Height','128') }
+$scanGraphic = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Width='190' and @Height='190' and .//*[local-name()='Button' and @*[local-name()='Name']='ScanStartButton']]")
+if ($null -ne $scanGraphic) { $scanGraphic.SetAttribute('Width','158'); $scanGraphic.SetAttribute('Height','158') }
+foreach ($size in @(@('186','186','154','154'),@('160','160','132','132'),@('138','138','112','112'),@('116','116','98','98'))) {
+    $ellipse = $mainXml.SelectSingleNode("//*[local-name()='Ellipse' and @Width='$($size[0])' and @Height='$($size[1])']")
+    if ($null -ne $ellipse) { $ellipse.SetAttribute('Width',$size[2]); $ellipse.SetAttribute('Height',$size[3]) }
+}
+foreach ($heroHeadline in @($mainXml.SelectNodes("//*[local-name()='TextBlock']"))) {
+    if ($heroHeadline.GetAttribute('Text').StartsWith('Kiểm tra an toàn.')) {
+        $heroHeadline.SetAttribute('FontSize','23')
+        $heroHeadline.SetAttribute('LineHeight','27')
+    }
+}
+
+$mainXml.Save((Resolve-Path $mainPath))
+
 
 $finalCode = Get-Content -Raw $codePath
 $finalMain = Get-Content -Raw $mainPath
