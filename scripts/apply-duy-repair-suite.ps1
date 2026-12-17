@@ -44,10 +44,10 @@ $tab = [string][char]9
 $importPattern = '(?s)import\s*\(\s*"fmt"\s*"os"\s*"path/filepath"\s*"strings"\s*\)'
 $newImports = 'import (' + $nl + $tab + '"crypto/sha256"' + $nl + $tab + '"fmt"' + $nl + $tab + '"io"' + $nl + $tab + '"os"' + $nl + $tab + '"path/filepath"' + $nl + $tab + '"strings"' + $nl + ')'
 if (-not [regex]::IsMatch($batch, $importPattern)) { throw 'Không khớp khối import Office Engine.' }
-$batch = [regex]::Replace($batch, $importPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newImports }, 1)
+$batch = [regex]::Replace($batch, $importPattern, [System.Text.RegularExpressions.MatchEvaluator]{ param($m) $newImports })
 $summaryPattern = '(?m)(\s*Warnings\s+int)\r?\n\s*}'
 if (-not [regex]::IsMatch($batch, $summaryPattern)) { throw 'Không khớp bộ đếm tổng kết Office.' }
-$batch = [regex]::Replace($batch, $summaryPattern, '$1' + $nl + $tab + 'OriginalsDeleted   int' + $nl + $tab + 'OriginalsKept      int' + $nl + '}', 1)
+$batch = [regex]::Replace($batch, $summaryPattern, '$1' + $nl + $tab + 'OriginalsDeleted   int' + $nl + $tab + 'OriginalsKept      int' + $nl + '}')
 $batch = $batch.Replace('item.NeedsClean = inspection.HasVBA || inspection.HasActiveX || inspection.HasCustomUI',
     'item.NeedsClean = inspection.HasVBA || inspection.HasXLMMacro || inspection.HasActiveX || inspection.HasCustomUI || inspection.HasOLE')
 $goTail = @'
