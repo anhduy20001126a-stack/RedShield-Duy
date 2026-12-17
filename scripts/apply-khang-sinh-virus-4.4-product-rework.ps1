@@ -175,6 +175,7 @@ $mainText = $mainText.Replace('Office &amp; Macro','Sửa lỗi Office').Replace
 $mainText = $mainText.Replace('Quét virus Macro bằng Defender','Quét virus bằng Microsoft Defender')
 $mainText = $mainText.Replace('Tạo bản sao không macro','Tạo bản sạch Office')
 $mainText = $mainText.Replace('Thêm tài liệu hoặc thư mục trong Office và Macro. Dùng Defender để quét nội dung; phân tích cấu trúc Office nhận diện VBA, XLM, ActiveX và OLE. Tạo bản sao không macro giữ nguyên tệp gốc nhưng có thể làm mất tính năng hợp lệ.','Thêm tài liệu hoặc thư mục Office. Ứng dụng kiểm tra VBA, XLM, ActiveX và OLE. Chỉ xóa file gốc có VBA sau khi bản sạch được mở lại, xác minh không còn thành phần chủ động và dấu vân tay file gốc không thay đổi. File có XLM/OLE hoặc xử lý lỗi sẽ được giữ nguyên.')
+$mainText = $mainText.Replace('Thêm tài liệu hoặc thư mục trong Office và Macro. Dùng Defender để quét nội dung; phân tích cấu trúc Office nhận diện VBA, XLM, ActiveX và OLE. Tạo bản sao không macro giữ nguyên tệp gốc nhưng có thể làm mất tính năng hợp lệ.','Thêm tài liệu hoặc thư mục Office. Ứng dụng kiểm tra VBA, XLM, ActiveX và OLE. Chỉ xóa file gốc có VBA sau khi bản sạch được mở lại, xác minh không còn thành phần chủ động và dấu vân tay file gốc không thay đổi. File có XLM/OLE hoặc xử lý lỗi sẽ được giữ nguyên.')
 $mainText = $mainText.Replace('Phân tích cấu trúc tài liệu, quét bằng Defender và tạo bản sao không macro.','Kiểm tra thành phần macro, tạo bản sạch có xác minh và quét virus bằng Defender.')
 $mainText = $mainText.Replace('Phân tích nhiều tài liệu và thư mục; tạo bản sao đã loại bỏ các thành phần macro được hỗ trợ.','Kiểm tra và xử lý an toàn Word, Excel và PowerPoint; tạo bản sạch cho thành phần macro được hỗ trợ.')
 $mainText = $mainText.Replace('Tệp gốc luôn được giữ. Macro hợp lệ cũng sẽ bị loại khỏi bản sao. XLM và OLE nhúng cần kiểm tra riêng.','Tệp VBA chỉ bị xóa sau khi bản sạch được mở lại và xác minh. Nếu tạo bản sạch thất bại, có XLM hoặc OLE cần kiểm tra, tệp gốc sẽ được giữ nguyên.')
@@ -185,6 +186,28 @@ $mainText = $mainText.Replace('  ·  4.3.1',"  ·  $Version")
 $mainText = $mainText.Replace('4.3.1  ·  WINDOWS x64',"$Version  ·  WINDOWS x64")
 [xml]$null = $mainText
 Set-Content -Path $mainPath -Value $mainText -Encoding utf8
+
+# Preserve the shared navigation/button motion helper before removing the PC workspace source file.
+$pcSourcePath = '.\Wpf\PcCenterWindow.cs'
+if (-not (Test-Path $pcSourcePath)) { throw 'PC Center source is required until the shared motion helper is extracted.' }
+$pcSourceText = Get-Content -Raw $pcSourcePath
+$motionPattern = '(?s)(internal static class RedShieldUiMotion\s*\{.*?\r?\n\})\s*\r?\n\s*/// <summary>\s*\r?\n/// Compatibility wrapper for callers that still need PC Center as a standalone window\.'
+$motionMatch = [regex]::Match($pcSourceText, $motionPattern)
+if (-not $motionMatch.Success) { throw 'Could not extract the shared RedShieldUiMotion class from PC Center.' }
+$motionPath = '.\Wpf\RedShieldUiMotion.cs'
+$motionSource = @"
+using System.Runtime.CompilerServices;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Animation;
+
+namespace RedShield.Desktop;
+
+$($motionMatch.Groups[1].Value)
+"@
+Set-Content -Path $motionPath -Value $motionSource -Encoding utf8
 
 # Delete modules that are no longer part of the product build.
 foreach ($p in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
@@ -201,6 +224,9 @@ $code = [regex]::Replace($code,'(?s)\r?\n    private void StartUsageTracking\(\)
 $code = [regex]::Replace($code,'(?m)^\s*private void OpenPcCenter_Click\(object sender, RoutedEventArgs e\)\s*=>\s*OpenPcCenterInline_Click\(sender, e\);\s*\r?\n','')
 $code = [regex]::Replace($code,'(?m)^\s*private void OpenAiDefense_Click\(object sender, RoutedEventArgs e\)\s*=>\s*OpenAiDefenseInline_Click\(sender, e\);\s*\r?\n','')
 $code = $code.Replace('KHÁNG SINH VIRUS 4.3.1 đã khởi động.',"KHÁNG SINH VIRUS $Version đã khởi động.")
+$code = $code.Replace('KHÁNG SINH VIRUS sẽ tạo các bản sao tài liệu đã loại bỏ VBA/ActiveX/Custom UI được hỗ trợ. Tệp gốc không bị sửa. Macro hợp lệ cũng sẽ bị loại khỏi bản sao; XLM và OLE nhúng có thể bị bỏ qua hoặc cần kiểm tra riêng.\n\nTiếp tục?',
+'KHÁNG SINH VIRUS sẽ tạo bản sạch cho tài liệu Office. Với file có VBA, chỉ khi bản sạch được mở lại và xác minh không còn VBA/XLM/ActiveX/Custom UI/chữ ký/OLE, đồng thời dấu vân tay file gốc không thay đổi, chương trình mới xóa file gốc. Nếu xử lý lỗi, có XLM/OLE hoặc xác minh không đạt, file gốc được giữ nguyên. Macro hợp lệ cũng bị loại khỏi bản sạch.\n\nTiếp tục?')
+$code = $code.Replace('Xác nhận tạo bản sao không macro','Xác nhận làm sạch tài liệu Office')
 $code = $code.Replace('Tệp gốc không bị sửa. Macro hợp lệ cũng sẽ bị loại khỏi bản sao;','Tệp VBA chỉ bị xóa sau khi bản sạch đã được xác minh;')
 $code = $code.Replace('Xác nhận tạo bản sao không macro','Xác nhận làm sạch tài liệu Office')
 $code = $code.Replace('OfficeStatus.Text = action == "scan" ? "Đang phân tích tài liệu…" : "Đang tạo bản sao…";','OfficeStatus.Text = action == "scan" ? "Đang phân tích tài liệu…" : "Đang tạo và xác minh bản sạch…";')
