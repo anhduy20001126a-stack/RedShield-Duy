@@ -268,10 +268,14 @@ $service = $service.Replace('"cleaned" => "Đã tạo bản sao không macro đ�
 '"cleaned" => "Đã tạo bản sao; tệp gốc được giữ nguyên",' + [Environment]::NewLine +
 '                "cleaned-original-deleted" => "Đã xác minh bản sạch và xóa tệp VBA gốc",' + [Environment]::NewLine +
 '                "cleaned-original-retained" => "Đã tạo bản sạch; giữ tệp gốc để bảo đảm an toàn",')
-$service = $service.Replace('    public int Warnings { get; set; }' + [Environment]::NewLine + '}',
-'    public int Warnings { get; set; }' + [Environment]::NewLine +
-'    public int OriginalsDeleted { get; set; }' + [Environment]::NewLine +
-'    public int OriginalsRetained { get; set; }' + [Environment]::NewLine + '}')
+$warningProperty = '    public int Warnings { get; set; }'
+if (-not $service.Contains('OriginalsDeleted')) {
+    if (-not $service.Contains($warningProperty)) { throw 'OfficeCleanSummaryDto warning property is missing.' }
+    $service = $service.Replace($warningProperty,
+        $warningProperty + [Environment]::NewLine +
+        '    public int OriginalsDeleted { get; set; }' + [Environment]::NewLine +
+        '    public int OriginalsRetained { get; set; }')
+}
 Set-Content -Path $servicePath -Value $service -Encoding utf8
 
 # CLI: call the verified deletion function and serialize its extra counters.
