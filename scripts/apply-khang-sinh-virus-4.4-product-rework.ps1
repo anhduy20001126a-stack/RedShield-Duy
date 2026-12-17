@@ -186,6 +186,7 @@ $mainText = $mainText.Replace('Tệp gốc luôn được giữ. Macro hợp l�
 $mainText = $mainText.Replace('Kiểm tra tình trạng bảo vệ, khởi chạy quét hoặc mở các công cụ phân tích khi cần.','Quét mã độc bằng Microsoft Defender và kiểm tra, tạo bản sạch cho tài liệu Office.')
 $mainText = $mainText.Replace('Các công cụ bảo vệ và quản lý hệ thống của KHÁNG SINH VIRUS.','Các công cụ cốt lõi để sửa tệp Office và kiểm tra mã độc.')
 $mainText = $mainText.Replace('KHÁNG SINH VIRUS 4.3.1',"KHÁNG SINH VIRUS $Version")
+$mainText = $mainText.Replace('KHÁNG SINH VIRUS 4.4.0',"KHÁNG SINH VIRUS $Version")
 $mainText = $mainText.Replace('  ·  4.3.1',"  ·  $Version")
 $mainText = $mainText.Replace('4.3.1  ·  WINDOWS x64',"$Version  ·  WINDOWS x64")
 [xml]$null = $mainText
@@ -252,6 +253,7 @@ $code = [regex]::Replace($code,'(?s)\r?\n    private void StartUsageTracking\(\)
 $code = [regex]::Replace($code,'(?m)^\s*private void OpenPcCenter_Click\(object sender, RoutedEventArgs e\)\s*=>\s*OpenPcCenterInline_Click\(sender, e\);\s*\r?\n','')
 $code = [regex]::Replace($code,'(?m)^\s*private void OpenAiDefense_Click\(object sender, RoutedEventArgs e\)\s*=>\s*OpenAiDefenseInline_Click\(sender, e\);\s*\r?\n','')
 $code = $code.Replace('KHÁNG SINH VIRUS 4.3.1 đã khởi động.',"KHÁNG SINH VIRUS $Version đã khởi động.")
+$code = $code.Replace('KHÁNG SINH VIRUS 4.4.0 đã khởi động.',"KHÁNG SINH VIRUS $Version đã khởi động.")
 $code = $code.Replace('KHÁNG SINH VIRUS sẽ tạo các bản sao tài liệu đã loại bỏ VBA/ActiveX/Custom UI được hỗ trợ. Tệp gốc không bị sửa. Macro hợp lệ cũng sẽ bị loại khỏi bản sao; XLM và OLE nhúng có thể bị bỏ qua hoặc cần kiểm tra riêng.\n\nTiếp tục?',
 'KHÁNG SINH VIRUS sẽ tạo bản sạch cho tài liệu Office. Với file có VBA, chỉ khi bản sạch được mở lại và xác minh không còn VBA/XLM/ActiveX/Custom UI/chữ ký/OLE, đồng thời dấu vân tay file gốc không thay đổi, chương trình mới xóa file gốc. Nếu xử lý lỗi, có XLM/OLE hoặc xác minh không đạt, file gốc được giữ nguyên. Macro hợp lệ cũng bị loại khỏi bản sạch.\n\nTiếp tục?')
 $code = $code.Replace('Xác nhận tạo bản sao không macro','Xác nhận làm sạch tài liệu Office')
@@ -328,7 +330,7 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
