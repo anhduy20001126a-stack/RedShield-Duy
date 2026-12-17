@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.3.1'
+$Version = '4.4.0'
 
 function Find-CSharpBlockEnd([string]$Text, [int]$OpenBrace) {
     $depth = 0
