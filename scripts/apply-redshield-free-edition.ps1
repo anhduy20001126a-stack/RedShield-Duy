@@ -72,7 +72,7 @@ $mainXml.Load((Resolve-Path $mainXamlPath))
 $ns = [System.Xml.XmlNamespaceManager]::new($mainXml.NameTable)
 $ns.AddNamespace('x', 'http://schemas.microsoft.com/winfx/2006/xaml')
 
-$nav = $mainXml.SelectSingleNode("//*[@x:Name='NavLicense']", $ns)
+$nav = $mainXml.SelectSingleNode("//*[@Tag='License']")
 if ($null -eq $nav) { throw 'Không tìm thấy mục điều hướng cập nhật.' }
 $navLabels = $nav.SelectNodes(".//*[local-name()='TextBlock']")
 if ($navLabels.Count -lt 2) { throw 'Không tìm thấy nhãn mục cập nhật.' }
