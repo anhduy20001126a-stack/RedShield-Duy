@@ -26,16 +26,28 @@ if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy' 
     throw 'Assembly publisher/author metadata must identify Nguyễn Anh Duy.'
 }
 if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or
-    -not $installer.Contains('AppVersion=4.4.0') -or
-    -not $projectText.Contains('<Version>4.4.0</Version>')) {
-    throw 'Installer or assembly version metadata is not 4.4.0.'
+    -not $installer.Contains('AppVersion=4.4.1') -or
+    -not $projectText.Contains('<Version>4.4.1</Version>')) {
+    throw 'Installer or assembly version metadata is not 4.4.1.'
 }
 if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShield_2.0.ico').Length -lt 500) {
     throw 'DUY application icon is missing or unexpectedly small.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.4.0','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
-    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.0 product element: $expected" }
+if (-not $installer.Contains('Name: "{autodesktop}\DUY"')) {
+    throw 'Desktop shortcut caption must be DUY.'
+}
+$brandScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.4-product-rework.ps1'
+if (-not $brandScript.Contains('Transparent canvas') -or
+    -not $brandScript.Contains('Black letter fill with a clean violet stroke')) {
+    throw 'Transparent DUY wordmark generation is missing.'
+}
+if (-not $main.Contains('Background="Transparent"')) {
+    throw 'WPF DUY wordmark must not have a filled background tile.'
+}
+
+foreach ($expected in @('KHÁNG SINH VIRUS 4.4.1','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
+    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.1 product element: $expected" }
 }
 if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not (Test-Path '.\Wpf\MainWindowChrome.cs') -or -not $chrome.Contains('MinimizeMainWindow_Click') -or -not $chrome.Contains('CloseMainWindow_Click') -or -not $chrome.Contains('WindowDragSurface_MouseLeftButtonDown')) { throw 'Custom title-bar controls must survive removal of the inline AI/PC partial.' }
@@ -55,7 +67,7 @@ foreach ($removed in @('AppUsageService','OpenAiDefenseInline_Click','OpenPcCent
 foreach ($path in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs','.\Wpf\Services\AiDefenseService.cs',
     '.\Wpf\Services\AppUsageService.cs','.\Wpf\Services\PcDiagnosticsService.cs','.\Wpf\Services\SafeCacheCleanupService.cs')) {
-    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.0 build: $path" }
+    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.1 build: $path" }
 }
 
 if ($mainCode.Contains('LicenseService') -or $mainCode.Contains('LicenseStatusSnapshot') -or
@@ -140,4 +152,4 @@ foreach ($expected in @(
     if (-not $main.Contains($expected)) { throw "Core workspace requirement missing: $expected" }
 }
 
-Write-Host 'KHÁNG SINH VIRUS 4.4.0 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'
+Write-Host 'KHÁNG SINH VIRUS 4.4.1 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'
