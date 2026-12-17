@@ -202,7 +202,9 @@ $newOriginalCheck = @'
 		t.Fatalf("unexpected source deletion counters: %+v", summary)
 	}
 '@
-$batchTests = Replace-Required $batchTests $oldOriginalCheck $newOriginalCheck 'batch source retention assertions'
+$batchOriginalPattern = '(?s)if _, err := os\.Stat\(macroFile\); err != nil \{\s*t\.Fatalf\("original document was altered or removed: %v", err\)\s*\}'
+if ($batchTests -notmatch $batchOriginalPattern) { throw 'Không tìm thấy assertion giữ tệp gốc cũ trong engine test.' }
+$batchTests = [regex]::Replace($batchTests, $batchOriginalPattern, $newOriginalCheck)
 $batchTests = $batchTests.Replace('if check.HasVBA || check.HasActiveX || check.HasCustomUI {', 'if check.HasVBA || check.HasXLMMacro || check.HasActiveX || check.HasOLE || check.HasCustomUI || check.HasSignature {')
 $batchTests = $batchTests.Replace('Inspection: OfficeInspection{HasOLE: true}, NeedsClean: false', 'Inspection: OfficeInspection{HasOLE: true}, NeedsClean: true')
 $batchTestMarker = 'func TestExpandWindowsFileDialogParts(t *testing.T) {'
@@ -239,7 +241,9 @@ $newCliOriginalCheck = @'
 		t.Fatalf("unexpected source deletion counters: %+v", cleanSummary)
 	}
 '@
-$cliTests = Replace-Required $cliTests $oldCliOriginalCheck $newCliOriginalCheck 'CLI source deletion assertion'
+$cliOriginalPattern = '(?s)if _, err := os\.Stat\(macroFile\); err != nil \{\s*t\.Fatalf\("original file was changed: %v", err\)\s*\}'
+if ($cliTests -notmatch $cliOriginalPattern) { throw 'Không tìm thấy assertion giữ tệp gốc cũ trong CLI test.' }
+$cliTests = [regex]::Replace($cliTests, $cliOriginalPattern, $newCliOriginalCheck)
 Set-Content -Path $cliTestsPath -Value $cliTests -Encoding utf8
 
 $corePath = '.\OfficeEngine\engine\office_core.go'
