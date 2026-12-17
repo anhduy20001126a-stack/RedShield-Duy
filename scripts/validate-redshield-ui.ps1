@@ -57,6 +57,11 @@ if (-not $mainCode.Contains('private void InitializeFreeEdition()') -or
     -not $mainCode.Contains('MIỄN PHÍ · TRỌN ĐỜI')) {
     throw 'Free edition initialization or automatic update check is not wired.'
 }
+if ($inlineAi.Contains('EnsureLicensed') -or
+    $inlineAi.Contains('LicenseService') -or
+    $inlineAi.Contains('LicenseStatusSnapshot')) {
+    throw 'AI and PC Center overlays must not contain a paid activation gate.'
+}
 if (-not $main.Contains('Cập nhật phần mềm') -or
     $main.Contains('MÃ KÍCH HOẠT 90 NGÀY') -or
     $main.Contains('Kích hoạt RED SHIELD 90 ngày') -or
