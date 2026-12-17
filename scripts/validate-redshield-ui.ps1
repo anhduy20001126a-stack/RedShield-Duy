@@ -43,7 +43,7 @@ if (-not $app.Contains('#A36BFF') -or -not $main.Contains('#A36BFF') -or
     -not $main.Contains('Background="#0B0812"')) {
     throw 'Black-violet design tokens are missing from the application shell.'
 }
-foreach ($oldAccent in @('#0F9388','#C91E3A','#DB6817')) {
+foreach ($oldAccent in @('#0F9388','#C91E3A','#DB6817','#2F7882','#5AB9B3','#3C8390','#9BEDE2','#50CDBD','#B8EAE2','#D5FFF6')) {
     if ($app.Contains($oldAccent) -or $main.Contains($oldAccent)) { throw "Legacy brand accent remains: $oldAccent" }
 }
 foreach ($removed in @('AI Defense','Trung tâm PC','OpenAiDefenseInline','OpenPcCenterInline','NavPcCenter')) {
