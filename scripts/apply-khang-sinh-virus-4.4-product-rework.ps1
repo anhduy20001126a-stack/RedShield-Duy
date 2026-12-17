@@ -56,7 +56,7 @@ function Set-LogoText([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent,
     $tb.SetAttribute('VerticalAlignment','Center')
     $effect = $Xml.CreateElement('TextBlock.Effect',$ns)
     $shadow = $Xml.CreateElement('DropShadowEffect',$ns)
-    $shadow.SetAttribute('Color','#A36BFF'); $shadow.SetAttribute('BlurRadius','3')
+    $shadow.SetAttribute('Color','#B17DFF'); $shadow.SetAttribute('BlurRadius','5')
     $shadow.SetAttribute('ShadowDepth','0'); $shadow.SetAttribute('Opacity','1')
     [void]$effect.AppendChild($shadow); [void]$tb.AppendChild($effect); [void]$Parent.AppendChild($tb)
 }
@@ -356,7 +356,7 @@ $installerText = Get-Content -Raw $installerScript
 $iconsMatch = [regex]::Match($installerText,'(?ms)(^\[Icons\]\s*\r?\n)(.*?)(?=^\[|\z)')
 if (-not $iconsMatch.Success) { throw 'Không tìm thấy [Icons] trong Inno Setup script.' }
 $iconSection = $iconsMatch.Groups[2].Value
-$iconSection = [regex]::Replace($iconSection,'(?im)(Name:\s*"\{autodesktop\}\\)[^"]+(?=";\s*Filename:)','1DUY')
+$iconSection = [regex]::Replace($iconSection,'(?im)(Name:\s*"\{autodesktop\}\\)[^"]+(?=";\s*Filename:)','$1DUY')
 if ($iconSection -notmatch '(?im)Name:\s*"\{autodesktop\}\\DUY"') {
     throw 'Không thể đổi tên shortcut Desktop thành DUY một cách an toàn.'
 }
