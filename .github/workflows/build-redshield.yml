@@ -1224,8 +1224,8 @@ jobs:
           $treeScope = [System.Windows.Automation.TreeScope]::Descendants
           $mainHandle = [IntPtr]::Zero
           for ($attempt = 0; $attempt -lt 20; $attempt++) {
-            $uiApp.Refresh()
-            $candidateHandle = $uiApp.MainWindowHandle
+            $app.Refresh()
+            $candidateHandle = $app.MainWindowHandle
             if ($null -ne $candidateHandle -and $candidateHandle.ToInt64() -ne 0) {
               $mainHandle = [IntPtr]$candidateHandle
               break
@@ -1256,13 +1256,13 @@ jobs:
           if ($null -eq $uiRoot.FindFirst($treeScope, $cleanCondition)) {
             throw 'Office clean action is missing after navigating to the Office repair workspace.'
           }
-          $uiApp.Refresh()
-          if ($uiApp.MainWindowHandle -ne $mainHandle) {
+          $app.Refresh()
+          if ($app.MainWindowHandle -ne $mainHandle) {
             throw 'The main application window handle changed while navigating to Office repair.'
           }
           Write-Host 'UI Automation passed: dashboard, scan and Office repair are present; AI Defense and PC Center are removed.'
           Write-Host 'Startup smoke test passed: compact window exposes minimize and close without a maximize control.'
-          Stop-Process -Id $uiApp.Id -Force -ErrorAction SilentlyContinue
+          Stop-Process -Id $app.Id -Force -ErrorAction SilentlyContinue
 
       - name: Upload source and startup diagnostics
         if: always()
