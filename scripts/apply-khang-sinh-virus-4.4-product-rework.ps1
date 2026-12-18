@@ -504,22 +504,42 @@ foreach ($replacement in $brandCodeReplacements) {
 }
 
 $wheelHandler = @'
-    private void NavScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    private void RouteNavigationMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (sender is not ScrollViewer viewer) return;
-        if (viewer.ScrollableHeight <= 0) return;
-
-        var rows = e.Delta / 120.0;
-        var nextOffset = viewer.VerticalOffset - (rows * 54.0);
-        viewer.ScrollToVerticalOffset(Math.Clamp(nextOffset, 0.0, viewer.ScrollableHeight));
+        // Capture handled preview events at the window level, but only while the pointer is over the sidebar menu.
+        if (NavScrollViewer is null || !NavScrollViewer.IsMouseOver) return;
         e.Handled = true;
+
+        var scrollableHeight = NavScrollViewer.ScrollableHeight;
+        if (scrollableHeight <= 0) return;
+
+        var wheelLines = SystemParameters.WheelScrollLines;
+        if (wheelLines <= 0) wheelLines = 3;
+        wheelLines = Math.Min(wheelLines, 8);
+        var notches = e.Delta / 120.0;
+        var distance = notches * wheelLines * 30.0;
+        var nextOffset = Math.Clamp(
+            NavScrollViewer.VerticalOffset - distance,
+            0.0,
+            scrollableHeight);
+        NavScrollViewer.ScrollToVerticalOffset(nextOffset);
     }
 
 '@
 $bottomNavMarker = '    private void BottomNav_Click(object sender, RoutedEventArgs e)'
 if (-not $code.Contains($bottomNavMarker)) { throw 'Không tìm thấy BottomNav_Click để gắn cuộn menu.' }
-if (-not $code.Contains('NavScrollViewer_PreviewMouseWheel')) {
+
+# Remove the old control-level handler; the window-level hook also receives already-handled preview events.
+$code = [regex]::Replace($code,'(?s)\s*private void NavScrollViewer_PreviewMouseWheel\(object sender, MouseWheelEventArgs e\)\s*\{.*?\r?\n    \}\s*',[Environment]::NewLine)
+if (-not $code.Contains('private void RouteNavigationMouseWheel(')) {
     $code = $code.Replace($bottomNavMarker,$wheelHandler + $bottomNavMarker)
+}
+$initializeMarker = '        InitializeComponent();'
+if (-not $code.Contains('AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')) {
+    if (-not $code.Contains($initializeMarker)) { throw 'Không tìm thấy InitializeComponent để gắn wheel handler.' }
+    $code = $code.Replace($initializeMarker,
+        $initializeMarker + [Environment]::NewLine +
+        '        AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')
 }
 
 Set-Content -Path $codePath -Value $code -Encoding utf8
@@ -550,7 +570,7 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.2',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
