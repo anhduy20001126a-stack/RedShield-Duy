@@ -14,6 +14,7 @@ $safeTests = Get-Content -Raw '.\src-overrides\OfficeEngine\engine\office_batch_
 [xml]$null = $app
 [xml]$null = $main
 [xml]$project = $projectText
+[xml]$mainDocument = $main
 
 $authorGroup = $project.SelectSingleNode('/Project/PropertyGroup[@Label="RED SHIELD Author Metadata"]')
 if ($null -eq $authorGroup) { throw 'Assembly author metadata group is missing.' }
@@ -46,18 +47,22 @@ if (-not $main.Contains('Background="Transparent"')) {
     throw 'WPF DUY wordmark must not have a filled background tile.'
 }
 
-if (-not $main.Contains('AutomationProperties.AutomationId="NavScrollViewer"') -or
-    -not $main.Contains('PreviewMouseWheel="NavScrollViewer_PreviewMouseWheel"') -or
-    -not $main.Contains('VerticalScrollBarVisibility="Auto"')) {
-    throw 'Sidebar must use a vertical scroll viewer with a mouse-wheel handler.'
+$navScrollNode = $mainDocument.SelectSingleNode("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']")
+if ($null -eq $navScrollNode -or
+    $navScrollNode.GetAttribute('PreviewMouseWheel') -ne 'NavScrollViewer_PreviewMouseWheel' -or
+    $navScrollNode.GetAttribute('VerticalScrollBarVisibility') -ne 'Auto' -or
+    $navScrollNode.GetAttribute('CanContentScroll') -ne 'False') {
+    throw 'Sidebar must use a vertical scroll viewer with pixel scrolling and a mouse-wheel handler.'
 }
 if (-not $mainCode.Contains('private void NavScrollViewer_PreviewMouseWheel(') -or
     -not $mainCode.Contains('ScrollToVerticalOffset') -or
     -not $mainCode.Contains('e.Handled = true;')) {
     throw 'Sidebar mouse-wheel scrolling handler is incomplete.'
 }
-if (-not $main.Contains('Text="Microsoft Defender" FontSize="12" FontWeight="Bold" Foreground="#F2EBFF"') -or
-    -not $main.Contains('Text="00:00:00" FontSize="11" FontWeight="Bold" Foreground="#DCC4FF"')) {
+$defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
+$elapsedLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanElapsedText']")
+if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '#F2EBFF' -or
+    $null -eq $elapsedLabel -or $elapsedLabel.GetAttribute('Foreground') -ne '#DCC4FF') {
     throw 'Dark-on-dark sidebar or scan timer contrast must be corrected.'
 }
 
