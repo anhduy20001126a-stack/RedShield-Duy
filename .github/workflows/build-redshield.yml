@@ -1256,11 +1256,14 @@ jobs:
           public static class RedShieldWheelInput {
             [DllImport("user32.dll", SetLastError=true)]
             public static extern bool SetCursorPos(int X, int Y);
+            [DllImport("user32.dll", SetLastError=true)]
+            public static extern bool SetForegroundWindow(IntPtr hWnd);
             [DllImport("user32.dll", EntryPoint="mouse_event")]
             public static extern void MouseEvent(uint flags, uint dx, uint dy, uint data, UIntPtr extraInfo);
             public static void WheelDown() => MouseEvent(0x0800, 0, 0, 0xFFFFFF88, UIntPtr.Zero);
           }
           '@
+          [RedShieldWheelInput]::SetForegroundWindow($mainHandle) | Out-Null
           $navBounds = $navScrollElement.Current.BoundingRectangle
           $wheelX = [int]($navBounds.Left + ($navBounds.Width * 0.35))
           $wheelY = [int]($navBounds.Top + ($navBounds.Height * 0.55))
