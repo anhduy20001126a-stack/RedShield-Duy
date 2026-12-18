@@ -14,6 +14,8 @@ $safeTests = Get-Content -Raw '.\src-overrides\OfficeEngine\engine\office_batch_
 [xml]$null = $app
 [xml]$null = $main
 [xml]$project = $projectText
+[xml]$mainDocument = $main
+[xml]$appDocument = $app
 
 $authorGroup = $project.SelectSingleNode('/Project/PropertyGroup[@Label="RED SHIELD Author Metadata"]')
 if ($null -eq $authorGroup) { throw 'Assembly author metadata group is missing.' }
@@ -26,9 +28,9 @@ if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy' 
     throw 'Assembly publisher/author metadata must identify Nguyễn Anh Duy.'
 }
 if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or
-    -not $installer.Contains('AppVersion=4.4.1') -or
-    -not $projectText.Contains('<Version>4.4.1</Version>')) {
-    throw 'Installer or assembly version metadata is not 4.4.1.'
+    -not $installer.Contains('AppVersion=4.4.2') -or
+    -not $projectText.Contains('<Version>4.4.2</Version>')) {
+    throw 'Installer or assembly version metadata is not 4.4.2.'
 }
 if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShield_2.0.ico').Length -lt 500) {
     throw 'DUY application icon is missing or unexpectedly small.'
@@ -38,16 +40,46 @@ if (-not $installer.Contains('Name: "{autodesktop}\DUY"')) {
     throw 'Desktop shortcut caption must be DUY.'
 }
 $brandScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.4-product-rework.ps1'
-if (-not $brandScript.Contains('Transparent canvas') -or
-    -not $brandScript.Contains('Black letter fill with a clean violet stroke')) {
+if (-not $brandScript.Contains('Keep the full canvas transparent') -or
+    -not $brandScript.Contains('Two crisp violet outline layers')) {
     throw 'Transparent DUY wordmark generation is missing.'
+}
+foreach ($logoToken in @('Arial Black','#8F52EA','#E2C9FF','#080511')) {
+    if (-not $brandScript.Contains($logoToken)) { throw "Refined DUY wordmark token is missing: $logoToken" }
 }
 if (-not $main.Contains('Background="Transparent"')) {
     throw 'WPF DUY wordmark must not have a filled background tile.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.4.1','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
-    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.1 product element: $expected" }
+$navScrollNode = $mainDocument.SelectSingleNode("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']")
+if ($null -eq $navScrollNode -or
+    $navScrollNode.GetAttribute('PreviewMouseWheel') -ne 'NavScrollViewer_PreviewMouseWheel' -or
+    $navScrollNode.GetAttribute('VerticalScrollBarVisibility') -ne 'Auto' -or
+    $navScrollNode.GetAttribute('CanContentScroll') -ne 'False') {
+    throw 'Sidebar must use a vertical scroll viewer with pixel scrolling and a mouse-wheel handler.'
+}
+if (-not $mainCode.Contains('private void NavScrollViewer_PreviewMouseWheel(') -or
+    -not $mainCode.Contains('ScrollToVerticalOffset') -or
+    -not $mainCode.Contains('e.Handled = true;')) {
+    throw 'Sidebar mouse-wheel scrolling handler is incomplete.'
+}
+$scrollBarStyle = $appDocument.SelectSingleNode("//*[local-name()='Style' and @TargetType='{x:Type ScrollBar}']")
+if ($null -eq $scrollBarStyle -or
+    -not $scrollBarStyle.OuterXml.Contains('ControlTemplate') -or
+    -not $scrollBarStyle.OuterXml.Contains('PART_Track') -or
+    -not $scrollBarStyle.OuterXml.Contains('#A36BFF') -or
+    -not $scrollBarStyle.OuterXml.Contains('#1A1227')) {
+    throw 'Scrollbars must use the custom dark-violet track and thumb template.'
+}
+$defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
+$elapsedLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanElapsedText']")
+if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '#F2EBFF' -or
+    $null -eq $elapsedLabel -or $elapsedLabel.GetAttribute('Foreground') -ne '#DCC4FF') {
+    throw 'Dark-on-dark sidebar or scan timer contrast must be corrected.'
+}
+
+foreach ($expected in @('KHÁNG SINH VIRUS 4.4.2','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
+    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.2 product element: $expected" }
 }
 if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not (Test-Path '.\Wpf\MainWindowChrome.cs') -or -not $chrome.Contains('MinimizeMainWindow_Click') -or -not $chrome.Contains('CloseMainWindow_Click') -or -not $chrome.Contains('WindowDragSurface_MouseLeftButtonDown')) { throw 'Custom title-bar controls must survive removal of the inline AI/PC partial.' }
@@ -67,7 +99,7 @@ foreach ($removed in @('AppUsageService','OpenAiDefenseInline_Click','OpenPcCent
 foreach ($path in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs','.\Wpf\Services\AiDefenseService.cs',
     '.\Wpf\Services\AppUsageService.cs','.\Wpf\Services\PcDiagnosticsService.cs','.\Wpf\Services\SafeCacheCleanupService.cs')) {
-    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.1 build: $path" }
+    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.2 build: $path" }
 }
 
 if ($mainCode.Contains('LicenseService') -or $mainCode.Contains('LicenseStatusSnapshot') -or
@@ -152,4 +184,4 @@ foreach ($expected in @(
     if (-not $main.Contains($expected)) { throw "Core workspace requirement missing: $expected" }
 }
 
-Write-Host 'KHÁNG SINH VIRUS 4.4.1 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'
+Write-Host 'KHÁNG SINH VIRUS 4.4.2 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'

@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.4.1 · Office Repair Windows x64
+name: Build KHÁNG SINH VIRUS 4.4.2 · Office Repair Windows x64
 
 on:
   push:
@@ -1240,9 +1240,23 @@ jobs:
               [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
             return $uiRoot.FindFirst($treeScope, $condition)
           }
-          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice')) {
+          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice','NavScrollViewer')) {
             if ($null -eq (& $findById $requiredId)) { throw "Required product navigation control missing: $requiredId" }
           }
+          $navScrollElement = & $findById 'NavScrollViewer'
+          $navScrollPattern = $navScrollElement.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+          if (-not $navScrollPattern.Current.VerticallyScrollable) {
+            throw 'Sidebar navigation does not expose vertical scrolling when its items overflow.'
+          }
+          $initialNavScroll = $navScrollPattern.Current.VerticalScrollPercent
+          $navScrollPattern.ScrollVertical([System.Windows.Automation.ScrollAmount]::LargeIncrement)
+          Start-Sleep -Milliseconds 350
+          $advancedNavScroll = $navScrollPattern.Current.VerticalScrollPercent
+          if ($advancedNavScroll -le $initialNavScroll) {
+            throw 'Sidebar navigation scroll offset did not advance.'
+          }
+          Write-Host ("Sidebar scrolling passed: {0:N1}% -> {1:N1}%" -f $initialNavScroll,$advancedNavScroll)
+          $navScrollPattern.ScrollVertical([System.Windows.Automation.ScrollAmount]::NoAmount)
           foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
             if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
           }
@@ -1268,7 +1282,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.4.1-Transparent-DUY-UI-debug
+          name: KHANG-SINH-VIRUS-4.4.2-Scrollable-Menu-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1284,7 +1298,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.4.1'
+          $version = '4.4.2'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1359,7 +1373,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.1' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.2' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1374,7 +1388,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.4.1 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.4.2 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
