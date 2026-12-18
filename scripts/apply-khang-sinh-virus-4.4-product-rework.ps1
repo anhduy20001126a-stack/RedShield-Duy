@@ -208,6 +208,10 @@ Set-StyleSetter $appXml 'ListBox' 'Background' '#171020'
 Set-StyleSetter $appXml 'ToolTip' 'Background' '#2A1B3D'
 Set-StyleSetter $appXml 'ToolTip' 'Foreground' '#F2ECFF'
 Set-StyleSetter $appXml 'Card' 'Background' '#1A1227'
+Set-StyleSetter $appXml 'NavButton' 'MinHeight' '40'
+Set-StyleSetter $appXml 'NavButton' 'Padding' '11,8'
+Set-StyleSetter $appXml 'NavButton' 'Margin' '0,0,0,3'
+
 # Give every page and sidebar ScrollViewer a custom dark-violet scrollbar template.
 $scrollBarXaml = @'
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -229,7 +233,7 @@ $scrollBarXaml = @'
               <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False" IsTabStop="False"/>
             </Track.DecreaseRepeatButton>
             <Track.Thumb>
-              <Thumb Background="{TemplateBinding Foreground}" MinHeight="26">
+              <Thumb Background="{TemplateBinding Foreground}" MinHeight="24">
                 <Thumb.Template>
                   <ControlTemplate TargetType="{x:Type Thumb}">
                     <Border x:Name="ThumbBorder" Background="{TemplateBinding Background}" CornerRadius="4" Margin="1"/>
@@ -252,10 +256,10 @@ $scrollBarXaml = @'
         </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="Orientation" Value="Vertical">
-            <Setter Property="Width" Value="8"/>
+            <Setter Property="Width" Value="6"/>
           </Trigger>
           <Trigger Property="Orientation" Value="Horizontal">
-            <Setter Property="Height" Value="8"/>
+            <Setter Property="Height" Value="6"/>
           </Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
@@ -274,22 +278,26 @@ foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
 $appXml.Save((Resolve-Path $appPath))
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
-# Transparent DUY wordmark inside the app too: no filled tile behind the letters.
+# Use one fitted transparent image for both title-bar and sidebar branding.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','42'); $smallLogo.SetAttribute('Height','28')
+    $smallLogo.SetAttribute('Width','40'); $smallLogo.SetAttribute('Height','22')
     $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
     $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
-    while ($smallLogo.HasChildNodes) { [void]$smallLogo.RemoveChild($smallLogo.FirstChild) }
-    Set-LogoText $mainXml $smallLogo '10'
+    Set-LogoImage $mainXml $smallLogo '38' '18'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Width','74'); $largeLogo.SetAttribute('Height','45')
+    $largeLogo.SetAttribute('Width','68'); $largeLogo.SetAttribute('Height','32')
     $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
     $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
-    while ($largeLogo.HasChildNodes) { [void]$largeLogo.RemoveChild($largeLogo.FirstChild) }
-    Set-LogoText $mainXml $largeLogo '18'
+    Set-LogoImage $mainXml $largeLogo '66' '29'
+    $sidebarHeaderGrid = $largeLogo.ParentNode
+    $firstColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
+    if ($null -eq $firstColumn) { throw 'Không tìm thấy cột logo trong tiêu đề menu.' }
+    $firstColumn.SetAttribute('Width','76')
+    $brandTitle = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='StackPanel' and @Grid.Column='1']")
+    if ($null -ne $brandTitle) { $brandTitle.SetAttribute('Margin','8,0,0,0') }
 }
 
 # Make the full sidebar navigation a real vertical ScrollViewer and route wheel input to it.
@@ -310,7 +318,7 @@ $navScroll.SetAttribute('CanContentScroll','False')
 $navScroll.SetAttribute('PanningMode','VerticalOnly')
 $navScroll.SetAttribute('Focusable','True')
 $navScroll.SetAttribute('AutomationProperties.AutomationId','NavScrollViewer')
-$navScroll.SetAttribute('PreviewMouseWheel','NavScrollViewer_PreviewMouseWheel')
+
 $navParent.InsertBefore($navScroll,$navStack) | Out-Null
 [void]$navParent.RemoveChild($navStack)
 $navStack.RemoveAttribute('Grid.Row')
@@ -547,6 +555,13 @@ foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Install
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $project = Get-Content -Raw $projectPath
+$svgResourceMarker = '<Resource Include="..\Assets\RedShield-D.svg" Link="Assets\RedShield-D.svg" />'
+if (-not $project.Contains('Assets\DUY-Wordmark.png')) {
+    if (-not $project.Contains($svgResourceMarker)) { throw 'Không tìm thấy resource marker để đưa wordmark DUY vào WPF.' }
+    $project = $project.Replace($svgResourceMarker,
+        $svgResourceMarker + [Environment]::NewLine +
+        '    <Resource Include="Assets\DUY-Wordmark.png" />')
+}
 if ($project -match '<Version>[^<]+</Version>') {
     $project = [regex]::Replace($project,'<Version>[^<]+</Version>',"<Version>$Version</Version>",1)
 }
