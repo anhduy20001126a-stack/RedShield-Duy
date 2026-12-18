@@ -176,14 +176,15 @@ Set-StyleSetter $appXml 'Card' 'Background' '#1A1227'
 # Give all page and sidebar scrollbars a dark track and visible violet thumb.
 $scrollBarStyle = $appXml.CreateElement('Style',$appXml.DocumentElement.NamespaceURI)
 $scrollBarStyle.SetAttribute('TargetType','{x:Type ScrollBar}')
-foreach ($entry in @(
-    @('Background','#1A1227'),
-    @('Foreground','#9860EA'),
-    @('BorderBrush','#3B2A51')
-)) {
+$scrollBarSetters = @(
+    [pscustomobject]@{ Property = 'Background'; Value = '#1A1227' },
+    [pscustomobject]@{ Property = 'Foreground'; Value = '#9860EA' },
+    [pscustomobject]@{ Property = 'BorderBrush'; Value = '#3B2A51' }
+)
+foreach ($entry in $scrollBarSetters) {
     $setter = $appXml.CreateElement('Setter',$appXml.DocumentElement.NamespaceURI)
-    $setter.SetAttribute('Property',$entry[0])
-    $setter.SetAttribute('Value',$entry[1])
+    $setter.SetAttribute('Property',$entry.Property)
+    $setter.SetAttribute('Value',$entry.Value)
     [void]$scrollBarStyle.AppendChild($setter)
 }
 $appResources = $appXml.SelectSingleNode("//*[local-name()='Application.Resources']")
