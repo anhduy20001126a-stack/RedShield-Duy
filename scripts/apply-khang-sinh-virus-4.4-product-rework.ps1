@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.2'
+$Version = '4.4.3'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -77,43 +77,63 @@ function New-DuyApplicationIcon([string]$Path) {
     }
 }
 
-function Set-LogoText([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Size) {
+function New-DuyWordmarkPng([string]$Path) {
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = [System.Drawing.Bitmap]::new(420,160,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bitmap)
+    $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $png = [System.IO.MemoryStream]::new()
+    $family = $null
+    $format = $null
+    $glowPen = $null
+    $outlinePen = $null
+    $keylinePen = $null
+    $black = $null
+    try {
+        $g.Clear([System.Drawing.Color]::Transparent)
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+        try { $family = [System.Drawing.FontFamily]::new('Arial Black') }
+        catch { $family = [System.Drawing.FontFamily]::new('Arial') }
+        $format = [System.Drawing.StringFormat]::new()
+        $format.Alignment = [System.Drawing.StringAlignment]::Center
+        $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,[single]112,
+            [System.Drawing.RectangleF]::new(8,6,404,148),$format)
+
+        # Single clean wordmark: transparent canvas, black fill, violet outline and fine lavender edge.
+        $glowPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(90,143,82,234),18)
+        $outlinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,143,82,234),8)
+        $keylinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,226,201,255),2.2)
+        $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
+        foreach ($pen in @($glowPen,$outlinePen,$keylinePen)) {
+            $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+            $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+            $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        }
+        $g.DrawPath($glowPen,$letters)
+        $g.DrawPath($outlinePen,$letters)
+        $g.FillPath($black,$letters)
+        $g.DrawPath($keylinePen,$letters)
+        $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
+        [System.IO.File]::WriteAllBytes($Path,$png.ToArray())
+    } finally {
+        foreach ($item in @($black,$keylinePen,$outlinePen,$glowPen,$format,$family,$letters,$g,$bitmap,$png)) {
+            if ($null -ne $item) { $item.Dispose() }
+        }
+    }
+}
+
+function Set-LogoImage([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Width, [string]$Height) {
     $ns = $Xml.DocumentElement.NamespaceURI
-    $grid = $Xml.CreateElement('Grid',$ns)
-    $baseSize = [double]::Parse($Size,[Globalization.CultureInfo]::InvariantCulture)
-
-    # Outer violet halo, inner lavender keyline, and black letter fill.
-    $halo = $Xml.CreateElement('TextBlock',$ns)
-    $halo.SetAttribute('Text','DUY')
-    $halo.SetAttribute('FontFamily','Arial Black')
-    $halo.SetAttribute('FontSize',[string]($baseSize + 6))
-    $halo.SetAttribute('FontWeight','Black')
-    $halo.SetAttribute('Foreground','#8F52EA')
-    $halo.SetAttribute('HorizontalAlignment','Center')
-    $halo.SetAttribute('VerticalAlignment','Center')
-
-    $keyline = $Xml.CreateElement('TextBlock',$ns)
-    $keyline.SetAttribute('Text','DUY')
-    $keyline.SetAttribute('FontFamily','Arial Black')
-    $keyline.SetAttribute('FontSize',[string]($baseSize + 3))
-    $keyline.SetAttribute('FontWeight','Black')
-    $keyline.SetAttribute('Foreground','#E2C9FF')
-    $keyline.SetAttribute('HorizontalAlignment','Center')
-    $keyline.SetAttribute('VerticalAlignment','Center')
-
-    $fill = $Xml.CreateElement('TextBlock',$ns)
-    $fill.SetAttribute('Text','DUY')
-    $fill.SetAttribute('FontFamily','Arial Black')
-    $fill.SetAttribute('FontSize',$Size)
-    $fill.SetAttribute('FontWeight','Black')
-    $fill.SetAttribute('Foreground','#080511')
-    $fill.SetAttribute('HorizontalAlignment','Center')
-    $fill.SetAttribute('VerticalAlignment','Center')
-
-    [void]$grid.AppendChild($halo)
-    [void]$grid.AppendChild($keyline)
-    [void]$grid.AppendChild($fill)
-    [void]$Parent.AppendChild($grid)
+    while ($Parent.HasChildNodes) { [void]$Parent.RemoveChild($Parent.FirstChild) }
+    $image = $Xml.CreateElement('Image',$ns)
+    $image.SetAttribute('Source','pack://application:,,,/RedShield;component/Assets/DUY-Wordmark.png')
+    $image.SetAttribute('Stretch','Uniform')
+    $image.SetAttribute('Width',$Width)
+    $image.SetAttribute('Height',$Height)
+    $image.SetAttribute('SnapsToDevicePixels','True')
+    [void]$Parent.AppendChild($image)
 }
 
 $mainPath = '.\Wpf\MainWindow.xaml'
@@ -122,8 +142,13 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.2: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.3: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
+$wordmarkDirectory = Join-Path $PWD '.\Wpf\Assets'
+New-Item -ItemType Directory -Path $wordmarkDirectory -Force | Out-Null
+$wordmarkPath = Join-Path $wordmarkDirectory 'DUY-Wordmark.png'
+New-DuyWordmarkPng $wordmarkPath
+
 
 # Black-violet palette. Status colors remain semantic; product accents become purple.
 $palette = [ordered]@{
@@ -183,6 +208,10 @@ Set-StyleSetter $appXml 'ListBox' 'Background' '#171020'
 Set-StyleSetter $appXml 'ToolTip' 'Background' '#2A1B3D'
 Set-StyleSetter $appXml 'ToolTip' 'Foreground' '#F2ECFF'
 Set-StyleSetter $appXml 'Card' 'Background' '#1A1227'
+Set-StyleSetter $appXml 'NavButton' 'MinHeight' '40'
+Set-StyleSetter $appXml 'NavButton' 'Padding' '11,8'
+Set-StyleSetter $appXml 'NavButton' 'Margin' '0,0,0,3'
+
 # Give every page and sidebar ScrollViewer a custom dark-violet scrollbar template.
 $scrollBarXaml = @'
 <Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
@@ -204,7 +233,7 @@ $scrollBarXaml = @'
               <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False" IsTabStop="False"/>
             </Track.DecreaseRepeatButton>
             <Track.Thumb>
-              <Thumb Background="{TemplateBinding Foreground}" MinHeight="26">
+              <Thumb Background="{TemplateBinding Foreground}" MinHeight="24">
                 <Thumb.Template>
                   <ControlTemplate TargetType="{x:Type Thumb}">
                     <Border x:Name="ThumbBorder" Background="{TemplateBinding Background}" CornerRadius="4" Margin="1"/>
@@ -227,10 +256,10 @@ $scrollBarXaml = @'
         </Grid>
         <ControlTemplate.Triggers>
           <Trigger Property="Orientation" Value="Vertical">
-            <Setter Property="Width" Value="8"/>
+            <Setter Property="Width" Value="6"/>
           </Trigger>
           <Trigger Property="Orientation" Value="Horizontal">
-            <Setter Property="Height" Value="8"/>
+            <Setter Property="Height" Value="6"/>
           </Trigger>
         </ControlTemplate.Triggers>
       </ControlTemplate>
@@ -249,22 +278,30 @@ foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
 $appXml.Save((Resolve-Path $appPath))
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
-# Transparent DUY wordmark inside the app too: no filled tile behind the letters.
+# Use one fitted transparent image for both title-bar and sidebar branding.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','42'); $smallLogo.SetAttribute('Height','28')
+    $smallLogo.SetAttribute('Width','40'); $smallLogo.SetAttribute('Height','22')
     $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
     $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
-    while ($smallLogo.HasChildNodes) { [void]$smallLogo.RemoveChild($smallLogo.FirstChild) }
-    Set-LogoText $mainXml $smallLogo '10'
+    Set-LogoImage $mainXml $smallLogo '38' '18'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Width','74'); $largeLogo.SetAttribute('Height','45')
+    $largeLogo.SetAttribute('Width','68'); $largeLogo.SetAttribute('Height','32')
     $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
     $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
-    while ($largeLogo.HasChildNodes) { [void]$largeLogo.RemoveChild($largeLogo.FirstChild) }
-    Set-LogoText $mainXml $largeLogo '18'
+    Set-LogoImage $mainXml $largeLogo '66' '29'
+    $sidebarHeaderGrid = $largeLogo.ParentNode
+    $firstColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
+    if ($null -eq $firstColumn) { throw 'Không tìm thấy cột logo trong tiêu đề menu.' }
+    $firstColumn.SetAttribute('Width','76')
+    $brandTitle = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='StackPanel' and @Grid.Column='1']")
+    if ($null -ne $brandTitle) { $brandTitle.SetAttribute('Margin','8,0,0,0') }
+    $sidebarHeader = $sidebarHeaderGrid.ParentNode
+    if ($null -ne $sidebarHeader -and $sidebarHeader.LocalName -eq 'StackPanel') {
+        $sidebarHeader.SetAttribute('Margin','2,0,0,18')
+    }
 }
 
 # Make the full sidebar navigation a real vertical ScrollViewer and route wheel input to it.
@@ -285,7 +322,7 @@ $navScroll.SetAttribute('CanContentScroll','False')
 $navScroll.SetAttribute('PanningMode','VerticalOnly')
 $navScroll.SetAttribute('Focusable','True')
 $navScroll.SetAttribute('AutomationProperties.AutomationId','NavScrollViewer')
-$navScroll.SetAttribute('PreviewMouseWheel','NavScrollViewer_PreviewMouseWheel')
+
 $navParent.InsertBefore($navScroll,$navStack) | Out-Null
 [void]$navParent.RemoveChild($navStack)
 $navStack.RemoveAttribute('Grid.Row')
@@ -305,6 +342,18 @@ $navAutomationIds = @{
 foreach ($tag in $navAutomationIds.Keys) {
     $navButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Tag='$tag']")
     if ($null -ne $navButton) { $navButton.SetAttribute('AutomationProperties.AutomationId',$navAutomationIds[$tag]) }
+}
+
+# Compact the duplicated Defender engine card so more navigation fits without scrolling.
+$engineCard = $mainXml.SelectSingleNode("//*[local-name()='Border' and .//*[local-name()='TextBlock' and @Text='ENGINE QUÉT']]")
+if ($null -ne $engineCard) {
+    $engineCard.SetAttribute('Padding','9,6')
+    $engineCard.SetAttribute('Margin','0,4,0,6')
+    $engineCard.SetAttribute('CornerRadius','9')
+    $engineDescription = $engineCard.SelectSingleNode(".//*[local-name()='TextBlock' and @Text='Tận dụng engine bảo vệ có sẵn trong Windows.']")
+    if ($null -ne $engineDescription -and $null -ne $engineDescription.ParentNode) {
+        [void]$engineDescription.ParentNode.RemoveChild($engineDescription)
+    }
 }
 
 # Correct two dark-on-dark labels found in the shipped scan/sidebar screen.
@@ -471,22 +520,42 @@ foreach ($replacement in $brandCodeReplacements) {
 }
 
 $wheelHandler = @'
-    private void NavScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+    private void RouteNavigationMouseWheel(object sender, MouseWheelEventArgs e)
     {
-        if (sender is not ScrollViewer viewer) return;
-        if (viewer.ScrollableHeight <= 0) return;
-
-        var rows = e.Delta / 120.0;
-        var nextOffset = viewer.VerticalOffset - (rows * 54.0);
-        viewer.ScrollToVerticalOffset(Math.Clamp(nextOffset, 0.0, viewer.ScrollableHeight));
+        // Capture handled preview events at the window level, but only while the pointer is over the sidebar menu.
+        if (NavScrollViewer is null || !NavScrollViewer.IsMouseOver) return;
         e.Handled = true;
+
+        var scrollableHeight = NavScrollViewer.ScrollableHeight;
+        if (scrollableHeight <= 0) return;
+
+        var wheelLines = SystemParameters.WheelScrollLines;
+        if (wheelLines <= 0) wheelLines = 3;
+        wheelLines = Math.Min(wheelLines, 8);
+        var notches = e.Delta / 120.0;
+        var distance = notches * wheelLines * 30.0;
+        var nextOffset = Math.Clamp(
+            NavScrollViewer.VerticalOffset - distance,
+            0.0,
+            scrollableHeight);
+        NavScrollViewer.ScrollToVerticalOffset(nextOffset);
     }
 
 '@
 $bottomNavMarker = '    private void BottomNav_Click(object sender, RoutedEventArgs e)'
 if (-not $code.Contains($bottomNavMarker)) { throw 'Không tìm thấy BottomNav_Click để gắn cuộn menu.' }
-if (-not $code.Contains('NavScrollViewer_PreviewMouseWheel')) {
+
+# Remove the old control-level handler; the window-level hook also receives already-handled preview events.
+$code = [regex]::Replace($code,'(?s)\s*private void NavScrollViewer_PreviewMouseWheel\(object sender, MouseWheelEventArgs e\)\s*\{.*?\r?\n    \}\s*',[Environment]::NewLine)
+if (-not $code.Contains('private void RouteNavigationMouseWheel(')) {
     $code = $code.Replace($bottomNavMarker,$wheelHandler + $bottomNavMarker)
+}
+$initializeMarker = '        InitializeComponent();'
+if (-not $code.Contains('AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')) {
+    if (-not $code.Contains($initializeMarker)) { throw 'Không tìm thấy InitializeComponent để gắn wheel handler.' }
+    $code = $code.Replace($initializeMarker,
+        $initializeMarker + [Environment]::NewLine +
+        '        AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')
 }
 
 Set-Content -Path $codePath -Value $code -Encoding utf8
@@ -517,11 +586,18 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.3',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $project = Get-Content -Raw $projectPath
+$svgResourceMarker = '<Resource Include="..\Assets\RedShield-D.svg" Link="Assets\RedShield-D.svg" />'
+if (-not $project.Contains('Assets\DUY-Wordmark.png')) {
+    if (-not $project.Contains($svgResourceMarker)) { throw 'Không tìm thấy resource marker để đưa wordmark DUY vào WPF.' }
+    $project = $project.Replace($svgResourceMarker,
+        $svgResourceMarker + [Environment]::NewLine +
+        '    <Resource Include="Assets\DUY-Wordmark.png" />')
+}
 if ($project -match '<Version>[^<]+</Version>') {
     $project = [regex]::Replace($project,'<Version>[^<]+</Version>',"<Version>$Version</Version>",1)
 }
@@ -566,8 +642,8 @@ if ($finalMain.Contains('AI Defense') -or $finalMain.Contains('Trung tâm PC') -
 if ($finalCode.Contains('LicenseService') -or $finalCode.Contains('EnsureLicensed') -or $finalCode.Contains('LicenseStatusSnapshot')) {
     throw 'Không được đưa cơ chế kích hoạt hoặc hết hạn trở lại.'
 }
-if (-not $finalMain.Contains('DUY') -or -not $finalMain.Contains('Sửa lỗi Office') -or -not $finalApp.Contains('#A36BFF') -or -not $finalMain.Contains('NavScrollViewer_PreviewMouseWheel')) {
-    throw 'Nhận diện DUY hoặc giao diện đen-tím chưa được áp dụng.'
+if (-not $finalMain.Contains('DUY-Wordmark.png') -or -not $finalMain.Contains('Sửa lỗi Office') -or -not $finalApp.Contains('#A36BFF') -or -not $finalMain.Contains('NavScrollViewer') -or -not $finalCode.Contains('RouteNavigationMouseWheel') -or -not $finalCode.Contains('AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')) {
+    throw 'Nhận diện DUY hoặc xử lý cuộn menu không được áp dụng đầy đủ.'
 }
 if (-not $finalCode.Contains('clean.OriginalsDeleted') -or -not $finalCode.Contains('clean.OriginalsRetained')) {
     throw 'Tổng kết xóa/giữ tệp gốc chưa được đưa lên giao diện.'
