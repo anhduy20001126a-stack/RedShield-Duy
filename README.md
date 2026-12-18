@@ -6,7 +6,7 @@ KHÁNG SINH VIRUS 4.4.2 tập trung vào hai nhóm công việc thực tế trê
 
 ## Điểm mới trong 4.4.2
 
-- **Menu cuộn bằng bánh xe chuột:** danh sách điều hướng nằm trong ScrollViewer riêng, thanh cuộn tím mảnh; vùng nội dung chính vẫn cuộn độc lập.
+- **Menu cuộn bằng bánh xe chuột:** danh sách điều hướng nằm trong ScrollViewer riêng; cuộn dọc bằng bánh xe và các thanh cuộn trong ứng dụng dùng tông tím trên nền tối, độc lập với vùng nội dung chính.
 - **Tăng độ rõ của DUY:** icon nhiều kích cỡ (16/32/48/256 px), nền alpha trong suốt, chữ đen với hai lớp viền tím; logo trong ứng dụng dùng viền tím rõ thay vì chỉ đổ bóng mờ.
 - **Sửa tương phản:** tên Microsoft Defender và đồng hồ quét được đổi sang màu sáng để không chìm trên nền tối.
 - **Biểu tượng trong suốt:** chỉ còn chữ DUY màu đen, viền tím, không có nền vuông hay ô trắng; shortcut trên Desktop mang tên DUY để hình nền được nhìn xuyên qua.
