@@ -173,23 +173,66 @@ Set-StyleSetter $appXml 'ListBox' 'Background' '#171020'
 Set-StyleSetter $appXml 'ToolTip' 'Background' '#2A1B3D'
 Set-StyleSetter $appXml 'ToolTip' 'Foreground' '#F2ECFF'
 Set-StyleSetter $appXml 'Card' 'Background' '#1A1227'
-# Give all page and sidebar scrollbars a dark track and visible violet thumb.
-$scrollBarStyle = $appXml.CreateElement('Style',$appXml.DocumentElement.NamespaceURI)
-$scrollBarStyle.SetAttribute('TargetType','{x:Type ScrollBar}')
-$scrollBarSetters = @(
-    [pscustomobject]@{ Property = 'Background'; Value = '#1A1227' },
-    [pscustomobject]@{ Property = 'Foreground'; Value = '#9860EA' },
-    [pscustomobject]@{ Property = 'BorderBrush'; Value = '#3B2A51' }
-)
-foreach ($entry in $scrollBarSetters) {
-    $setter = $appXml.CreateElement('Setter',$appXml.DocumentElement.NamespaceURI)
-    $setter.SetAttribute('Property',$entry.Property)
-    $setter.SetAttribute('Value',$entry.Value)
-    [void]$scrollBarStyle.AppendChild($setter)
-}
+# Give every page and sidebar ScrollViewer a custom dark-violet scrollbar template.
+$scrollBarXaml = @'
+<Style xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+       TargetType="{x:Type ScrollBar}">
+  <Setter Property="Background" Value="#1A1227"/>
+  <Setter Property="Foreground" Value="#A36BFF"/>
+  <Setter Property="BorderBrush" Value="#3B2A51"/>
+  <Setter Property="Template">
+    <Setter.Value>
+      <ControlTemplate TargetType="{x:Type ScrollBar}">
+        <Grid Background="Transparent" SnapsToDevicePixels="True">
+          <Border Background="{TemplateBinding Background}" CornerRadius="4" Margin="1"/>
+          <Track x:Name="PART_Track"
+                 Orientation="{TemplateBinding Orientation}"
+                 IsDirectionReversed="True"
+                 Focusable="False">
+            <Track.DecreaseRepeatButton>
+              <RepeatButton Command="{x:Static ScrollBar.PageUpCommand}" Opacity="0" Focusable="False" IsTabStop="False"/>
+            </Track.DecreaseRepeatButton>
+            <Track.Thumb>
+              <Thumb Background="{TemplateBinding Foreground}" MinHeight="26">
+                <Thumb.Template>
+                  <ControlTemplate TargetType="{x:Type Thumb}">
+                    <Border x:Name="ThumbBorder" Background="{TemplateBinding Background}" CornerRadius="4" Margin="1"/>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True">
+                        <Setter TargetName="ThumbBorder" Property="Background" Value="#DCC4FF"/>
+                      </Trigger>
+                      <Trigger Property="IsDragging" Value="True">
+                        <Setter TargetName="ThumbBorder" Property="Background" Value="#E9DAFF"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Thumb.Template>
+              </Thumb>
+            </Track.Thumb>
+            <Track.IncreaseRepeatButton>
+              <RepeatButton Command="{x:Static ScrollBar.PageDownCommand}" Opacity="0" Focusable="False" IsTabStop="False"/>
+            </Track.IncreaseRepeatButton>
+          </Track>
+        </Grid>
+        <ControlTemplate.Triggers>
+          <Trigger Property="Orientation" Value="Vertical">
+            <Setter Property="Width" Value="8"/>
+          </Trigger>
+          <Trigger Property="Orientation" Value="Horizontal">
+            <Setter Property="Height" Value="8"/>
+          </Trigger>
+        </ControlTemplate.Triggers>
+      </ControlTemplate>
+    </Setter.Value>
+  </Setter>
+</Style>
+'@
+$scrollBarDocument = [System.Xml.XmlDocument]::new()
+$scrollBarDocument.LoadXml($scrollBarXaml)
 $appResources = $appXml.SelectSingleNode("//*[local-name()='Application.Resources']")
 if ($null -eq $appResources) { throw 'Không tìm thấy Application.Resources để tạo kiểu thanh cuộn.' }
-[void]$appResources.AppendChild($scrollBarStyle)
+[void]$appResources.AppendChild($appXml.ImportNode($scrollBarDocument.DocumentElement,$true))
 foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
     if ($attribute.LocalName -eq 'Background' -and $attribute.Value -eq '#FFFFFF') { $attribute.Value = '#1A1227' }
 }
