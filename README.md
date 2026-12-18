@@ -10,7 +10,7 @@ KHÁNG SINH VIRUS 4.4.3 tập trung vào hai nhóm công việc thực tế trê
 - **Menu cuộn bằng bánh xe thật:** sự kiện PreviewMouseWheel được bắt ở cấp cửa sổ với `handledEventsToo`, sau đó chỉ chuyển tới menu khi con trỏ nằm trên sidebar. Control con không thể âm thầm nuốt sự kiện khiến phần menu đứng yên.
 - **Thanh cuộn gọn hơn:** track/thumb tím mảnh 6 px, giảm chiều cao và khoảng cách các mục điều hướng, thu gọn thẻ trạng thái Defender ở sidebar.
 - **Kiểm thử cuộn trên Windows:** smoke test đưa con trỏ vào sidebar và phát sự kiện bánh xe chuột Windows thật, xác nhận phần trăm cuộn thay đổi trước khi phát hành.
-- **Giao diện đen–tím và miễn phí trọn đời:** giữ nguyên định hướng của 4.4.2; không có AI Defense, PC Center hay phí kích hoạt.
+- **Giao diện đen–tím và miễn phí trọn đời:** giữ định hướng từ bản 4.4.2; không có AI Defense, PC Center hay phí kích hoạt.
 - **Tập trung tính năng:** giữ Dashboard, Quét virus, Sửa lỗi Office, Bảo mật Windows, Khu cách ly và Nhật ký.
 - **Xử lý macro theo nguyên tắc xác minh trước khi xóa:** nếu file có VBA và engine tạo được bản sạch, mở lại kiểm tra thành công, không còn VBA/XLM/ActiveX/Custom UI/chữ ký/OLE được nhận diện và dấu vân tay file gốc không thay đổi, chương trình mới xóa file gốc.
 - **Giữ file khi không an toàn:** file lỗi, không đọc/ghi được, bản sạch không vượt qua xác minh, file có XLM/OLE cần xử lý riêng hoặc file gốc thay đổi trong lúc quét sẽ được giữ nguyên.
