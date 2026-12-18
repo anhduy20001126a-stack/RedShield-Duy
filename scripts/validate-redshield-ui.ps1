@@ -44,6 +44,9 @@ if (-not $brandScript.Contains('Keep the full canvas transparent') -or
     -not $brandScript.Contains('Two crisp violet outline layers')) {
     throw 'Transparent DUY wordmark generation is missing.'
 }
+foreach ($logoToken in @('Arial Black','#8F52EA','#E2C9FF','#080511')) {
+    if (-not $brandScript.Contains($logoToken)) { throw "Refined DUY wordmark token is missing: $logoToken" }
+}
 if (-not $main.Contains('Background="Transparent"')) {
     throw 'WPF DUY wordmark must not have a filled background tile.'
 }
