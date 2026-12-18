@@ -26,15 +26,15 @@ function New-DuyApplicationIcon([string]$Path) {
                 $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
                 $format.Alignment = [System.Drawing.StringAlignment]::Center
                 $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-                $fontSize = [single]($size * 0.31)
-                $bounds = [System.Drawing.RectangleF]::new([single]($size * 0.015),[single]($size * 0.22),[single]($size * 0.97),[single]($size * 0.58))
+                $fontSize = [single]($size * 0.36)
+                $bounds = [System.Drawing.RectangleF]::new([single]($size * 0.015),[single]($size * 0.24),[single]($size * 0.97),[single]($size * 0.52))
                 $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,$fontSize,$bounds,$format)
 
                 # Two crisp violet outline layers around a near-black fill; no tile, badge or card.
                 $outerWidth = [single][Math]::Max(1.1,($size * 0.052))
                 $innerWidth = [single][Math]::Max(0.55,($size * 0.018))
                 $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,142,82,235),$outerWidth)
-                $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,218,190,255),$innerWidth)
+                $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,232,213,255),$innerWidth)
                 $outerPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
                 $innerPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
                 $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
@@ -80,28 +80,38 @@ function New-DuyApplicationIcon([string]$Path) {
 function Set-LogoText([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Size) {
     $ns = $Xml.DocumentElement.NamespaceURI
     $grid = $Xml.CreateElement('Grid',$ns)
-    $outline = $Xml.CreateElement('TextBlock',$ns)
-    $outlineSize = [string]([double]::Parse($Size,[Globalization.CultureInfo]::InvariantCulture) + 2)
-    $outline.SetAttribute('Text','DUY')
-    $outline.SetAttribute('FontFamily','Segoe UI')
-    $outline.SetAttribute('FontSize',$outlineSize)
-    $outline.SetAttribute('FontWeight','Black')
-    $outline.SetAttribute('Foreground','#B17DFF')
-    $outline.SetAttribute('HorizontalAlignment','Center')
-    $outline.SetAttribute('VerticalAlignment','Center')
-    $outline.SetAttribute('TextOptions.TextFormattingMode','Display')
+    $baseSize = [double]::Parse($Size,[Globalization.CultureInfo]::InvariantCulture)
+
+    # Outer violet halo, inner lavender keyline, and black letter fill.
+    $halo = $Xml.CreateElement('TextBlock',$ns)
+    $halo.SetAttribute('Text','DUY')
+    $halo.SetAttribute('FontFamily','Arial Black')
+    $halo.SetAttribute('FontSize',[string]($baseSize + 6))
+    $halo.SetAttribute('FontWeight','Black')
+    $halo.SetAttribute('Foreground','#8F52EA')
+    $halo.SetAttribute('HorizontalAlignment','Center')
+    $halo.SetAttribute('VerticalAlignment','Center')
+
+    $keyline = $Xml.CreateElement('TextBlock',$ns)
+    $keyline.SetAttribute('Text','DUY')
+    $keyline.SetAttribute('FontFamily','Arial Black')
+    $keyline.SetAttribute('FontSize',[string]($baseSize + 3))
+    $keyline.SetAttribute('FontWeight','Black')
+    $keyline.SetAttribute('Foreground','#E2C9FF')
+    $keyline.SetAttribute('HorizontalAlignment','Center')
+    $keyline.SetAttribute('VerticalAlignment','Center')
 
     $fill = $Xml.CreateElement('TextBlock',$ns)
     $fill.SetAttribute('Text','DUY')
-    $fill.SetAttribute('FontFamily','Segoe UI')
+    $fill.SetAttribute('FontFamily','Arial Black')
     $fill.SetAttribute('FontSize',$Size)
     $fill.SetAttribute('FontWeight','Black')
     $fill.SetAttribute('Foreground','#080511')
     $fill.SetAttribute('HorizontalAlignment','Center')
     $fill.SetAttribute('VerticalAlignment','Center')
-    $fill.SetAttribute('TextOptions.TextFormattingMode','Display')
 
-    [void]$grid.AppendChild($outline)
+    [void]$grid.AppendChild($halo)
+    [void]$grid.AppendChild($keyline)
     [void]$grid.AppendChild($fill)
     [void]$Parent.AppendChild($grid)
 }
@@ -242,19 +252,19 @@ $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false
 # Transparent DUY wordmark inside the app too: no filled tile behind the letters.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','36'); $smallLogo.SetAttribute('Height','25')
+    $smallLogo.SetAttribute('Width','42'); $smallLogo.SetAttribute('Height','28')
     $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
     $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
     while ($smallLogo.HasChildNodes) { [void]$smallLogo.RemoveChild($smallLogo.FirstChild) }
-    Set-LogoText $mainXml $smallLogo '9'
+    Set-LogoText $mainXml $smallLogo '10'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Width','64'); $largeLogo.SetAttribute('Height','39')
+    $largeLogo.SetAttribute('Width','74'); $largeLogo.SetAttribute('Height','45')
     $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
     $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
     while ($largeLogo.HasChildNodes) { [void]$largeLogo.RemoveChild($largeLogo.FirstChild) }
-    Set-LogoText $mainXml $largeLogo '16'
+    Set-LogoText $mainXml $largeLogo '18'
 }
 
 # Make the full sidebar navigation a real vertical ScrollViewer and route wheel input to it.
