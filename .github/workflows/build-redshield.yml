@@ -1240,9 +1240,23 @@ jobs:
               [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
             return $uiRoot.FindFirst($treeScope, $condition)
           }
-          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice')) {
+          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice','NavScrollViewer')) {
             if ($null -eq (& $findById $requiredId)) { throw "Required product navigation control missing: $requiredId" }
           }
+          $navScrollElement = & $findById 'NavScrollViewer'
+          $navScrollPattern = $navScrollElement.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+          if (-not $navScrollPattern.Current.VerticallyScrollable) {
+            throw 'Sidebar navigation does not expose vertical scrolling when its items overflow.'
+          }
+          $initialNavScroll = $navScrollPattern.Current.VerticalScrollPercent
+          $navScrollPattern.ScrollVertical([System.Windows.Automation.ScrollAmount]::LargeIncrement)
+          Start-Sleep -Milliseconds 350
+          $advancedNavScroll = $navScrollPattern.Current.VerticalScrollPercent
+          if ($advancedNavScroll -le $initialNavScroll) {
+            throw 'Sidebar navigation scroll offset did not advance.'
+          }
+          Write-Host ("Sidebar scrolling passed: {0:N1}% -> {1:N1}%" -f $initialNavScroll,$advancedNavScroll)
+          $navScrollPattern.ScrollVertical([System.Windows.Automation.ScrollAmount]::NoAmount)
           foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
             if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
           }
