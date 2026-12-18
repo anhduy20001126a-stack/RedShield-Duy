@@ -15,6 +15,7 @@ $safeTests = Get-Content -Raw '.\src-overrides\OfficeEngine\engine\office_batch_
 [xml]$null = $main
 [xml]$project = $projectText
 [xml]$mainDocument = $main
+[xml]$appDocument = $app
 
 $authorGroup = $project.SelectSingleNode('/Project/PropertyGroup[@Label="RED SHIELD Author Metadata"]')
 if ($null -eq $authorGroup) { throw 'Assembly author metadata group is missing.' }
@@ -58,6 +59,12 @@ if (-not $mainCode.Contains('private void NavScrollViewer_PreviewMouseWheel(') -
     -not $mainCode.Contains('ScrollToVerticalOffset') -or
     -not $mainCode.Contains('e.Handled = true;')) {
     throw 'Sidebar mouse-wheel scrolling handler is incomplete.'
+}
+$scrollBarStyle = $appDocument.SelectSingleNode("//*[local-name()='Style' and @TargetType='{x:Type ScrollBar}']")
+if ($null -eq $scrollBarStyle -or
+    -not $scrollBarStyle.OuterXml.Contains('Value="#9860EA"') -or
+    -not $scrollBarStyle.OuterXml.Contains('Value="#1A1227"')) {
+    throw 'Scrollbars must use the dark-violet visual style.'
 }
 $defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
 $elapsedLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanElapsedText']")
