@@ -173,6 +173,22 @@ Set-StyleSetter $appXml 'ListBox' 'Background' '#171020'
 Set-StyleSetter $appXml 'ToolTip' 'Background' '#2A1B3D'
 Set-StyleSetter $appXml 'ToolTip' 'Foreground' '#F2ECFF'
 Set-StyleSetter $appXml 'Card' 'Background' '#1A1227'
+# Give all page and sidebar scrollbars a dark track and visible violet thumb.
+$scrollBarStyle = $appXml.CreateElement('Style',$appXml.DocumentElement.NamespaceURI)
+$scrollBarStyle.SetAttribute('TargetType','{x:Type ScrollBar}')
+foreach ($entry in @(
+    @('Background','#1A1227'),
+    @('Foreground','#9860EA'),
+    @('BorderBrush','#3B2A51')
+)) {
+    $setter = $appXml.CreateElement('Setter',$appXml.DocumentElement.NamespaceURI)
+    $setter.SetAttribute('Property',$entry[0])
+    $setter.SetAttribute('Value',$entry[1])
+    [void]$scrollBarStyle.AppendChild($setter)
+}
+$appResources = $appXml.SelectSingleNode("//*[local-name()='Application.Resources']")
+if ($null -eq $appResources) { throw 'Không tìm thấy Application.Resources để tạo kiểu thanh cuộn.' }
+[void]$appResources.AppendChild($scrollBarStyle)
 foreach ($attribute in @($appXml.SelectNodes('//@*'))) {
     if ($attribute.LocalName -eq 'Background' -and $attribute.Value -eq '#FFFFFF') { $attribute.Value = '#1A1227' }
 }
