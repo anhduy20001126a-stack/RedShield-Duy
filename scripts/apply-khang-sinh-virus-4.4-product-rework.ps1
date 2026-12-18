@@ -142,7 +142,7 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.2: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.3: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
 $wordmarkDirectory = Join-Path $PWD '.\Wpf\Assets'
 New-Item -ItemType Directory -Path $wordmarkDirectory -Force | Out-Null
@@ -299,6 +299,11 @@ if ($null -ne $largeLogo) {
     $brandTitle = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='StackPanel' and @Grid.Column='1']")
     if ($null -ne $brandTitle) { $brandTitle.SetAttribute('Margin','8,0,0,0') }
 }
+    $sidebarHeader = $sidebarHeaderGrid.ParentNode
+    if ($null -ne $sidebarHeader -and $sidebarHeader.LocalName -eq 'StackPanel') {
+        $sidebarHeader.SetAttribute('Margin','2,0,0,18')
+    }
+}
 
 # Make the full sidebar navigation a real vertical ScrollViewer and route wheel input to it.
 $navStack = $mainXml.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
@@ -338,6 +343,18 @@ $navAutomationIds = @{
 foreach ($tag in $navAutomationIds.Keys) {
     $navButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Tag='$tag']")
     if ($null -ne $navButton) { $navButton.SetAttribute('AutomationProperties.AutomationId',$navAutomationIds[$tag]) }
+}
+
+# Compact the duplicated Defender engine card so more navigation fits without scrolling.
+$engineCard = $mainXml.SelectSingleNode("//*[local-name()='Border' and .//*[local-name()='TextBlock' and @Text='ENGINE QUÉT']]")
+if ($null -ne $engineCard) {
+    $engineCard.SetAttribute('Padding','9,6')
+    $engineCard.SetAttribute('Margin','0,4,0,6')
+    $engineCard.SetAttribute('CornerRadius','9')
+    $engineDescription = $engineCard.SelectSingleNode(".//*[local-name()='TextBlock' and @Text='Tận dụng engine bảo vệ có sẵn trong Windows.']")
+    if ($null -ne $engineDescription -and $null -ne $engineDescription.ParentNode) {
+        [void]$engineDescription.ParentNode.RemoveChild($engineDescription)
+    }
 }
 
 # Correct two dark-on-dark labels found in the shipped scan/sidebar screen.
@@ -570,7 +587,7 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.2',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.3',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
@@ -626,8 +643,8 @@ if ($finalMain.Contains('AI Defense') -or $finalMain.Contains('Trung tâm PC') -
 if ($finalCode.Contains('LicenseService') -or $finalCode.Contains('EnsureLicensed') -or $finalCode.Contains('LicenseStatusSnapshot')) {
     throw 'Không được đưa cơ chế kích hoạt hoặc hết hạn trở lại.'
 }
-if (-not $finalMain.Contains('DUY') -or -not $finalMain.Contains('Sửa lỗi Office') -or -not $finalApp.Contains('#A36BFF') -or -not $finalMain.Contains('NavScrollViewer_PreviewMouseWheel')) {
-    throw 'Nhận diện DUY hoặc giao diện đen-tím chưa được áp dụng.'
+if (-not $finalMain.Contains('DUY-Wordmark.png') -or -not $finalMain.Contains('Sửa lỗi Office') -or -not $finalApp.Contains('#A36BFF') -or -not $finalMain.Contains('NavScrollViewer') -or -not $finalCode.Contains('RouteNavigationMouseWheel') -or -not $finalCode.Contains('AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')) {
+    throw 'Nhận diện DUY hoặc xử lý cuộn menu không được áp dụng đầy đủ.'
 }
 if (-not $finalCode.Contains('clean.OriginalsDeleted') -or -not $finalCode.Contains('clean.OriginalsRetained')) {
     throw 'Tổng kết xóa/giữ tệp gốc chưa được đưa lên giao diện.'
