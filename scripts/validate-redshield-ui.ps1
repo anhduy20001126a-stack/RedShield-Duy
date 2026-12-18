@@ -62,9 +62,11 @@ if (-not $mainCode.Contains('private void NavScrollViewer_PreviewMouseWheel(') -
 }
 $scrollBarStyle = $appDocument.SelectSingleNode("//*[local-name()='Style' and @TargetType='{x:Type ScrollBar}']")
 if ($null -eq $scrollBarStyle -or
-    -not $scrollBarStyle.OuterXml.Contains('Value="#9860EA"') -or
-    -not $scrollBarStyle.OuterXml.Contains('Value="#1A1227"')) {
-    throw 'Scrollbars must use the dark-violet visual style.'
+    -not $scrollBarStyle.OuterXml.Contains('ControlTemplate') -or
+    -not $scrollBarStyle.OuterXml.Contains('PART_Track') -or
+    -not $scrollBarStyle.OuterXml.Contains('#A36BFF') -or
+    -not $scrollBarStyle.OuterXml.Contains('#1A1227')) {
+    throw 'Scrollbars must use the custom dark-violet track and thumb template.'
 }
 $defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
 $elapsedLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanElapsedText']")
