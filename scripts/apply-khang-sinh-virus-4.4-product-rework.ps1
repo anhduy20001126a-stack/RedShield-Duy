@@ -221,6 +221,21 @@ $navParent.InsertBefore($navScroll,$navStack) | Out-Null
 $navStack.RemoveAttribute('Grid.Row')
 $navStack.SetAttribute('Margin','0')
 [void]$navScroll.AppendChild($navStack)
+$navAutomationIds = @{
+    Dashboard = 'NavDashboard'
+    Scan = 'NavScan'
+    Security = 'NavSecurity'
+    Advanced = 'NavAdvanced'
+    Office = 'NavOffice'
+    Quarantine = 'NavQuarantine'
+    Activity = 'NavActivity'
+    License = 'NavLicense'
+    Help = 'NavHelp'
+}
+foreach ($tag in $navAutomationIds.Keys) {
+    $navButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Tag='$tag']")
+    if ($null -ne $navButton) { $navButton.SetAttribute('AutomationProperties.AutomationId',$navAutomationIds[$tag]) }
+}
 
 # Correct two dark-on-dark labels found in the shipped scan/sidebar screen.
 foreach ($label in @($mainXml.SelectNodes("//*[local-name()='TextBlock' and @Text='Microsoft Defender']"))) {
