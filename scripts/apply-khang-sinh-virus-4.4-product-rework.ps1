@@ -298,7 +298,6 @@ if ($null -ne $largeLogo) {
     $firstColumn.SetAttribute('Width','76')
     $brandTitle = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='StackPanel' and @Grid.Column='1']")
     if ($null -ne $brandTitle) { $brandTitle.SetAttribute('Margin','8,0,0,0') }
-}
     $sidebarHeader = $sidebarHeaderGrid.ParentNode
     if ($null -ne $sidebarHeader -and $sidebarHeader.LocalName -eq 'StackPanel') {
         $sidebarHeader.SetAttribute('Margin','2,0,0,18')
