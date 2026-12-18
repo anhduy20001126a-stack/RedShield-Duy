@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.2'
+$Version = '4.4.3'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -77,43 +77,63 @@ function New-DuyApplicationIcon([string]$Path) {
     }
 }
 
-function Set-LogoText([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Size) {
+function New-DuyWordmarkPng([string]$Path) {
+    Add-Type -AssemblyName System.Drawing
+    $bitmap = [System.Drawing.Bitmap]::new(420,160,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $g = [System.Drawing.Graphics]::FromImage($bitmap)
+    $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
+    $png = [System.IO.MemoryStream]::new()
+    $family = $null
+    $format = $null
+    $glowPen = $null
+    $outlinePen = $null
+    $keylinePen = $null
+    $black = $null
+    try {
+        $g.Clear([System.Drawing.Color]::Transparent)
+        $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
+        $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
+        try { $family = [System.Drawing.FontFamily]::new('Arial Black') }
+        catch { $family = [System.Drawing.FontFamily]::new('Arial') }
+        $format = [System.Drawing.StringFormat]::new()
+        $format.Alignment = [System.Drawing.StringAlignment]::Center
+        $format.LineAlignment = [System.Drawing.StringAlignment]::Center
+        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,[single]112,
+            [System.Drawing.RectangleF]::new(8,6,404,148),$format)
+
+        # Single clean wordmark: transparent canvas, black fill, violet outline and fine lavender edge.
+        $glowPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(90,143,82,234),18)
+        $outlinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,143,82,234),8)
+        $keylinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,226,201,255),2.2)
+        $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
+        foreach ($pen in @($glowPen,$outlinePen,$keylinePen)) {
+            $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+            $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+            $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        }
+        $g.DrawPath($glowPen,$letters)
+        $g.DrawPath($outlinePen,$letters)
+        $g.FillPath($black,$letters)
+        $g.DrawPath($keylinePen,$letters)
+        $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
+        [System.IO.File]::WriteAllBytes($Path,$png.ToArray())
+    } finally {
+        foreach ($item in @($black,$keylinePen,$outlinePen,$glowPen,$format,$family,$letters,$g,$bitmap,$png)) {
+            if ($null -ne $item) { $item.Dispose() }
+        }
+    }
+}
+
+function Set-LogoImage([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent, [string]$Width, [string]$Height) {
     $ns = $Xml.DocumentElement.NamespaceURI
-    $grid = $Xml.CreateElement('Grid',$ns)
-    $baseSize = [double]::Parse($Size,[Globalization.CultureInfo]::InvariantCulture)
-
-    # Outer violet halo, inner lavender keyline, and black letter fill.
-    $halo = $Xml.CreateElement('TextBlock',$ns)
-    $halo.SetAttribute('Text','DUY')
-    $halo.SetAttribute('FontFamily','Arial Black')
-    $halo.SetAttribute('FontSize',[string]($baseSize + 6))
-    $halo.SetAttribute('FontWeight','Black')
-    $halo.SetAttribute('Foreground','#8F52EA')
-    $halo.SetAttribute('HorizontalAlignment','Center')
-    $halo.SetAttribute('VerticalAlignment','Center')
-
-    $keyline = $Xml.CreateElement('TextBlock',$ns)
-    $keyline.SetAttribute('Text','DUY')
-    $keyline.SetAttribute('FontFamily','Arial Black')
-    $keyline.SetAttribute('FontSize',[string]($baseSize + 3))
-    $keyline.SetAttribute('FontWeight','Black')
-    $keyline.SetAttribute('Foreground','#E2C9FF')
-    $keyline.SetAttribute('HorizontalAlignment','Center')
-    $keyline.SetAttribute('VerticalAlignment','Center')
-
-    $fill = $Xml.CreateElement('TextBlock',$ns)
-    $fill.SetAttribute('Text','DUY')
-    $fill.SetAttribute('FontFamily','Arial Black')
-    $fill.SetAttribute('FontSize',$Size)
-    $fill.SetAttribute('FontWeight','Black')
-    $fill.SetAttribute('Foreground','#080511')
-    $fill.SetAttribute('HorizontalAlignment','Center')
-    $fill.SetAttribute('VerticalAlignment','Center')
-
-    [void]$grid.AppendChild($halo)
-    [void]$grid.AppendChild($keyline)
-    [void]$grid.AppendChild($fill)
-    [void]$Parent.AppendChild($grid)
+    while ($Parent.HasChildNodes) { [void]$Parent.RemoveChild($Parent.FirstChild) }
+    $image = $Xml.CreateElement('Image',$ns)
+    $image.SetAttribute('Source','pack://application:,,,/RedShield;component/Assets/DUY-Wordmark.png')
+    $image.SetAttribute('Stretch','Uniform')
+    $image.SetAttribute('Width',$Width)
+    $image.SetAttribute('Height',$Height)
+    $image.SetAttribute('SnapsToDevicePixels','True')
+    [void]$Parent.AppendChild($image)
 }
 
 $mainPath = '.\Wpf\MainWindow.xaml'
@@ -124,6 +144,11 @@ $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
 foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.2: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
+$wordmarkDirectory = Join-Path $PWD '.\Wpf\Assets'
+New-Item -ItemType Directory -Path $wordmarkDirectory -Force | Out-Null
+$wordmarkPath = Join-Path $wordmarkDirectory 'DUY-Wordmark.png'
+New-DuyWordmarkPng $wordmarkPath
+
 
 # Black-violet palette. Status colors remain semantic; product accents become purple.
 $palette = [ordered]@{
