@@ -1291,8 +1291,21 @@ jobs:
           if ($null -eq $scanNav) { throw 'Scan navigation is missing.' }
           $scanNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep -Seconds 2
-          if ($null -eq (& $findById 'FullMachineScanButton')) {
-            throw 'Full-machine scan button is not visible in the scan workspace.'
+          $scanScrollElement = & $findById 'ScanContentScrollViewer'
+          if ($null -eq $scanScrollElement) {
+            throw 'Scan content scroll viewer is missing from the scan workspace.'
+          }
+          $scanScrollPattern = $scanScrollElement.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+          $scanVerticalOffset = $scanScrollPattern.Current.VerticalScrollPercent
+          if ($scanVerticalOffset -gt 1.0) {
+            throw "Scan workspace did not return to the top after navigation. Scroll offset: $scanVerticalOffset%."
+          }
+          $fullMachineMode = & $findById 'FullMachineScanButton'
+          if ($null -eq $fullMachineMode) {
+            throw 'Integrated full-machine + Office scan mode is not visible in the scan workspace.'
+          }
+          if ($fullMachineMode.Current.Name -notlike '*Toàn bộ máy*') {
+            throw "Full-machine scan mode has an unexpected UI label: $($fullMachineMode.Current.Name)"
           }
 
           foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
