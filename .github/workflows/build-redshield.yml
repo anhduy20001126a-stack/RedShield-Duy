@@ -1235,6 +1235,10 @@ jobs:
           }
           if ($mainHandle -eq [IntPtr]::Zero) { throw 'UI automation app did not create a main window handle.' }
           $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $windowTitle = $uiRoot.Current.Name
+          if ($windowTitle -notlike '*KHÁNG SINH VIRUS 4.5.0*' -or $windowTitle -match 'RED SHIELD|RedShield') {
+            throw "Installed application title still carries the legacy brand: $windowTitle"
+          }
           $findById = {
             param([string]$Id)
             $condition = [System.Windows.Automation.PropertyCondition]::new(
