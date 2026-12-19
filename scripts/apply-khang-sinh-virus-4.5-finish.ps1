@@ -166,11 +166,25 @@ if (-not $globalText.Contains($dialogAlias)) {
 }
 Set-Content -Path $globalUsings -Value $globalText -Encoding utf8
 
-# The source App.xaml already defines Segoe UI styles for TextBlock and Window.
-# Keep those existing keyed/default resource entries; adding a second TargetType style breaks WPF startup.
+# App.xaml already defines the default TextBlock font. Add only the missing Window default style.
+# Do not add another implicit TextBlock style: that creates a duplicate WPF resource key and prevents startup.
+$appXml = [System.Xml.XmlDocument]::new()
+$appXml.PreserveWhitespace = $false
+$appXml.Load((Resolve-Path $appPath))
+$appResources = $appXml.SelectSingleNode("//*[local-name()='Application.Resources']")
+if ($null -eq $appResources) { throw 'Application.Resources is missing.' }
+$windowStyle = $appResources.SelectSingleNode("./*[local-name()='Style' and (@TargetType='{x:Type Window}' or @TargetType='Window')]")
+if ($null -eq $windowStyle) {
+    $style = $appXml.CreateElement('Style',$appXml.DocumentElement.NamespaceURI)
+    $style.SetAttribute('TargetType','{x:Type Window}')
+    $setter = $appXml.CreateElement('Setter',$appXml.DocumentElement.NamespaceURI)
+    $setter.SetAttribute('Property','FontFamily')
+    $setter.SetAttribute('Value','Segoe UI')
+    [void]$style.AppendChild($setter)
+    [void]$appResources.AppendChild($style)
+}
+$appXml.Save((Resolve-Path $appPath))
 
-
-# Add safe Office inspection and cleanup commands to the existing CLI process.
 $mainGo = Get-Content -Raw $cliPath
 $importMatch = [regex]::Match($mainGo,'(?s)import\s*\((?<body>.*?)\)')
 if (-not $importMatch.Success) { throw 'Office CLI import block not found.' }
