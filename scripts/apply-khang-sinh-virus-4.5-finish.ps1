@@ -299,9 +299,11 @@ if ($installerText -notmatch '(?im)^AppVersion=') {
     $installerText = $installerText.Replace('[Setup]','[Setup]' + [Environment]::NewLine + "AppVersion=$Version")
 }
 $installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe')
-# Keep the Inno Setup output filename in sync with the WPF and package version.
+# The source installer carries its previous version in OutputBaseFilename.
 $installerText = $installerText.Replace('4.4.3',$Version)
-if ($installerText -notmatch '(?im)^OutputBaseFilename=KhangSinhVirus_4\.5\.0_Setup_x64
+if (-not $installerText.Contains('OutputBaseFilename=KhangSinhVirus_4.5.0_Setup_x64')) {
+    throw 'Inno Setup OutputBaseFilename must match KhangSinhVirus_4.5.0_Setup_x64.'
+}
 $installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
 if (-not $installerText.Contains('[InstallDelete]')) {
     $cleanupSection = @'
