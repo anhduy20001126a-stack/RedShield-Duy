@@ -2,7 +2,7 @@ name: Build KHÁNG SINH VIRUS 4.5.0 · Office Repair Windows x64
 
 on:
   push:
-    branches: [main, master, feature/security-center-foundation, feature/license-updater-90day, feature/redshield-3-ai-defense, feature/redshield-3.1-experience, feature/redshield-3.3-premium-ui, feature/free-edition-updater]
+    branches: [main, master, feature/security-center-foundation, feature/license-updater-90day, feature/redshield-3-ai-defense, feature/redshield-3.1-experience, feature/redshield-3.3-premium-ui, feature/free-edition-updater, feature/ksv-4.5-full-machine-scan]
     tags: ['v*']
   pull_request:
     branches: [main, master]
