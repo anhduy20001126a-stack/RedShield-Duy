@@ -114,7 +114,7 @@ jobs:
           # cannot open larger than a high-DPI laptop display.
           $mainXamlPath = '.\\Wpf\\MainWindow.xaml'
           $mainXaml = Get-Content -Raw $mainXamlPath
-          $oldWindowSpec = 'Title="KHÁNG SINH VIRUS 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
+          $oldWindowSpec = 'Title="RED SHIELD 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
           $newWindowSpec = 'Title="KHÁNG SINH VIRUS 3.5.0 · Trung tâm bảo vệ" Width="1160" Height="760" MinWidth="900" MinHeight="600" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
           if (-not $mainXaml.Contains($oldWindowSpec)) { throw 'Unexpected MainWindow.xaml window declaration; refusing to patch.' }
           $mainXaml = $mainXaml.Replace($oldWindowSpec, $newWindowSpec)
