@@ -78,7 +78,7 @@ public sealed class KsvFullMachineScanService
         var scriptPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + Guid.NewGuid().ToString("N") + ".ps1");
         var resultPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + Guid.NewGuid().ToString("N") + ".result");
 
-        var script = @'
+        var script = """
 param([string]$ResultPath)
 $ErrorActionPreference = "Stop"
 $started = Get-Date
@@ -110,7 +110,7 @@ catch {
     [System.IO.File]::WriteAllText($ResultPath, ("error|{0}" -f $_.Exception.Message))
     exit 3
 }
-'@;
+""";
         try
         {
             await File.WriteAllTextAsync(scriptPath, script, cancellationToken);
