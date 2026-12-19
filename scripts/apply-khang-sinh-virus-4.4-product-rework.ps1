@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.3'
+$Version = '4.5.0'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -16,41 +16,86 @@ function New-DuyApplicationIcon([string]$Path) {
             $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
             $format = [System.Drawing.StringFormat]::new()
             $png = [System.IO.MemoryStream]::new()
+            $sideBrush = $null
+            $faceBrush = $null
             $outerPen = $null
             $innerPen = $null
-            $black = $null
+            $highlightPen = $null
             try {
-                # Keep the full canvas transparent. The icon is only the DUY wordmark.
+                # Transparent canvas. The only solid object is a beveled 3D capital D.
                 $g.Clear([System.Drawing.Color]::Transparent)
                 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
                 $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
                 $format.Alignment = [System.Drawing.StringAlignment]::Center
                 $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-                $fontSize = [single]($size * 0.36)
-                $bounds = [System.Drawing.RectangleF]::new([single]($size * 0.015),[single]($size * 0.24),[single]($size * 0.97),[single]($size * 0.52))
-                $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,$fontSize,$bounds,$format)
+                $fontSize = [single]($size * 0.78)
+                $bounds = [System.Drawing.RectangleF]::new([single]($size * 0.06),[single]($size * 0.025),[single]($size * 0.88),[single]($size * 0.93))
+                $letters.AddString('D',$family,[int][System.Drawing.FontStyle]::Bold,$fontSize,$bounds,$format)
 
-                # Two crisp violet outline layers around a near-black fill; no tile, badge or card.
-                $outerWidth = [single][Math]::Max(1.1,($size * 0.052))
-                $innerWidth = [single][Math]::Max(0.55,($size * 0.018))
-                $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,142,82,235),$outerWidth)
-                $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,232,213,255),$innerWidth)
-                $outerPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-                $innerPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-                $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
+                # Extruded purple bevel: stacked, progressively offset silhouettes.
+                $sideBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,56,27,91))
+                for ($offset = [Math]::Max(2,[int]($size * 0.065)); $offset -ge 1; $offset--) {
+                    $state = $g.Save()
+                    $g.TranslateTransform([single]($offset * 0.48),[single]($offset * 0.72))
+                    $g.FillPath($sideBrush,$letters)
+                    $g.Restore($state)
+                }
+
+                $outerWidth = [single][Math]::Max(1.15,($size * 0.075))
+                $innerWidth = [single][Math]::Max(0.55,($size * 0.022))
+                $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,170,105,255),$outerWidth)
+                $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,236,219,255),$innerWidth)
+                $highlightPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(170,255,255,255),[single][Math]::Max(0.4,($size * 0.009)))
+                foreach ($pen in @($outerPen,$innerPen,$highlightPen)) {
+                    $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+                    $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+                    $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+                }
+
+                $faceRect = [System.Drawing.Rectangle]::new(0,0,$size,$size)
+                $faceBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+                    $faceRect,
+                    [System.Drawing.Color]::FromArgb(255,34,22,49),
+                    [System.Drawing.Color]::FromArgb(255,3,3,8),
+                    [single]315)
                 $g.DrawPath($outerPen,$letters)
-                $g.FillPath($black,$letters)
+                $g.FillPath($faceBrush,$letters)
                 $g.DrawPath($innerPen,$letters)
+
+                # A narrow top-left bevel highlight keeps the D legible at small icon sizes.
+                $g.DrawArc($highlightPen,
+                    [single]($size * 0.18),[single]($size * 0.16),
+                    [single]($size * 0.58),[single]($size * 0.66),190,105)
+
+                # Violet anti-virus particles breaking away from the letter.
+                if ($size -ge 48) {
+                    $particleColor = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(235,196,146,255))
+                    $particleSoft = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(110,139,75,220))
+                    $points = @(
+                        @(.13,.18, .030), @(.83,.13,.022), @(.90,.34,.018),
+                        @(.85,.77,.026), @(.18,.87,.020), @(.07,.61,.015),
+                        @(.72,.91,.013), @(.94,.56,.012)
+                    )
+                    foreach ($point in $points) {
+                        $cx = [single]($size * [double]$point[0])
+                        $cy = [single]($size * [double]$point[1])
+                        $diameter = [single][Math]::Max(1.0,($size * [double]$point[2]))
+                        $g.FillEllipse($particleSoft,$cx,$cy,$diameter*2.4,$diameter*2.4)
+                        $g.FillEllipse($particleColor,$cx+$diameter*.7,$cy+$diameter*.7,$diameter,$diameter)
+                    }
+                    $particleSoft.Dispose()
+                    $particleColor.Dispose()
+                }
+
                 $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
                 $pngPayloads.Add($png.ToArray())
             } finally {
-                foreach ($item in @($black,$innerPen,$outerPen,$png,$format,$letters,$g,$bitmap)) {
+                foreach ($item in @($faceBrush,$sideBrush,$highlightPen,$innerPen,$outerPen,$png,$format,$letters,$g,$bitmap)) {
                     if ($null -ne $item) { $item.Dispose() }
                 }
             }
         }
 
-        # A multi-resolution ICO keeps the lettering crisp at desktop and taskbar sizes.
         $ico = [System.IO.MemoryStream]::new()
         $writer = [System.IO.BinaryWriter]::new($ico)
         try {
@@ -79,16 +124,16 @@ function New-DuyApplicationIcon([string]$Path) {
 
 function New-DuyWordmarkPng([string]$Path) {
     Add-Type -AssemblyName System.Drawing
-    $bitmap = [System.Drawing.Bitmap]::new(420,160,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $bitmap = [System.Drawing.Bitmap]::new(160,160,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
     $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $png = [System.IO.MemoryStream]::new()
     $family = $null
     $format = $null
-    $glowPen = $null
-    $outlinePen = $null
-    $keylinePen = $null
-    $black = $null
+    $sideBrush = $null
+    $faceBrush = $null
+    $outerPen = $null
+    $innerPen = $null
     try {
         $g.Clear([System.Drawing.Color]::Transparent)
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
@@ -98,27 +143,29 @@ function New-DuyWordmarkPng([string]$Path) {
         $format = [System.Drawing.StringFormat]::new()
         $format.Alignment = [System.Drawing.StringAlignment]::Center
         $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,[single]112,
-            [System.Drawing.RectangleF]::new(8,6,404,148),$format)
-
-        # Single clean wordmark: transparent canvas, black fill, violet outline and fine lavender edge.
-        $glowPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(90,143,82,234),18)
-        $outlinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,143,82,234),8)
-        $keylinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,226,201,255),2.2)
-        $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
-        foreach ($pen in @($glowPen,$outlinePen,$keylinePen)) {
-            $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-            $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-            $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $letters.AddString('D',$family,[int][System.Drawing.FontStyle]::Bold,[single]126,
+            [System.Drawing.RectangleF]::new(7,2,146,154),$format)
+        $sideBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,56,27,91))
+        for ($offset = 10; $offset -ge 1; $offset--) {
+            $state = $g.Save()
+            $g.TranslateTransform([single]($offset*.42),[single]($offset*.65))
+            $g.FillPath($sideBrush,$letters)
+            $g.Restore($state)
         }
-        $g.DrawPath($glowPen,$letters)
-        $g.DrawPath($outlinePen,$letters)
-        $g.FillPath($black,$letters)
-        $g.DrawPath($keylinePen,$letters)
+        $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,170,105,255),9)
+        $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,236,219,255),2.6)
+        $faceBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+            [System.Drawing.Rectangle]::new(0,0,160,160),
+            [System.Drawing.Color]::FromArgb(255,34,22,49),
+            [System.Drawing.Color]::FromArgb(255,3,3,8),
+            [single]315)
+        $g.DrawPath($outerPen,$letters)
+        $g.FillPath($faceBrush,$letters)
+        $g.DrawPath($innerPen,$letters)
         $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
         [System.IO.File]::WriteAllBytes($Path,$png.ToArray())
     } finally {
-        foreach ($item in @($black,$keylinePen,$outlinePen,$glowPen,$format,$family,$letters,$g,$bitmap,$png)) {
+        foreach ($item in @($faceBrush,$sideBrush,$innerPen,$outerPen,$format,$family,$letters,$g,$bitmap,$png)) {
             if ($null -ne $item) { $item.Dispose() }
         }
     }
