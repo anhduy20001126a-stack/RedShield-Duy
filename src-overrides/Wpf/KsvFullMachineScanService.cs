@@ -70,6 +70,91 @@ public sealed class KsvFullMachineScanService
         PropertyNameCaseInsensitive = true
     };
 
+
+    public async Task<string> RunDefenderFullScanAsync(IProgress<string>? progress, CancellationToken cancellationToken)
+    {
+        var tempRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KhangSinhVirus");
+        Directory.CreateDirectory(tempRoot);
+        var scriptPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + Guid.NewGuid().ToString("N") + ".ps1");
+        var resultPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + Guid.NewGuid().ToString("N") + ".result");
+
+        var script = @'
+param([string]$ResultPath)
+$ErrorActionPreference = "Stop"
+$started = Get-Date
+try {
+    Import-Module Defender -ErrorAction SilentlyContinue
+    Start-MpScan -ScanType FullScan
+    $deadline = (Get-Date).AddHours(12)
+    while ((Get-Date) -lt $deadline) {
+        $completed = Get-WinEvent -FilterHashtable @{
+            LogName = "Microsoft-Windows-Windows Defender/Operational"
+            Id = 1001
+            StartTime = $started
+        } -MaxEvents 1 -ErrorAction SilentlyContinue
+        if ($null -ne $completed) {
+            $threats = @(Get-WinEvent -FilterHashtable @{
+                LogName = "Microsoft-Windows-Windows Defender/Operational"
+                Id = 1116
+                StartTime = $started
+            } -ErrorAction SilentlyContinue).Count
+            [System.IO.File]::WriteAllText($ResultPath, ("completed|{0}" -f $threats))
+            exit 0
+        }
+        Start-Sleep -Seconds 8
+    }
+    [System.IO.File]::WriteAllText($ResultPath, "timeout|0")
+    exit 2
+}
+catch {
+    [System.IO.File]::WriteAllText($ResultPath, ("error|{0}" -f $_.Exception.Message))
+    exit 3
+}
+'@;
+        try
+        {
+            await File.WriteAllTextAsync(scriptPath, script, cancellationToken);
+            var start = new ProcessStartInfo
+            {
+                FileName = "powershell.exe",
+                UseShellExecute = true,
+                Verb = "runas",
+                WindowStyle = ProcessWindowStyle.Hidden
+            };
+            start.ArgumentList.Add("-NoProfile");
+            start.ArgumentList.Add("-ExecutionPolicy");
+            start.ArgumentList.Add("Bypass");
+            start.ArgumentList.Add("-File");
+            start.ArgumentList.Add(scriptPath);
+            start.ArgumentList.Add("-ResultPath");
+            start.ArgumentList.Add(resultPath);
+
+            using var process = Process.Start(start)
+                ?? throw new InvalidOperationException("Không thể khởi chạy Microsoft Defender Full Scan.");
+            while (!process.HasExited)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                progress?.Report("Microsoft Defender đang quét toàn bộ máy. Thời gian phụ thuộc dung lượng dữ liệu.");
+                await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+                process.Refresh();
+            }
+
+            var result = File.Exists(resultPath) ? (await File.ReadAllTextAsync(resultPath, cancellationToken)).Trim() : string.Empty;
+            if (process.ExitCode == 0 && result.StartsWith("completed|", StringComparison.OrdinalIgnoreCase))
+                return result;
+            if (result.StartsWith("error|", StringComparison.OrdinalIgnoreCase))
+                throw new InvalidOperationException(result[6..]);
+            if (result.StartsWith("timeout|", StringComparison.OrdinalIgnoreCase))
+                throw new TimeoutException("Không nhận được sự kiện hoàn tất từ Microsoft Defender trong 12 giờ. Hãy kiểm tra Windows Security.");
+            throw new InvalidOperationException("Microsoft Defender không xác nhận được trạng thái hoàn tất. Hãy kiểm tra Windows Security.");
+        }
+        finally
+        {
+            try { File.Delete(scriptPath); } catch (IOException) { }
+            try { File.Delete(resultPath); } catch (IOException) { }
+        }
+    }
+
     public async Task<KsvOfficeScanEnvelope> ScanOfficeFilesAsync(
         IProgress<string>? progress, CancellationToken cancellationToken)
     {
