@@ -3,7 +3,7 @@ $buildPath = '.\build.ps1'
 $build = Get-Content -Raw $buildPath
 
 $publishMarker = @'
-if (-not (Test-Path (Join-Path $publishDir 'Tools\RedShield.OfficeEngine.exe'))) { throw 'Office Engine chưa được đưa vào thư mục publish (Tools\RedShield.OfficeEngine.exe).' }
+if (-not (Test-Path (Join-Path $publishDir 'Tools\KhangSinhVirus.OfficeEngine.exe'))) { throw 'Office Engine chưa được đưa vào thư mục publish (Tools\KhangSinhVirus.OfficeEngine.exe).' }
 '@
 if (-not $build.Contains($publishMarker)) {
     throw 'Không tìm thấy điểm tích hợp ký số sau khi publish WPF/Office Engine.'
@@ -92,8 +92,8 @@ function Invoke-RedShieldAuthenticodeSign([string]$FilePath) {
 }
 
 if ($script:RedShieldSigningThumbprint) {
-    Invoke-RedShieldAuthenticodeSign (Join-Path $publishDir 'RedShield.exe')
-    Invoke-RedShieldAuthenticodeSign (Join-Path $publishDir 'Tools\RedShield.OfficeEngine.exe')
+    Invoke-RedShieldAuthenticodeSign (Join-Path $publishDir 'KhangSinhVirus.exe')
+    Invoke-RedShieldAuthenticodeSign (Join-Path $publishDir 'Tools\KhangSinhVirus.OfficeEngine.exe')
 }
 
 '@
