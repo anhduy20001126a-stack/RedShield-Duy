@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.4.3 · Office Repair Windows x64
+name: Build KHÁNG SINH VIRUS 4.5.0 · Office Repair Windows x64
 
 on:
   push:
@@ -1140,19 +1140,19 @@ jobs:
           $args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $temp + '"'
           $installer = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
-          $exe = Join-Path $temp 'RedShield.exe'
+          $exe = Join-Path $temp 'KhangSinhVirus.exe'
           if (-not (Test-Path $exe)) {
-            $candidate = Get-ChildItem -Path $temp -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            $candidate = Get-ChildItem -Path $temp -Filter 'KhangSinhVirus.exe' -Recurse -File | Select-Object -First 1
             if ($null -ne $candidate) { $exe = $candidate.FullName }
           }
           if (-not (Test-Path $exe)) {
             Get-ChildItem -Path $temp -Recurse -File | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
-            throw 'Installer completed but RedShield.exe was not found in the install directory.'
+            throw 'Installer completed but KhangSinhVirus.exe was not found in the install directory.'
           }
           Write-Host "Launching installed application: $exe"
           $dumpDir = Join-Path $env:RUNNER_TEMP 'redshield-startup-diagnostics'
           New-Item -ItemType Directory -Path $dumpDir -Force | Out-Null
-          $dumpKey = 'HKCU:\\Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\RedShield.exe'
+          $dumpKey = 'HKCU:\\Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\KhangSinhVirus.exe'
           New-Item -Path $dumpKey -Force | Out-Null
           New-ItemProperty -Path $dumpKey -Name DumpFolder -PropertyType ExpandString -Value $dumpDir -Force | Out-Null
           New-ItemProperty -Path $dumpKey -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
@@ -1161,17 +1161,17 @@ jobs:
           Start-Sleep -Seconds 12
           $app.Refresh()
           if ($app.HasExited) {
-            Write-Host "RedShield.exe exited during startup. Exit code: $($app.ExitCode)"
+            Write-Host "KhangSinhVirus.exe exited during startup. Exit code: $($app.ExitCode)"
             $since = (Get-Date).AddMinutes(-10)
             Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue |
               Where-Object { $_.ProviderName -match 'Application Error|.NET Runtime|Windows Error Reporting' -or $_.Message -match 'RedShield' } |
               Select-Object -First 15 TimeCreated,ProviderName,Id,Message | Format-List | Out-String | Write-Host
             Get-ChildItem -Path $dumpDir -Force -ErrorAction SilentlyContinue | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
-            throw 'RED SHIELD did not remain running after launch. See application error events and dump files above.'
+            throw 'KHÁNG SINH VIRUS did not remain running after launch. See application error events and dump files above.'
           }
           $app.Refresh()
           if ($app.MainWindowHandle -eq [IntPtr]::Zero) {
-            throw 'RED SHIELD process is alive but its main window handle was not created.'
+            throw 'KHÁNG SINH VIRUS process is alive but its main window handle was not created.'
           }
           Add-Type @'
           using System;
@@ -1305,7 +1305,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.4.3-Scrollable-Menu-UI-debug
+          name: KHANG-SINH-VIRUS-4.5.0-3D-D-Full-Scan-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1321,7 +1321,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.4.3'
+          $version = '4.5.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1366,8 +1366,8 @@ jobs:
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
           $binaries = @(
-            (Join-Path $publish 'RedShield.exe'),
-            (Join-Path $publish 'Tools\RedShield.OfficeEngine.exe')
+            (Join-Path $publish 'KhangSinhVirus.exe'),
+            (Join-Path $publish 'Tools\KhangSinhVirus.OfficeEngine.exe')
           )
           $signed = (Test-Path $marker) -and ($null -ne $setup)
           foreach ($file in @($setup.FullName) + $binaries) {
@@ -1382,7 +1382,7 @@ jobs:
           }
           if ($signed) {
             "signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-            Write-Host 'Release is eligible: all RED SHIELD executables have valid Authenticode signatures.'
+            Write-Host 'Release is eligible: all KHÁNG SINH VIRUS executables have valid Authenticode signatures.'
           } else {
             "signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
             Write-Warning 'No trusted Authenticode signature found. The release will be published as UNSIGNED and Windows may display Unknown Publisher.'
@@ -1396,7 +1396,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.3' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.5.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1411,7 +1411,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.4.3 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.5.0 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
@@ -1465,19 +1465,19 @@ jobs:
           $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $installRoot + '"'
           $installer = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
-          $appPath = Join-Path $installRoot 'RedShield.exe'
+          $appPath = Join-Path $installRoot 'KhangSinhVirus.exe'
           if (-not (Test-Path $appPath)) {
-            $candidate = Get-ChildItem -Path $installRoot -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            $candidate = Get-ChildItem -Path $installRoot -Filter 'KhangSinhVirus.exe' -Recurse -File | Select-Object -First 1
             if ($candidate) { $appPath = $candidate.FullName }
           }
-          if (-not (Test-Path $appPath)) { throw 'Installed RedShield.exe was not found.' }
+          if (-not (Test-Path $appPath)) { throw 'Installed KhangSinhVirus.exe was not found.' }
 
           $app = Start-Process -FilePath $appPath -WorkingDirectory (Split-Path $appPath -Parent) -PassThru
           try {
             Start-Sleep -Seconds 12
             $app.Refresh()
-            if ($app.HasExited) { throw "RED SHIELD exited during startup. Exit code: $($app.ExitCode)." }
-            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'RED SHIELD did not create a main window.' }
+            if ($app.HasExited) { throw "KHÁNG SINH VIRUS exited during startup. Exit code: $($app.ExitCode)." }
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'KHÁNG SINH VIRUS did not create a main window.' }
 
             Add-Type @'
           using System;
