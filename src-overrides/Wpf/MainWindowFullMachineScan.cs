@@ -82,16 +82,16 @@ public partial class MainWindow
                 stack.Children.Insert(0, _ksvShieldVisual);
                 shieldAttached = true;
             }
-            if (!shieldAttached && FindName("ScanPage") is Grid scanGrid)
+            if (!shieldAttached && FindName("ScanPage") is Grid shieldGrid)
             {
                 Grid.SetRow(_ksvShieldVisual, 0);
                 Grid.SetColumn(_ksvShieldVisual, 0);
-                Grid.SetColumnSpan(_ksvShieldVisual, Math.Max(1, scanGrid.ColumnDefinitions.Count));
+                Grid.SetColumnSpan(_ksvShieldVisual, Math.Max(1, shieldGrid.ColumnDefinitions.Count));
                 _ksvShieldVisual.VerticalAlignment = VerticalAlignment.Top;
                 _ksvShieldVisual.HorizontalAlignment = HorizontalAlignment.Center;
                 _ksvShieldVisual.Margin = new Thickness(0, 54, 0, 0);
                 Panel.SetZIndex(_ksvShieldVisual, 40);
-                scanGrid.Children.Add(_ksvShieldVisual);
+                shieldGrid.Children.Add(_ksvShieldVisual);
             }
 
             var descriptor = DependencyPropertyDescriptor.FromProperty(TextBlock.TextProperty, typeof(TextBlock));
