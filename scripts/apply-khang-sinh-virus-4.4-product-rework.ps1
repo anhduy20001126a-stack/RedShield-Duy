@@ -946,6 +946,7 @@ if (-not $code.Contains('DashboardCancelScanButton.IsEnabled = false;')) {
 }
 
 $code = $code.Replace('MessageBox.Show(','DuyDialogWindow.Show(')
+$code = $code.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
 $code = $code.Replace(
     'Quét toàn bộ hệ thống bằng Microsoft Defender. Quá trình có thể mất nhiều thời gian tùy dung lượng dữ liệu.',
     'Microsoft Defender Full Scan kết hợp Office Engine kiểm tra VBA/XLM/ActiveX/OLE trên các ổ đĩa đang sẵn sàng. Sau quét, chương trình hỏi trước khi tạo bản Office sạch.')
