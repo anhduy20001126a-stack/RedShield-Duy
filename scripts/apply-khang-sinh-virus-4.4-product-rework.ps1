@@ -717,6 +717,64 @@ Add-DuyRenderTransform $mainXml $innerOrbit 'RotateTransform' 'ShieldOrbitInnerT
 Add-DuyRenderTransform $mainXml $coreRing 'ScaleTransform' 'ShieldCorePulseTransform' @{ ScaleX='1'; ScaleY='1' }
 Add-DuyRenderTransform $mainXml $shieldGlyph 'ScaleTransform' 'ShieldGlyphTiltTransform' @{ ScaleX='1'; ScaleY='1'; CenterX='27'; CenterY='29' }
 
+# Add a dashboard cancel control so a full-machine scan can be stopped while the animated shield is visible.
+if ($null -eq $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='DashboardCancelScanButton']")) {
+    $dashboardProgress = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='DashboardProgressText']")
+    if ($null -eq $dashboardProgress) { throw 'Không tìm thấy DashboardProgressText để gắn nút Hủy quét.' }
+    $statusStack = $dashboardProgress.ParentNode
+    $cancel = $mainXml.CreateElement('Button',$mainXml.DocumentElement.NamespaceURI)
+    $cancel.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','DashboardCancelScanButton')
+    $cancel.SetAttribute('AutomationProperties.AutomationId','DashboardCancelScanButton')
+    $cancel.SetAttribute('Style','{StaticResource SecondaryButton}')
+    $cancel.SetAttribute('Content','Hủy quét')
+    $cancel.SetAttribute('Click','CancelScan_Click')
+    $cancel.SetAttribute('Visibility','Collapsed')
+    $cancel.SetAttribute('IsEnabled','False')
+    $cancel.SetAttribute('HorizontalAlignment','Left')
+    $cancel.SetAttribute('Margin','0,10,0,0')
+    [void]$statusStack.AppendChild($cancel)
+}
+
+# The full-system radio option is a combined Defender + Office document scan.
+$fullOption = $mainXml.SelectSingleNode("//*[local-name()='RadioButton' and @*[local-name()='Name']='ScanFullOption']")
+if ($null -ne $fullOption) {
+    $fullOption.SetAttribute('AutomationProperties.AutomationId','FullSystemScanOption')
+    $fullTitle = $fullOption.SelectSingleNode(".//*[local-name()='TextBlock'][1]")
+    $fullDescription = $fullOption.SelectSingleNode(".//*[local-name()='TextBlock'][2]")
+    if ($null -ne $fullTitle) { $fullTitle.SetAttribute('Text','Toàn máy · virus + macro') }
+    if ($null -ne $fullDescription) { $fullDescription.SetAttribute('Text','Microsoft Defender quét virus; Office Engine duyệt tài liệu trên các ổ đĩa.') }
+}
+$scanStart = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='ScanStartButton']")
+if ($null -ne $scanStart) { $scanStart.SetAttribute('AutomationProperties.AutomationId','ScanStartButton') }
+
+# Animate the shield as two counter-rotating orbits plus a vertical-axis shield flip.
+$heroShield = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Width='190' and @Height='190' and .//*[local-name()='Path' and starts-with(@Data,'M58,13')]]")
+if ($null -eq $heroShield) { throw 'Không tìm thấy vùng khiên bảo vệ 190x190 để gắn hiệu ứng chuyển động.' }
+function Add-DuyRenderTransform([System.Xml.XmlDocument]$Xml,[System.Xml.XmlNode]$Node,[string]$TransformType,[string]$TransformName,[hashtable]$Attributes) {
+    $ns = $Xml.DocumentElement.NamespaceURI
+    $xns = 'http://schemas.microsoft.com/winfx/2006/xaml'
+    $Node.SetAttribute('RenderTransformOrigin','0.5,0.5')
+    $property = $Xml.CreateElement($Node.LocalName + '.RenderTransform',$ns)
+    $transform = $Xml.CreateElement($TransformType,$ns)
+    $transform.SetAttribute('Name',$xns,$TransformName)
+    foreach ($key in $Attributes.Keys) { $transform.SetAttribute([string]$key,[string]$Attributes[$key]) }
+    [void]$property.AppendChild($transform)
+    [void]$Node.AppendChild($property)
+}
+$outerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='186']")
+$innerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='160']")
+$coreRing = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='138']")
+$shieldGlyph = $heroShield.SelectSingleNode("./*[local-name()='Path' and starts-with(@Data,'M58,13')]")
+if ($null -eq $outerOrbit -or $null -eq $innerOrbit -or $null -eq $coreRing -or $null -eq $shieldGlyph) {
+    throw 'Thiếu vòng quỹ đạo hoặc hình khiên trong vùng chuyển động.'
+}
+if ($null -eq $heroShield.SelectSingleNode(".//*[local-name()='RotateTransform' and @*[local-name()='Name']='ShieldOrbitOuterTransform']")) {
+    Add-DuyRenderTransform $mainXml $outerOrbit 'RotateTransform' 'ShieldOrbitOuterTransform' @{ CenterX='93'; CenterY='93'; Angle='0' }
+    Add-DuyRenderTransform $mainXml $innerOrbit 'RotateTransform' 'ShieldOrbitInnerTransform' @{ CenterX='80'; CenterY='80'; Angle='0' }
+    Add-DuyRenderTransform $mainXml $coreRing 'ScaleTransform' 'ShieldCorePulseTransform' @{ ScaleX='1'; ScaleY='1' }
+    Add-DuyRenderTransform $mainXml $shieldGlyph 'ScaleTransform' 'ShieldGlyphTiltTransform' @{ ScaleX='1'; ScaleY='1'; CenterX='27'; CenterY='29' }
+}
+
 $mainXml.Save((Resolve-Path $mainPath))
 
 $finalCode = Get-Content -Raw $codePath
