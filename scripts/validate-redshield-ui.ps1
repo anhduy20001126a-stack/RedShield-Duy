@@ -244,10 +244,24 @@ if (-not $app.Contains('<Style TargetType="TextBlock">') -or
     -not $app.Contains('<Style TargetType="{x:Type Window}">')) {
     throw 'Existing WPF global Segoe UI TextBlock/Window styles must be preserved without duplicate resource keys.'
 }
-if (-not $ksvScanUi.Contains('FullMachineScanButton') -or
+if (-not $app.Contains('Value="#4A365F"')) {
+    throw 'Shared cards must use the softened violet border palette, not high-contrast white outlines.'
+}
+if (-not $main.Contains('AutomationProperties.AutomationId="FullMachineScanButton"') -or
+    -not $main.Contains('Toàn bộ máy + Office') -or
     -not $ksvScanUi.Contains('FullMachineScan_Click') -or
-    -not $mainCode.Contains('InitializeKsvFullScanExperience();')) {
-    throw 'The full-machine scan UI is not attached to the scan page.'
+    -not $mainCode.Contains('InitializeKsvFullScanExperience();') -or
+    -not $main.Contains('x:Name="ScanContentScrollViewer"')) {
+    throw 'The integrated full-machine scan mode, shield or scan-page scroll reset is missing.'
+}
+if (-not $ksvScanUi.Contains('ScanTargetText.Text = message;') -or
+    -not $ksvScanUi.Contains('ScanProgressText.Text = message;') -or
+    -not $ksvScanUi.Contains('ScanResultSummaryText.Text = shortSummary;')) {
+    throw 'Full-machine scan progress, current target and final summary must stay synchronized.'
+}
+if (-not $mainCode.Contains('Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded') -or
+    -not $mainCode.Contains('FullMachineScan_Click(sender, e);')) {
+    throw 'The scan page must reset to the top and the full mode must launch the combined scan.'
 }
 foreach ($expected in @(
     'RunDefenderFullScanAsync',
@@ -266,8 +280,10 @@ foreach ($expected in @(
 }
 if (-not $ksvShield.Contains('ScaleTransform') -or
     -not $ksvShield.Contains('RotateTransform') -or
-    -not $ksvShield.Contains('DispatcherTimer')) {
-    throw 'The scan shield visual must animate with perspective rotation and orbital rings.'
+    -not $ksvShield.Contains('DispatcherTimer') -or
+    -not $ksvShield.Contains('IsActive ? 0.055 : 0.0045') -or
+    -not $ksvShield.Contains('Layered extrusion gives the emblem a visible 3D side')) {
+    throw 'The scan shield needs ambient idle movement, faster scan motion and layered 3D depth.'
 }
 if (-not $cli.Contains('ksvTryHandleFullMachineCommand') -or
     -not $cli.Contains('ksv-office-scan') -or
