@@ -28,9 +28,13 @@ if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy' 
     throw 'Assembly publisher/author metadata must identify Nguyễn Anh Duy.'
 }
 if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or
-    -not $installer.Contains('AppVersion=4.4.3') -or
-    -not $projectText.Contains('<Version>4.4.3</Version>')) {
-    throw 'Installer or assembly version metadata is not 4.4.3.'
+    -not $installer.Contains('#define AppName "KHÁNG SINH VIRUS"') -or
+    -not $installer.Contains('#define AppExeName "KhangSinhVirus.exe"') -or
+    -not $installer.Contains('AppVersion=4.5.0') -or
+    -not $projectText.Contains('<Version>4.5.0</Version>') -or
+    -not $projectText.Contains('<AssemblyName>KhangSinhVirus</AssemblyName>') -or
+    -not $projectText.Contains('<Product>KHÁNG SINH VIRUS</Product>')) {
+    throw 'Installer or assembly version metadata is not 4.5.0.'
 }
 if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShield_2.0.ico').Length -lt 500) {
     throw 'DUY application icon is missing or unexpectedly small.'
@@ -44,17 +48,17 @@ if (-not $installer.Contains('Name: "{autodesktop}\DUY"')) {
     throw 'Desktop shortcut caption must be DUY.'
 }
 $brandScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.4-product-rework.ps1'
-foreach ($token in @('Keep the full canvas transparent','New-DuyWordmarkPng','black fill','violet outline','DUY-Wordmark.png')) {
+foreach ($token in @('Transparent canvas. The only solid object','AddString(''D''','New-DuyWordmarkPng','Extruded purple bevel','virus particles breaking away','DUY-Wordmark.png')) {
     if (-not $brandScript.Contains($token)) { throw "Transparent DUY wordmark script is missing: $token" }
 }
-$logoImage = $mainDocument.SelectSingleNode("//*[local-name()='Image' and @Source='pack://application:,,,/RedShield;component/Assets/DUY-Wordmark.png']")
-$sidebarLogo = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @Width='68' and @Height='32']")
+$logoImage = $mainDocument.SelectSingleNode("//*[local-name()='Image' and @Source='pack://application:,,,/KhangSinhVirus;component/Assets/DUY-Wordmark.png']")
+$sidebarLogo = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @Width='52' and @Height='52']")
 if ($null -eq $logoImage -or $null -eq $sidebarLogo) {
     throw 'A single fitted DUY wordmark image must be used in the application shell.'
 }
 $sidebarHeaderGrid = $sidebarLogo.ParentNode
 $sidebarLogoColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
-if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -ne '76') {
+if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -ne '62') {
     throw 'Sidebar logo column is too narrow and may clip the DUY wordmark.'
 }
 if (-not $main.Contains('Background="Transparent"')) {
@@ -94,8 +98,46 @@ if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '
     throw 'Dark-on-dark sidebar or scan timer contrast must be corrected.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.4.3','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice')) {
-    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.4.3 product element: $expected" }
+foreach ($expected in @('KHÁNG SINH VIRUS 4.5.0','DUY','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','Toàn máy · virus + macro','TÁC GIẢ: NGUYỄN ANH DUY','OfficeCleanButton','NavScan','NavOffice','DashboardCancelScanButton','FullSystemScanOption')) {
+    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.5.0 product element: $expected" }
+}
+$dialogPath = '.\Wpf\DuyDialogWindow.cs'
+if (-not (Test-Path $dialogPath)) { throw 'Branded application dialog source is missing.' }
+$dialog = Get-Content -Raw $dialogPath
+if (-not $dialog.Contains('Segoe UI') -or -not $dialog.Contains('#8249D5') -or -not $dialog.Contains('WindowStyle.None')) {
+    throw 'Application notifications must use the black-violet Segoe UI modal style.'
+}
+if ($mainCode.Contains('MessageBox.Show(') -or -not $mainCode.Contains('DuyDialogWindow.Show(')) {
+    throw 'Native Windows message boxes remain in the application code.'
+}
+if (-not $mainCode.Contains('private async Task RunFullSystemScanAsync(') -or
+    -not $mainCode.Contains('_defender.RunFullScanAsync(') -or
+    -not $mainCode.Contains('_officeEngine.RunAsync("scan"') -or
+    -not $mainCode.Contains('_officeEngine.RunAsync("clean-batch"') -or
+    -not $mainCode.Contains('maxFiles: 250000') -or
+    -not $mainCode.Contains('DuyDialogWindow.Show(this, prompt')) {
+    throw 'Full-machine Defender + Office scan and the confirmation-before-clean flow are incomplete.'
+}
+if (-not $service.Contains('int maxFiles = 50000') -or
+    -not $service.Contains('maxFiles.ToString(System.Globalization.CultureInfo.InvariantCulture)') -or
+    -not $service.Contains('KhangSinhVirus.OfficeEngine.exe')) {
+    throw 'Office Engine service is missing the bounded full-drive scan configuration or renamed executable.'
+}
+if (-not $projectText.Contains('<AssemblyName>KhangSinhVirus</AssemblyName>') -or
+    $projectText.Contains('<AssemblyName>RedShield</AssemblyName>') -or
+    $installer.Contains('#define AppExeName "RedShield.exe"')) {
+    throw 'Old RedShield process/executable identity remains in the installation metadata.'
+}
+if (-not $main.Contains('ShieldOrbitOuterTransform') -or
+    -not $main.Contains('ShieldOrbitInnerTransform') -or
+    -not $main.Contains('ShieldGlyphTiltTransform') -or
+    -not $mainCode.Contains('private void UpdateShieldMotion(bool scanning)') -or
+    -not $mainCode.Contains('BeginAnimation(RotateTransform.AngleProperty')) {
+    throw 'Animated 3D shield orbit/tilt transforms are missing.'
+}
+if (-not $mainDocument.DocumentElement.GetAttribute('Title').StartsWith('KHÁNG SINH VIRUS 4.5.0') -or
+    $main.Contains('RED SHIELD 2.0')) {
+    throw 'Legacy RED SHIELD window caption remains visible.'
 }
 if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not (Test-Path '.\Wpf\MainWindowChrome.cs') -or -not $chrome.Contains('MinimizeMainWindow_Click') -or -not $chrome.Contains('CloseMainWindow_Click') -or -not $chrome.Contains('WindowDragSurface_MouseLeftButtonDown')) { throw 'Custom title-bar controls must survive removal of the inline AI/PC partial.' }
@@ -115,7 +157,7 @@ foreach ($removed in @('AppUsageService','OpenAiDefenseInline_Click','OpenPcCent
 foreach ($path in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs','.\Wpf\Services\AiDefenseService.cs',
     '.\Wpf\Services\AppUsageService.cs','.\Wpf\Services\PcDiagnosticsService.cs','.\Wpf\Services\SafeCacheCleanupService.cs')) {
-    if (Test-Path $path) { throw "Removed product module was copied into the 4.4.3 build: $path" }
+    if (Test-Path $path) { throw "Removed product module was copied into the 4.5.0 build: $path" }
 }
 
 if ($mainCode.Contains('LicenseService') -or $mainCode.Contains('LicenseStatusSnapshot') -or
@@ -200,4 +242,4 @@ foreach ($expected in @(
     if (-not $main.Contains($expected)) { throw "Core workspace requirement missing: $expected" }
 }
 
-Write-Host 'KHÁNG SINH VIRUS 4.4.3 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'
+Write-Host 'KHÁNG SINH VIRUS 4.5.0 validation passed: lifetime-free, black-violet DUY identity, Defender and Office repair focus, no AI/PC modules, and verified source deletion safeguards.'

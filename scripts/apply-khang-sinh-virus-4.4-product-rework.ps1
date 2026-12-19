@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.4.3'
+$Version = '4.5.0'
 
 function New-DuyApplicationIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -16,41 +16,86 @@ function New-DuyApplicationIcon([string]$Path) {
             $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
             $format = [System.Drawing.StringFormat]::new()
             $png = [System.IO.MemoryStream]::new()
+            $sideBrush = $null
+            $faceBrush = $null
             $outerPen = $null
             $innerPen = $null
-            $black = $null
+            $highlightPen = $null
             try {
-                # Keep the full canvas transparent. The icon is only the DUY wordmark.
+                # Transparent canvas. The only solid object is a beveled 3D capital D.
                 $g.Clear([System.Drawing.Color]::Transparent)
                 $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
                 $g.TextRenderingHint = [System.Drawing.Text.TextRenderingHint]::AntiAliasGridFit
                 $format.Alignment = [System.Drawing.StringAlignment]::Center
                 $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-                $fontSize = [single]($size * 0.36)
-                $bounds = [System.Drawing.RectangleF]::new([single]($size * 0.015),[single]($size * 0.24),[single]($size * 0.97),[single]($size * 0.52))
-                $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,$fontSize,$bounds,$format)
+                $fontSize = [single]($size * 0.78)
+                $bounds = [System.Drawing.RectangleF]::new([single]($size * 0.06),[single]($size * 0.025),[single]($size * 0.88),[single]($size * 0.93))
+                $letters.AddString('D',$family,[int][System.Drawing.FontStyle]::Bold,$fontSize,$bounds,$format)
 
-                # Two crisp violet outline layers around a near-black fill; no tile, badge or card.
-                $outerWidth = [single][Math]::Max(1.1,($size * 0.052))
-                $innerWidth = [single][Math]::Max(0.55,($size * 0.018))
-                $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,142,82,235),$outerWidth)
-                $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,232,213,255),$innerWidth)
-                $outerPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-                $innerPen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-                $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
+                # Extruded purple bevel: stacked, progressively offset silhouettes.
+                $sideBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,56,27,91))
+                for ($offset = [Math]::Max(2,[int]($size * 0.065)); $offset -ge 1; $offset--) {
+                    $state = $g.Save()
+                    $g.TranslateTransform([single]($offset * 0.48),[single]($offset * 0.72))
+                    $g.FillPath($sideBrush,$letters)
+                    $g.Restore($state)
+                }
+
+                $outerWidth = [single][Math]::Max(1.15,($size * 0.075))
+                $innerWidth = [single][Math]::Max(0.55,($size * 0.022))
+                $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,170,105,255),$outerWidth)
+                $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,236,219,255),$innerWidth)
+                $highlightPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(170,255,255,255),[single][Math]::Max(0.4,($size * 0.009)))
+                foreach ($pen in @($outerPen,$innerPen,$highlightPen)) {
+                    $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
+                    $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
+                    $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+                }
+
+                $faceRect = [System.Drawing.Rectangle]::new(0,0,$size,$size)
+                $faceBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+                    $faceRect,
+                    [System.Drawing.Color]::FromArgb(255,34,22,49),
+                    [System.Drawing.Color]::FromArgb(255,3,3,8),
+                    [single]315)
                 $g.DrawPath($outerPen,$letters)
-                $g.FillPath($black,$letters)
+                $g.FillPath($faceBrush,$letters)
                 $g.DrawPath($innerPen,$letters)
+
+                # A narrow top-left bevel highlight keeps the D legible at small icon sizes.
+                $g.DrawArc($highlightPen,
+                    [single]($size * 0.18),[single]($size * 0.16),
+                    [single]($size * 0.58),[single]($size * 0.66),190,105)
+
+                # Violet anti-virus particles breaking away from the letter.
+                if ($size -ge 48) {
+                    $particleColor = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(235,196,146,255))
+                    $particleSoft = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(110,139,75,220))
+                    $points = @(
+                        @(0.13,0.18,0.030), @(0.83,0.13,0.022), @(0.90,0.34,0.018),
+                        @(0.85,0.77,0.026), @(0.18,0.87,0.020), @(0.07,0.61,0.015),
+                        @(0.72,0.91,0.013), @(0.94,0.56,0.012)
+                    )
+                    foreach ($point in $points) {
+                        $cx = [single]($size * [double]$point[0])
+                        $cy = [single]($size * [double]$point[1])
+                        $diameter = [single][Math]::Max(1.0,($size * [double]$point[2]))
+                        $g.FillEllipse($particleSoft,$cx,$cy,$diameter*2.4,$diameter*2.4)
+                        $g.FillEllipse($particleColor,$cx+$diameter*.7,$cy+$diameter*.7,$diameter,$diameter)
+                    }
+                    $particleSoft.Dispose()
+                    $particleColor.Dispose()
+                }
+
                 $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
                 $pngPayloads.Add($png.ToArray())
             } finally {
-                foreach ($item in @($black,$innerPen,$outerPen,$png,$format,$letters,$g,$bitmap)) {
+                foreach ($item in @($faceBrush,$sideBrush,$highlightPen,$innerPen,$outerPen,$png,$format,$letters,$g,$bitmap)) {
                     if ($null -ne $item) { $item.Dispose() }
                 }
             }
         }
 
-        # A multi-resolution ICO keeps the lettering crisp at desktop and taskbar sizes.
         $ico = [System.IO.MemoryStream]::new()
         $writer = [System.IO.BinaryWriter]::new($ico)
         try {
@@ -79,16 +124,16 @@ function New-DuyApplicationIcon([string]$Path) {
 
 function New-DuyWordmarkPng([string]$Path) {
     Add-Type -AssemblyName System.Drawing
-    $bitmap = [System.Drawing.Bitmap]::new(420,160,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
+    $bitmap = [System.Drawing.Bitmap]::new(160,160,[System.Drawing.Imaging.PixelFormat]::Format32bppArgb)
     $g = [System.Drawing.Graphics]::FromImage($bitmap)
     $letters = [System.Drawing.Drawing2D.GraphicsPath]::new()
     $png = [System.IO.MemoryStream]::new()
     $family = $null
     $format = $null
-    $glowPen = $null
-    $outlinePen = $null
-    $keylinePen = $null
-    $black = $null
+    $sideBrush = $null
+    $faceBrush = $null
+    $outerPen = $null
+    $innerPen = $null
     try {
         $g.Clear([System.Drawing.Color]::Transparent)
         $g.SmoothingMode = [System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
@@ -98,27 +143,29 @@ function New-DuyWordmarkPng([string]$Path) {
         $format = [System.Drawing.StringFormat]::new()
         $format.Alignment = [System.Drawing.StringAlignment]::Center
         $format.LineAlignment = [System.Drawing.StringAlignment]::Center
-        $letters.AddString('DUY',$family,[int][System.Drawing.FontStyle]::Bold,[single]112,
-            [System.Drawing.RectangleF]::new(8,6,404,148),$format)
-
-        # Single clean wordmark: transparent canvas, black fill, violet outline and fine lavender edge.
-        $glowPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(90,143,82,234),18)
-        $outlinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,143,82,234),8)
-        $keylinePen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,226,201,255),2.2)
-        $black = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,7,4,13))
-        foreach ($pen in @($glowPen,$outlinePen,$keylinePen)) {
-            $pen.LineJoin = [System.Drawing.Drawing2D.LineJoin]::Round
-            $pen.StartCap = [System.Drawing.Drawing2D.LineCap]::Round
-            $pen.EndCap = [System.Drawing.Drawing2D.LineCap]::Round
+        $letters.AddString('D',$family,[int][System.Drawing.FontStyle]::Bold,[single]126,
+            [System.Drawing.RectangleF]::new(7,2,146,154),$format)
+        $sideBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,56,27,91))
+        for ($offset = 10; $offset -ge 1; $offset--) {
+            $state = $g.Save()
+            $g.TranslateTransform([single]($offset*0.42),[single]($offset*0.65))
+            $g.FillPath($sideBrush,$letters)
+            $g.Restore($state)
         }
-        $g.DrawPath($glowPen,$letters)
-        $g.DrawPath($outlinePen,$letters)
-        $g.FillPath($black,$letters)
-        $g.DrawPath($keylinePen,$letters)
+        $outerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,170,105,255),9)
+        $innerPen = [System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(255,236,219,255),2.6)
+        $faceBrush = [System.Drawing.Drawing2D.LinearGradientBrush]::new(
+            [System.Drawing.Rectangle]::new(0,0,160,160),
+            [System.Drawing.Color]::FromArgb(255,34,22,49),
+            [System.Drawing.Color]::FromArgb(255,3,3,8),
+            [single]315)
+        $g.DrawPath($outerPen,$letters)
+        $g.FillPath($faceBrush,$letters)
+        $g.DrawPath($innerPen,$letters)
         $bitmap.Save($png,[System.Drawing.Imaging.ImageFormat]::Png)
         [System.IO.File]::WriteAllBytes($Path,$png.ToArray())
     } finally {
-        foreach ($item in @($black,$keylinePen,$outlinePen,$glowPen,$format,$family,$letters,$g,$bitmap,$png)) {
+        foreach ($item in @($faceBrush,$sideBrush,$innerPen,$outerPen,$format,$family,$letters,$g,$bitmap,$png)) {
             if ($null -ne $item) { $item.Dispose() }
         }
     }
@@ -128,7 +175,7 @@ function Set-LogoImage([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent
     $ns = $Xml.DocumentElement.NamespaceURI
     while ($Parent.HasChildNodes) { [void]$Parent.RemoveChild($Parent.FirstChild) }
     $image = $Xml.CreateElement('Image',$ns)
-    $image.SetAttribute('Source','pack://application:,,,/RedShield;component/Assets/DUY-Wordmark.png')
+    $image.SetAttribute('Source','pack://application:,,,/KhangSinhVirus;component/Assets/DUY-Wordmark.png')
     $image.SetAttribute('Stretch','Uniform')
     $image.SetAttribute('Width',$Width)
     $image.SetAttribute('Height',$Height)
@@ -142,7 +189,7 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.3: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.5.0: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
 $wordmarkDirectory = Join-Path $PWD '.\Wpf\Assets'
 New-Item -ItemType Directory -Path $wordmarkDirectory -Force | Out-Null
@@ -281,21 +328,21 @@ $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false
 # Use one fitted transparent image for both title-bar and sidebar branding.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','40'); $smallLogo.SetAttribute('Height','22')
+    $smallLogo.SetAttribute('Width','30'); $smallLogo.SetAttribute('Height','30')
     $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
     $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
-    Set-LogoImage $mainXml $smallLogo '38' '18'
+    Set-LogoImage $mainXml $smallLogo '28' '28'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Width','68'); $largeLogo.SetAttribute('Height','32')
+    $largeLogo.SetAttribute('Width','52'); $largeLogo.SetAttribute('Height','52')
     $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
     $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
-    Set-LogoImage $mainXml $largeLogo '66' '29'
+    Set-LogoImage $mainXml $largeLogo '50' '50'
     $sidebarHeaderGrid = $largeLogo.ParentNode
     $firstColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
     if ($null -eq $firstColumn) { throw 'Không tìm thấy cột logo trong tiêu đề menu.' }
-    $firstColumn.SetAttribute('Width','76')
+    $firstColumn.SetAttribute('Width','62')
     $brandTitle = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='StackPanel' and @Grid.Column='1']")
     if ($null -ne $brandTitle) { $brandTitle.SetAttribute('Margin','8,0,0,0') }
     $sidebarHeader = $sidebarHeaderGrid.ParentNode
@@ -458,9 +505,301 @@ foreach ($p in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf
 }
 
 $code = Get-Content -Raw $codePath
+# Run Defender's true Full Scan, then recursively inspect Office packages across all ready local drives.
+$fullScanReplacement = @'
+    private async void FullScan_Click(object sender, RoutedEventArgs e)
+    {
+        ShowPage("Dashboard");
+        await RunFullSystemScanAsync();
+    }
+'@
+$code = [regex]::Replace($code,'(?s)    private async void FullScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?\r?\n    \}',$fullScanReplacement,1)
+
+$wholeScanMethod = @'
+    private static string[] GetWholeMachineScanRoots()
+    {
+        var roots = new List<string>();
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable)) continue;
+                roots.Add(drive.RootDirectory.FullName);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private static int ReadOfficeSummaryInt(object? summary, string propertyName)
+    {
+        var property = summary?.GetType().GetProperty(propertyName,
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.IgnoreCase);
+        return property is null ? 0 : Convert.ToInt32(property.GetValue(summary) ?? 0);
+    }
+
+    private static bool ReadOfficeSummaryBool(object? summary, string propertyName)
+    {
+        var property = summary?.GetType().GetProperty(propertyName,
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.IgnoreCase);
+        return property is not null && Convert.ToBoolean(property.GetValue(summary) ?? false);
+    }
+
+    private async Task RunFullSystemScanAsync()
+    {
+        if (_scanCts is not null) return;
+        var roots = GetWholeMachineScanRoots();
+        if (roots.Length == 0)
+        {
+            DuyDialogWindow.Show(this, "Không tìm thấy ổ đĩa cố định hoặc ổ tháo rời đang sẵn sàng để quét.",
+                "Không có ổ đĩa để quét", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        const string scanType = "Quét toàn máy · virus + macro";
+        var confirmation =
+            "KHÁNG SINH VIRUS sẽ thực hiện hai bước:" + Environment.NewLine +
+            "1. Microsoft Defender Full Scan quét mã độc theo chính sách bảo vệ Windows." + Environment.NewLine +
+            "2. Office Engine duyệt tài liệu Word, Excel và PowerPoint để nhận diện VBA, XLM, ActiveX và OLE." +
+            Environment.NewLine + Environment.NewLine +
+            "Macro được phát hiện không đồng nghĩa tài liệu bị nhiễm virus. Sau khi quét, bạn sẽ được hỏi có muốn tạo bản Office đã gỡ macro được hỗ trợ hay không. Tệp gốc chỉ bị xóa khi bản sạch mở lại và xác minh thành công; XLM, OLE và tệp lỗi được giữ nguyên." +
+            Environment.NewLine + Environment.NewLine +
+            "Ổ đĩa: " + string.Join(", ", roots) +
+            Environment.NewLine + "Giới hạn duyệt Office: 250.000 tệp. Tác vụ có thể kéo dài và sử dụng CPU/ổ đĩa. Tiếp tục?";
+        if (!await ConfirmScanAsync(confirmation)) return;
+
+        SetBusy(true, "Đang quét toàn máy…", true);
+        _scanCts = new CancellationTokenSource();
+        var token = _scanCts.Token;
+        var startedAt = DateTimeOffset.UtcNow;
+        StartScanClock(scanType, roots);
+        _scanResultRows.Clear();
+        _officeResults.Clear();
+
+        var defenderItems = new List<DefenderItemResult>();
+        DefenderScanReport? defenderReport = null;
+        string? defenderError = null;
+        OfficeEngineResponse? officeResponse = null;
+        string? officeError = null;
+        var finalStatus = "Sẵn sàng";
+
+        try
+        {
+            AddLog("Bắt đầu Microsoft Defender Full Scan trên toàn máy.");
+            try
+            {
+                defenderReport = await _defender.RunFullScanAsync(
+                    new Progress<ScanUpdate>(UpdateProgress), token);
+                defenderItems.AddRange(defenderReport.Items);
+                foreach (var item in defenderReport.Items)
+                    _scanResultRows.Add("MICROSOFT DEFENDER · " + item.Target + Environment.NewLine + item.Verdict +
+                        (string.IsNullOrWhiteSpace(item.Output) ? "" : Environment.NewLine + TrimOutput(item.Output)));
+                AddLog("Microsoft Defender Full Scan đã kết thúc. Mã thoát không thay thế Protection History.");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                defenderError = ex.Message;
+                AddLog("Defender Full Scan không hoàn tất: " + ex.Message + ". Vẫn tiếp tục kiểm tra cấu trúc Office.");
+            }
+
+            token.ThrowIfCancellationRequested();
+            DashboardStatus.Text = ScanStatus.Text = "Đang duyệt tài liệu Office trên các ổ đĩa…";
+            DashboardProgress.IsIndeterminate = ScanProgress.IsIndeterminate = true;
+            DashboardProgressText.Text = ScanProgressText.Text = "Office Engine đang tìm Word, Excel và PowerPoint";
+            AddLog("Bắt đầu duyệt tài liệu Office trên " + roots.Length + " ổ đĩa.");
+            var officeProgress = new Progress<string>(message =>
+            {
+                DashboardStatus.Text = ScanStatus.Text = message;
+                DashboardProgressText.Text = ScanProgressText.Text = message;
+                ScanTargetText.Text = message;
+                AddLog(message);
+            });
+            try
+            {
+                officeResponse = await _officeEngine.RunAsync("scan", Array.Empty<string>(), roots,
+                    officeProgress, token, maxFiles: 250000);
+                foreach (var item in officeResponse.Items) _officeResults.Add(item);
+                UpdateOfficeSummary(officeResponse);
+
+                foreach (var item in officeResponse.Items
+                    .Where(x => x.NeedsClean || x.Legacy || !string.IsNullOrWhiteSpace(x.Err))
+                    .Take(250))
+                    _scanResultRows.Add("OFFICE · " + item.Path + Environment.NewLine + item.StatusText);
+
+                var scanSummary = officeResponse.Summary;
+                AddLog($"Office Engine đã duyệt {scanSummary?.FilesVisited ?? 0:N0} tệp; {scanSummary?.OfficeFiles ?? 0:N0} tài liệu Office; VBA {scanSummary?.VBAFiles ?? 0}; XLM {scanSummary?.XLMFiles ?? 0}; ActiveX {scanSummary?.ActiveXFiles ?? 0}; OLE {scanSummary?.OLEFiles ?? 0}.");
+                if (scanSummary?.LimitReached == true)
+                    AddLog("Đã đạt giới hạn 250.000 tệp; có thể còn tài liệu chưa được duyệt.");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                officeError = ex.Message;
+                AddLog("Office Engine không hoàn tất lượt duyệt: " + ex.Message);
+            }
+
+            await RefreshThreatDetectionsAsync();
+            var activeThreats = _lastThreatSnapshot?.Detections
+                .Count(x => x.IsActive == true || x.ActionSuccess == false);
+            var threatText = _lastThreatSnapshot?.DefenderAvailable == true
+                ? $"Defender ghi nhận {activeThreats ?? 0} mục đang hoạt động/chưa xác nhận xử lý."
+                : "Không đọc được Protection History; hãy kiểm tra trực tiếp trong Windows Security.";
+
+            if (officeResponse is not null)
+            {
+                var eligible = officeResponse.Items
+                    .Where(x => x.NeedsClean && !x.Legacy && string.IsNullOrWhiteSpace(x.Err))
+                    .ToArray();
+                var scanSummary = officeResponse.Summary;
+                var filesVisited = ReadOfficeSummaryInt(scanSummary, "FilesVisited");
+                var officeFiles = ReadOfficeSummaryInt(scanSummary, "OfficeFiles");
+                var vbaFiles = ReadOfficeSummaryInt(scanSummary, "VbaFiles");
+                var xlmFiles = ReadOfficeSummaryInt(scanSummary, "XlmFiles");
+                var activeXFiles = ReadOfficeSummaryInt(scanSummary, "ActiveXFiles");
+                var oleFiles = ReadOfficeSummaryInt(scanSummary, "OleFiles");
+                var readErrors = ReadOfficeSummaryInt(scanSummary, "ReadErrors");
+                var limitReached = ReadOfficeSummaryBool(scanSummary, "LimitReached");
+                var manualReview = officeResponse.Items.Count(x => x.Legacy || !string.IsNullOrWhiteSpace(x.Err)) + xlmFiles + oleFiles;
+                var coverage = limitReached
+                    ? "Đã chạm giới hạn 250.000 tệp; kết quả có thể chưa bao phủ toàn bộ ổ đĩa."
+                    : "Đã duyệt hết các đường dẫn có thể truy cập trong phạm vi.";
+                var mainSummary =
+                    $"Defender: {(defenderReport is null ? "không hoàn tất" : "đã kết thúc lệnh Full Scan")}. {threatText}" +
+                    Environment.NewLine + $"Office: {filesVisited:N0} tệp đã duyệt · {officeFiles:N0} tài liệu Office · VBA {vbaFiles:N0} · XLM {xlmFiles:N0} · ActiveX {activeXFiles:N0} · OLE {oleFiles:N0}." +
+                    Environment.NewLine + $"Đủ điều kiện làm sạch: {eligible.Length} · Cần xem riêng/không hỗ trợ: {manualReview} · Lỗi đọc: {readErrors:N0}." +
+                    Environment.NewLine + coverage +
+                    (defenderError is null ? "" : Environment.NewLine + "Lỗi Defender: " + defenderError) +
+                    (officeError is null ? "" : Environment.NewLine + "Lỗi Office Engine: " + officeError);
+                DashboardStatus.Text = ScanStatus.Text = "Đã hoàn tất quét toàn máy";
+                DashboardProgress.IsIndeterminate = ScanProgress.IsIndeterminate = false;
+                DashboardProgress.Value = ScanProgress.Value = 100;
+                DashboardProgressText.Text = ScanProgressText.Text = mainSummary;
+                AddLog(mainSummary);
+
+                if (eligible.Length > 0)
+                {
+                    var examples = string.Join(Environment.NewLine, eligible.Take(8).Select(x => "• " + Path.GetFileName(x.Path)));
+                    var prompt = mainSummary + Environment.NewLine + Environment.NewLine +
+                        $"Có {eligible.Length} tài liệu chứa thành phần macro/ActiveX được hỗ trợ để tạo bản Office sạch." +
+                        Environment.NewLine + examples +
+                        (eligible.Length > 8 ? Environment.NewLine + $"… và {eligible.Length - 8} tài liệu khác." : "") +
+                        Environment.NewLine + Environment.NewLine +
+                        "Macro hợp lệ cũng sẽ bị gỡ và có thể làm mất tính năng tự động. Chương trình tạo bản mới, mở lại để xác minh, rồi chỉ xóa bản gốc VBA khi xác minh đạt và dấu vân tay không đổi. Tệp có XLM/OLE, định dạng cũ hoặc lỗi sẽ được giữ nguyên." +
+                        Environment.NewLine + Environment.NewLine + "Bạn có muốn làm sạch các tài liệu đủ điều kiện ngay bây giờ?";
+                    var answer = DuyDialogWindow.Show(this, prompt,
+                        "KHÁNG SINH VIRUS · Xác nhận làm sạch Office",
+                        MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (answer == MessageBoxResult.Yes)
+                    {
+                        DashboardStatus.Text = ScanStatus.Text = "Đang tạo và xác minh bản Office sạch…";
+                        DashboardProgress.IsIndeterminate = ScanProgress.IsIndeterminate = true;
+                        var cleanProgress = new Progress<string>(message =>
+                        {
+                            DashboardStatus.Text = ScanStatus.Text = message;
+                            DashboardProgressText.Text = ScanProgressText.Text = message;
+                            AddLog(message);
+                        });
+                        var cleanResponse = await _officeEngine.RunAsync("clean-batch",
+                            eligible.Select(x => x.Path).ToArray(), Array.Empty<string>(),
+                            cleanProgress, token, maxFiles: Math.Max(50000, eligible.Length + 10));
+                        _officeResults.Clear();
+                        foreach (var item in cleanResponse.Items) _officeResults.Add(item);
+                        UpdateOfficeSummary(cleanResponse);
+                        var clean = cleanResponse.CleanSummary;
+                        var cleanText = clean is null
+                            ? cleanResponse.Message ?? "Không có tổng kết làm sạch."
+                            : $"Tài liệu ứng viên: {clean.Candidates}" + Environment.NewLine +
+                              $"Bản sạch đã tạo: {clean.Cleaned}" + Environment.NewLine +
+                              $"Tệp gốc đã xóa sau xác minh: {clean.OriginalsDeleted}" + Environment.NewLine +
+                              $"Tệp gốc được giữ lại: {clean.OriginalsRetained}" + Environment.NewLine +
+                              $"Bỏ qua XLM: {clean.SkippedXLM} · OLE: {clean.SkippedOLE} · Không hỗ trợ: {clean.SkippedUnsupported}" + Environment.NewLine +
+                              $"Thất bại: {clean.Failed} · Cảnh báo: {clean.Warnings}";
+                        AddLog("Kết thúc làm sạch Office: " + cleanText.Replace(Environment.NewLine, " · "));
+                        DuyDialogWindow.Show(this, cleanText + Environment.NewLine + Environment.NewLine +
+                            "Bản gốc chỉ bị xóa khi bản sạch được mở lại và xác minh đạt. Tệp chưa thành công được giữ nguyên.",
+                            "KHÁNG SINH VIRUS · Kết quả làm sạch",
+                            MessageBoxButton.OK,
+                            clean is not null && clean.Failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                    }
+                    else
+                    {
+                        DuyDialogWindow.Show(this, "Bạn đã chọn chưa làm sạch. Tất cả tài liệu gốc được giữ nguyên.",
+                            "Đã giữ nguyên tài liệu", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                else
+                {
+                    DuyDialogWindow.Show(this, mainSummary + Environment.NewLine + Environment.NewLine +
+                        "Không có tài liệu nào đủ điều kiện tự động tạo bản sạch. Tệp XLM, OLE, định dạng Office cũ và tệp lỗi vẫn được giữ nguyên để kiểm tra riêng.",
+                        "KHÁNG SINH VIRUS · Kết quả quét toàn máy",
+                        MessageBoxButton.OK,
+                        officeError is null && defenderError is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                }
+
+                finalStatus = "Hoàn tất · quét virus và macro toàn máy";
+                await SaveScanHistoryAsync(startedAt, scanType,
+                    defenderError is null && officeError is null ? "Hoàn tất" : "Cần xem lại",
+                    DateTimeOffset.UtcNow - startedAt, defenderItems, roots, mainSummary);
+            }
+            else
+            {
+                finalStatus = "Quét Office thất bại";
+                var message = (defenderReport is null ? "Defender: " + defenderError : "Defender đã chạy.") +
+                    Environment.NewLine + "Office Engine: " + (officeError ?? "không có kết quả.");
+                DuyDialogWindow.Show(this, message, "Quét toàn máy chưa hoàn tất",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                await SaveScanHistoryAsync(startedAt, scanType, "Lỗi",
+                    DateTimeOffset.UtcNow - startedAt, defenderItems, roots, message);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            finalStatus = "Đã hủy tác vụ";
+            const string message = "Đã hủy lượt quét toàn máy. Thao tác làm sạch chưa được xác nhận sẽ không chạy.";
+            _scanResultRows.Add(message);
+            AddLog(message);
+            await SaveScanHistoryAsync(startedAt, scanType, "Đã hủy",
+                DateTimeOffset.UtcNow - startedAt, defenderItems, roots, message);
+        }
+        catch (Exception ex)
+        {
+            finalStatus = "Tác vụ thất bại";
+            var message = "Quét toàn máy thất bại: " + ex.Message;
+            _scanResultRows.Add(message);
+            AddLog(message);
+            DuyDialogWindow.Show(this, message, "Không thể quét toàn máy",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            await SaveScanHistoryAsync(startedAt, scanType, "Lỗi",
+                DateTimeOffset.UtcNow - startedAt, defenderItems, roots, message);
+        }
+        finally
+        {
+            FinishScan(finalStatus);
+            await RefreshScanHistoryAsync();
+        }
+    }
+
+'@
+$selectedMarker = '    private async void SelectedScan_Click(object sender, RoutedEventArgs e)'
+if (-not $code.Contains($selectedMarker)) { throw 'Không tìm thấy SelectedScan_Click để tích hợp quét toàn máy.' }
+if (-not $code.Contains('private async Task RunFullSystemScanAsync(')) {
+    $code = $code.Replace($selectedMarker,$wholeScanMethod + $selectedMarker)
+}
+
+
 if (-not $code.Contains('using System.Windows.Input;')) {
     $code = $code.Replace('using System.Windows.Media;','using System.Windows.Media;' + [Environment]::NewLine + 'using System.Windows.Input;')
 }
+if (-not $code.Contains('using System.Windows.Media.Animation;')) {
+    $code = $code.Replace('using System.Windows.Media;','using System.Windows.Media;' + [Environment]::NewLine + 'using System.Windows.Media.Animation;')
+}
+
 
 $code = $code.Replace('    private readonly AppUsageService _appUsageService = AppUsageService.Shared;' + [Environment]::NewLine,'')
 $code = [regex]::Replace($code,'(?m)^\s*private bool _usageTrackingHooked;\s*\r?\n','')
@@ -558,9 +897,356 @@ if (-not $code.Contains('AddHandler(UIElement.PreviewMouseWheelEvent, new MouseW
         '        AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')
 }
 
+
+# Keep every scan visible on the dashboard hero so the shield animation remains in view.
+$firstScanPage = $code.IndexOf('ShowPage("Scan");')
+if ($firstScanPage -ge 0) {
+    $code = $code.Remove($firstScanPage,'ShowPage("Scan");'.Length).Insert($firstScanPage,'ShowPage("Dashboard");')
+}
+$code = [regex]::Replace($code,'(?s)(private async void QuickScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?)ShowPage\("Scan"\);',
+    '$1ShowPage("Dashboard");',1)
+$targetsAnchor = 'var targets = _scanTargets.ToArray();' + [Environment]::NewLine + '        await RunScanWithHistoryAsync('
+if ($code.Contains($targetsAnchor)) {
+    $code = $code.Replace($targetsAnchor,
+        'var targets = _scanTargets.ToArray();' + [Environment]::NewLine +
+        '        ShowPage("Dashboard");' + [Environment]::NewLine +
+        '        await RunScanWithHistoryAsync(')
+}
+
+$shieldMotionMethods = @'
+    private void UpdateShieldMotion(bool scanning)
+    {
+        if (ShieldOrbitOuterTransform is null || ShieldOrbitInnerTransform is null ||
+            ShieldCorePulseTransform is null || ShieldGlyphTiltTransform is null) return;
+
+        var outerSeconds = scanning ? 3.2 : 18.0;
+        var innerSeconds = scanning ? 4.6 : 24.0;
+        var pulseSeconds = scanning ? 1.15 : 3.0;
+        var flipSeconds = scanning ? 1.45 : 4.2;
+
+        ShieldOrbitOuterTransform.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromSeconds(outerSeconds))
+            { RepeatBehavior = RepeatBehavior.Forever });
+        ShieldOrbitInnerTransform.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(360, 0, TimeSpan.FromSeconds(innerSeconds))
+            { RepeatBehavior = RepeatBehavior.Forever });
+        ShieldCorePulseTransform.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.86, 1.04, TimeSpan.FromSeconds(pulseSeconds))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+              EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+        ShieldGlyphTiltTransform.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.58, 1.0, TimeSpan.FromSeconds(flipSeconds))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+              EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+    }
+
+'@
+if (-not $code.Contains('private void UpdateShieldMotion(bool scanning)')) {
+    $code = $code.Replace($bottomNavMarker,$shieldMotionMethods + $bottomNavMarker)
+}
+$initializeMarker = '        InitializeComponent();'
+if (-not $code.Contains('UpdateShieldMotion(false);')) {
+    $code = $code.Replace($initializeMarker,
+        $initializeMarker + [Environment]::NewLine + '        UpdateShieldMotion(false);')
+}
+$busyStatusMarker = '        ScanStatus.Text = DashboardStatus.Text = status;'
+if (-not $code.Contains('UpdateShieldMotion(busy);')) {
+    $code = $code.Replace($busyStatusMarker,
+        '        UpdateShieldMotion(busy);' + [Environment]::NewLine + $busyStatusMarker)
+}
+$dashboardBusyMarker = '        ScanStartButton.IsEnabled = !busy;'
+if (-not $code.Contains('DashboardCancelScanButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;')) {
+    $code = $code.Replace($dashboardBusyMarker,
+        $dashboardBusyMarker + [Environment]::NewLine +
+        '        foreach (var button in FindVisualChildren<Button>(DashboardPage)) button.IsEnabled = !busy;' + [Environment]::NewLine +
+        '        DashboardCancelScanButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;' + [Environment]::NewLine +
+        '        DashboardCancelScanButton.IsEnabled = busy;')
+}
+$cancelBusyMarker = '        CancelScanButton.IsEnabled = false;'
+if (-not $code.Contains('DashboardCancelScanButton.IsEnabled = false;')) {
+    $code = $code.Replace($cancelBusyMarker,
+        $cancelBusyMarker + [Environment]::NewLine + '        DashboardCancelScanButton.IsEnabled = false;')
+}
+
+$code = $code.Replace('MessageBox.Show(','DuyDialogWindow.Show(')
+$code = $code.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
+$code = $code.Replace(
+    'Quét toàn bộ hệ thống bằng Microsoft Defender. Quá trình có thể mất nhiều thời gian tùy dung lượng dữ liệu.',
+    'Microsoft Defender Full Scan kết hợp Office Engine kiểm tra VBA/XLM/ActiveX/OLE trên các ổ đĩa đang sẵn sàng. Sau quét, chương trình hỏi trước khi tạo bản Office sạch.')
+$code = $code.Replace(
+    'Có thể chuyển sang Toàn bộ máy khi cần kiểm tra sâu hơn.',
+    'Chọn Toàn máy · virus + macro để kiểm tra cả tài liệu Office.')
+
+
+$dialogSource = @'
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+
+namespace RedShield.Desktop;
+
+internal static class DuyDialogWindow
+{
+    public static MessageBoxResult Show(Window owner, string message, string caption,
+        MessageBoxButton buttons, MessageBoxImage image)
+    {
+        var dialog = new BrandedDialog(message, caption, buttons, image, owner);
+        dialog.ShowDialog();
+        return dialog.Result;
+    }
+
+    private sealed class BrandedDialog : Window
+    {
+        private readonly MessageBoxButton _buttons;
+        public MessageBoxResult Result { get; private set; } = MessageBoxResult.None;
+
+        public BrandedDialog(string message, string caption, MessageBoxButton buttons,
+            MessageBoxImage image, Window owner)
+        {
+            _buttons = buttons;
+            Owner = owner;
+            Title = caption;
+            Width = 560;
+            MinWidth = 480;
+            MaxWidth = 640;
+            SizeToContent = SizeToContent.Height;
+            MinHeight = 210;
+            MaxHeight = 560;
+            WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            AllowsTransparency = true;
+            Background = Brushes.Transparent;
+            ShowInTaskbar = false;
+            FontFamily = new FontFamily("Segoe UI");
+            FontSize = 13;
+            Content = BuildContent(message, caption, image);
+            KeyDown += (_, e) =>
+            {
+                if (e.Key != Key.Escape) return;
+                Result = buttons switch
+                {
+                    MessageBoxButton.YesNoCancel or MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
+                    MessageBoxButton.YesNo => MessageBoxResult.No,
+                    _ => MessageBoxResult.OK
+                };
+                Close();
+            };
+        }
+
+        private UIElement BuildContent(string message, string caption, MessageBoxImage image)
+        {
+            var shell = new Border
+            {
+                Background = new LinearGradientBrush(Color.FromRgb(25, 16, 38), Color.FromRgb(15, 10, 23), 90),
+                BorderBrush = Brush("#925DE0"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(18),
+                Padding = new Thickness(22),
+                Effect = new DropShadowEffect
+                {
+                    Color = Color.FromRgb(145, 88, 226),
+                    BlurRadius = 28,
+                    ShadowDepth = 0,
+                    Opacity = 0.28
+                }
+            };
+            var layout = new Grid();
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var header = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var badge = new Border
+            {
+                Width = 42,
+                Height = 42,
+                CornerRadius = new CornerRadius(13),
+                Background = Brush("#302047"),
+                BorderBrush = Brush("#A36BFF"),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = ImageGlyph(image),
+                    FontFamily = new FontFamily("Segoe UI Semibold"),
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 22,
+                    Foreground = Brush("#E6D4FF"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            header.Children.Add(badge);
+            var title = new TextBlock
+            {
+                Text = caption,
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 15,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brush("#F5EEFF"),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(13, 0, 10, 0)
+            };
+            Grid.SetColumn(title, 1);
+            header.Children.Add(title);
+            var close = MakeButton("×", false);
+            close.Width = 32;
+            close.Height = 32;
+            close.MinWidth = 32;
+            close.FontSize = 20;
+            close.Click += (_, _) =>
+            {
+                Result = _buttons switch
+                {
+                    MessageBoxButton.YesNoCancel or MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
+                    MessageBoxButton.YesNo => MessageBoxResult.No,
+                    _ => MessageBoxResult.OK
+                };
+                Close();
+            };
+            Grid.SetColumn(close, 2);
+            header.Children.Add(close);
+            header.MouseLeftButtonDown += (_, e) =>
+            {
+                if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+            };
+            Grid.SetRow(header, 0);
+            layout.Children.Add(header);
+
+            var messageText = new TextBlock
+            {
+                Text = message,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 13,
+                Foreground = Brush("#E4D9F2"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 20
+            };
+            var messageScroll = new ScrollViewer
+            {
+                Content = messageText,
+                MaxHeight = 300,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Margin = new Thickness(2, 0, 4, 18)
+            };
+            Grid.SetRow(messageScroll, 1);
+            layout.Children.Add(messageScroll);
+
+            var footer = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            foreach (var choice in Choices(_buttons))
+            {
+                var primary = choice.Result == PrimaryResult(_buttons);
+                var button = MakeButton(choice.Label, primary);
+                button.MinWidth = 94;
+                button.Height = 38;
+                button.Margin = new Thickness(8, 0, 0, 0);
+                button.Padding = new Thickness(16, 7, 16, 7);
+                button.IsDefault = primary;
+                button.Click += (_, _) =>
+                {
+                    Result = choice.Result;
+                    DialogResult = choice.Result is MessageBoxResult.Yes or MessageBoxResult.OK;
+                };
+                footer.Children.Add(button);
+            }
+            Grid.SetRow(footer, 2);
+            layout.Children.Add(footer);
+            shell.Child = layout;
+            return shell;
+        }
+
+        private static string ImageGlyph(MessageBoxImage image) => image switch
+        {
+            MessageBoxImage.Error or MessageBoxImage.Hand or MessageBoxImage.Stop => "×",
+            MessageBoxImage.Warning or MessageBoxImage.Exclamation => "!",
+            MessageBoxImage.Question => "?",
+            _ => "D"
+        };
+
+        private static MessageBoxResult PrimaryResult(MessageBoxButton buttons) => buttons switch
+        {
+            MessageBoxButton.YesNo or MessageBoxButton.YesNoCancel => MessageBoxResult.Yes,
+            _ => MessageBoxResult.OK
+        };
+
+        private static (string Label, MessageBoxResult Result)[] Choices(MessageBoxButton buttons) => buttons switch
+        {
+            MessageBoxButton.YesNo => new[] { ("Không", MessageBoxResult.No), ("Có, tiếp tục", MessageBoxResult.Yes) },
+            MessageBoxButton.YesNoCancel => new[] { ("Hủy", MessageBoxResult.Cancel), ("Không", MessageBoxResult.No), ("Có, tiếp tục", MessageBoxResult.Yes) },
+            MessageBoxButton.OKCancel => new[] { ("Hủy", MessageBoxResult.Cancel), ("Đã hiểu", MessageBoxResult.OK) },
+            _ => new[] { ("Đã hiểu", MessageBoxResult.OK) }
+        };
+
+        private static SolidColorBrush Brush(string value) =>
+            new((Color)ColorConverter.ConvertFromString(value));
+
+        private static Button MakeButton(string text, bool primary)
+        {
+            var button = new Button
+            {
+                Content = text,
+                MinWidth = 92,
+                Height = 38,
+                Padding = new Thickness(14, 7, 14, 7),
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brush(primary ? "#FFFFFF" : "#E3D6F5"),
+                Background = Brush(primary ? "#8249D5" : "#241832"),
+                BorderBrush = Brush(primary ? "#B88CFF" : "#60427E"),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand,
+                Template = ButtonTemplate()
+            };
+            button.MouseEnter += (_, _) => button.Background = Brush(primary ? "#9A63EA" : "#38234F");
+            button.MouseLeave += (_, _) => button.Background = Brush(primary ? "#8249D5" : "#241832");
+            return button;
+        }
+
+        private static ControlTemplate ButtonTemplate()
+        {
+            var template = new ControlTemplate(typeof(Button));
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
+            border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
+            border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            presenter.SetValue(ContentPresenter.RecognizesAccessKeyProperty, true);
+            border.AppendChild(presenter);
+            template.VisualTree = border;
+            return template;
+        }
+    }
+}
+'@
+Set-Content -Path '.\Wpf\DuyDialogWindow.cs' -Value $dialogSource -Encoding utf8
 Set-Content -Path $codePath -Value $code -Encoding utf8
 
 $service = Get-Content -Raw $servicePath
+# Allow the full-machine Office crawler to set a higher, bounded file limit.
+$service = $service.Replace('CancellationToken cancellationToken = default)',
+    'CancellationToken cancellationToken = default, int maxFiles = 50000)')
+$service = $service.Replace('start.ArgumentList.Add("50000");',
+    'start.ArgumentList.Add(maxFiles.ToString(System.Globalization.CultureInfo.InvariantCulture));')
+$service = $service.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+$service = $service.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+
 $service = $service.Replace('"cleaned" => "Đã tạo bản sao không macro được hỗ trợ",',
 '"cleaned" => "Đã tạo bản sao; tệp gốc được giữ nguyên",' + [Environment]::NewLine +
 '                "cleaned-original-deleted" => "Đã xác minh bản sạch và xóa tệp VBA gốc",' + [Environment]::NewLine +
@@ -586,11 +1272,17 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.3',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.2',$Version).Replace('4.4.3',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $project = Get-Content -Raw $projectPath
+$project = $project.Replace('<AssemblyName>RedShield</AssemblyName>','<AssemblyName>KhangSinhVirus</AssemblyName>')
+$project = $project.Replace('<Product>RED SHIELD</Product>','<Product>KHÁNG SINH VIRUS</Product>')
+$project = $project.Replace('<AssemblyTitle>RED SHIELD</AssemblyTitle>','<AssemblyTitle>KHÁNG SINH VIRUS</AssemblyTitle>')
+$project = $project.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+$project = $project.Replace('Red Shield — bảo vệ thiết bị và tài liệu Windows','KHÁNG SINH VIRUS — bảo vệ thiết bị và tài liệu Windows')
+
 $svgResourceMarker = '<Resource Include="..\Assets\RedShield-D.svg" Link="Assets\RedShield-D.svg" />'
 if (-not $project.Contains('Assets\DUY-Wordmark.png')) {
     if (-not $project.Contains($svgResourceMarker)) { throw 'Không tìm thấy resource marker để đưa wordmark DUY vào WPF.' }
@@ -601,6 +1293,16 @@ if (-not $project.Contains('Assets\DUY-Wordmark.png')) {
 if ($project -match '<Version>[^<]+</Version>') {
     $project = [regex]::Replace($project,'<Version>[^<]+</Version>',"<Version>$Version</Version>",1)
 }
+
+[xml]$projectDocument = $project
+$authorMetadata = $projectDocument.SelectSingleNode('/Project/PropertyGroup[@Label="RED SHIELD Author Metadata"]')
+if ($null -ne $authorMetadata) {
+    $titleNode = $authorMetadata.SelectSingleNode('./AssemblyTitle')
+    $productNode = $authorMetadata.SelectSingleNode('./Product')
+    if ($null -ne $titleNode) { $titleNode.InnerText = 'KHÁNG SINH VIRUS' }
+    if ($null -ne $productNode) { $productNode.InnerText = 'KHÁNG SINH VIRUS' }
+}
+$project = $projectDocument.OuterXml
 Set-Content -Path $projectPath -Value $project -Encoding utf8
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
@@ -626,7 +1328,127 @@ if ($iconSection -notmatch '(?im)Name:\s*"\{autodesktop\}\\DUY"') {
     throw 'Không thể đổi tên shortcut Desktop thành DUY một cách an toàn.'
 }
 $installerText = $installerText.Substring(0,$iconsMatch.Groups[2].Index) + $iconSection + $installerText.Substring($iconsMatch.Groups[2].Index + $iconsMatch.Groups[2].Length)
+$installerText = $installerText.Replace('#define AppName "RED SHIELD"','#define AppName "KHÁNG SINH VIRUS"')
+$installerText = $installerText.Replace('#define AppExeName "RedShield.exe"','#define AppExeName "KhangSinhVirus.exe"')
+$installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe')
+$installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS')
+$installerText = $installerText.Replace('Red Shield','KHÁNG SINH VIRUS')
+$installerText = $installerText.Replace('OutputBaseFilename=RedShield_{#AppVersion}_Setup_x64','OutputBaseFilename=KhangSinhVirus_{#AppVersion}_Setup_x64')
+if (-not $installerText.Contains('[InstallDelete]')) {
+    $installDelete = '[InstallDelete]' + [Environment]::NewLine +
+        'Type: files; Name: "{app}\RedShield.exe"' + [Environment]::NewLine +
+        'Type: files; Name: "{app}\Tools\RedShield.OfficeEngine.exe"' + [Environment]::NewLine +
+        'Type: files; Name: "{group}\RED SHIELD.lnk"' + [Environment]::NewLine + [Environment]::NewLine
+    $installerText = $installerText.Replace('[Files]',$installDelete + '[Files]')
+}
 Set-Content -Path $installerScript -Value $installerText -Encoding utf8
+
+# Product identity: no legacy Red Shield title survives in the window caption or visible labels.
+$mainXml.DocumentElement.SetAttribute('Title',"KHÁNG SINH VIRUS $Version")
+foreach ($attribute in @($mainXml.SelectNodes('//@Text'))) {
+    $attribute.Value = $attribute.Value.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('Red shield','KHÁNG SINH VIRUS')
+}
+$fullScanOption = $mainXml.SelectSingleNode("//*[local-name()='RadioButton' and @*[local-name()='Name']='ScanFullOption']")
+if ($null -ne $fullScanOption) {
+    $fullScanOption.SetAttribute('AutomationProperties.AutomationId','FullSystemScanOption')
+    $optionTitle = $fullScanOption.SelectSingleNode(".//*[local-name()='TextBlock'][1]")
+    $optionDescription = $fullScanOption.SelectSingleNode(".//*[local-name()='TextBlock'][2]")
+    if ($null -ne $optionTitle) { $optionTitle.SetAttribute('Text','Toàn máy · virus + macro') }
+    if ($null -ne $optionDescription) { $optionDescription.SetAttribute('Text','Microsoft Defender quét toàn hệ thống; Office Engine duyệt tài liệu trên các ổ đĩa.') }
+}
+$scanStartButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='ScanStartButton']")
+if ($null -ne $scanStartButton) { $scanStartButton.SetAttribute('AutomationProperties.AutomationId','ScanStartButton') }
+
+# Animate the dashboard shield as a 3D-inspired rotating orbit, with a vertical flip on the shield core.
+$heroShield = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Width='190' and @Height='190' and .//*[local-name()='Path' and starts-with(@Data,'M58,13')]]")
+if ($null -eq $heroShield) { throw 'Không tìm thấy vùng khiên bảo vệ 190x190 để gắn hiệu ứng chuyển động.' }
+function Add-DuyRenderTransform([System.Xml.XmlDocument]$Xml,[System.Xml.XmlNode]$Node,[string]$TransformType,[string]$TransformName,[hashtable]$Attributes) {
+    $ns = $Xml.DocumentElement.NamespaceURI
+    $xns = 'http://schemas.microsoft.com/winfx/2006/xaml'
+    $Node.SetAttribute('RenderTransformOrigin','0.5,0.5')
+    $property = $Xml.CreateElement($Node.LocalName + '.RenderTransform',$ns)
+    $transform = $Xml.CreateElement($TransformType,$ns)
+    $transform.SetAttribute('Name',$xns,$TransformName)
+    foreach ($key in $Attributes.Keys) { $transform.SetAttribute([string]$key,[string]$Attributes[$key]) }
+    [void]$property.AppendChild($transform)
+    [void]$Node.AppendChild($property)
+}
+$outerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='186']")
+$innerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='160']")
+$coreRing = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='138']")
+$shieldGlyph = $heroShield.SelectSingleNode("./*[local-name()='Path' and starts-with(@Data,'M58,13')]")
+if ($null -eq $outerOrbit -or $null -eq $innerOrbit -or $null -eq $coreRing -or $null -eq $shieldGlyph) {
+    throw 'Thiếu vòng quỹ đạo hoặc hình khiên trong vùng chuyển động.'
+}
+Add-DuyRenderTransform $mainXml $outerOrbit 'RotateTransform' 'ShieldOrbitOuterTransform' @{ CenterX='93'; CenterY='93'; Angle='0' }
+Add-DuyRenderTransform $mainXml $innerOrbit 'RotateTransform' 'ShieldOrbitInnerTransform' @{ CenterX='80'; CenterY='80'; Angle='0' }
+Add-DuyRenderTransform $mainXml $coreRing 'ScaleTransform' 'ShieldCorePulseTransform' @{ ScaleX='1'; ScaleY='1' }
+Add-DuyRenderTransform $mainXml $shieldGlyph 'ScaleTransform' 'ShieldGlyphTiltTransform' @{ ScaleX='1'; ScaleY='1'; CenterX='27'; CenterY='29' }
+
+# Add a dashboard cancel control so a full-machine scan can be stopped while the animated shield is visible.
+if ($null -eq $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='DashboardCancelScanButton']")) {
+    $dashboardProgress = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='DashboardProgressText']")
+    if ($null -eq $dashboardProgress) { throw 'Không tìm thấy DashboardProgressText để gắn nút Hủy quét.' }
+    $statusStack = $dashboardProgress.ParentNode
+    $cancel = $mainXml.CreateElement('Button',$mainXml.DocumentElement.NamespaceURI)
+    $cancel.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','DashboardCancelScanButton')
+    $cancel.SetAttribute('AutomationProperties.AutomationId','DashboardCancelScanButton')
+    $cancel.SetAttribute('Style','{StaticResource SecondaryButton}')
+    $cancel.SetAttribute('Content','Hủy quét')
+    $cancel.SetAttribute('Click','CancelScan_Click')
+    $cancel.SetAttribute('Visibility','Collapsed')
+    $cancel.SetAttribute('IsEnabled','False')
+    $cancel.SetAttribute('HorizontalAlignment','Left')
+    $cancel.SetAttribute('Margin','0,10,0,0')
+    [void]$statusStack.AppendChild($cancel)
+}
+
+# The full-system radio option is a combined Defender + Office document scan.
+$fullOption = $mainXml.SelectSingleNode("//*[local-name()='RadioButton' and @*[local-name()='Name']='ScanFullOption']")
+if ($null -ne $fullOption) {
+    $fullOption.SetAttribute('AutomationProperties.AutomationId','FullSystemScanOption')
+    $fullTitle = $fullOption.SelectSingleNode(".//*[local-name()='TextBlock'][1]")
+    $fullDescription = $fullOption.SelectSingleNode(".//*[local-name()='TextBlock'][2]")
+    if ($null -ne $fullTitle) { $fullTitle.SetAttribute('Text','Toàn máy · virus + macro') }
+    if ($null -ne $fullDescription) { $fullDescription.SetAttribute('Text','Microsoft Defender quét virus; Office Engine duyệt tài liệu trên các ổ đĩa.') }
+}
+$scanStart = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='ScanStartButton']")
+if ($null -ne $scanStart) { $scanStart.SetAttribute('AutomationProperties.AutomationId','ScanStartButton') }
+
+# Animate the shield as two counter-rotating orbits plus a vertical-axis shield flip.
+$heroShield = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Width='190' and @Height='190' and .//*[local-name()='Path' and starts-with(@Data,'M58,13')]]")
+if ($null -eq $heroShield) { throw 'Không tìm thấy vùng khiên bảo vệ 190x190 để gắn hiệu ứng chuyển động.' }
+function Add-DuyRenderTransform([System.Xml.XmlDocument]$Xml,[System.Xml.XmlNode]$Node,[string]$TransformType,[string]$TransformName,[hashtable]$Attributes) {
+    $ns = $Xml.DocumentElement.NamespaceURI
+    $xns = 'http://schemas.microsoft.com/winfx/2006/xaml'
+    $Node.SetAttribute('RenderTransformOrigin','0.5,0.5')
+    $property = $Xml.CreateElement($Node.LocalName + '.RenderTransform',$ns)
+    $transform = $Xml.CreateElement($TransformType,$ns)
+    $transform.SetAttribute('Name',$xns,$TransformName)
+    foreach ($key in $Attributes.Keys) { $transform.SetAttribute([string]$key,[string]$Attributes[$key]) }
+    [void]$property.AppendChild($transform)
+    [void]$Node.AppendChild($property)
+}
+$outerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='186']")
+$innerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='160']")
+$coreRing = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='138']")
+$shieldGlyph = $heroShield.SelectSingleNode("./*[local-name()='Path' and starts-with(@Data,'M58,13')]")
+if ($null -eq $outerOrbit -or $null -eq $innerOrbit -or $null -eq $coreRing -or $null -eq $shieldGlyph) {
+    throw 'Thiếu vòng quỹ đạo hoặc hình khiên trong vùng chuyển động.'
+}
+if ($null -eq $heroShield.SelectSingleNode(".//*[local-name()='RotateTransform' and @*[local-name()='Name']='ShieldOrbitOuterTransform']")) {
+    Add-DuyRenderTransform $mainXml $outerOrbit 'RotateTransform' 'ShieldOrbitOuterTransform' @{ CenterX='93'; CenterY='93'; Angle='0' }
+    Add-DuyRenderTransform $mainXml $innerOrbit 'RotateTransform' 'ShieldOrbitInnerTransform' @{ CenterX='80'; CenterY='80'; Angle='0' }
+    Add-DuyRenderTransform $mainXml $coreRing 'ScaleTransform' 'ShieldCorePulseTransform' @{ ScaleX='1'; ScaleY='1' }
+    Add-DuyRenderTransform $mainXml $shieldGlyph 'ScaleTransform' 'ShieldGlyphTiltTransform' @{ ScaleX='1'; ScaleY='1'; CenterX='27'; CenterY='29' }
+}
+
+# Rename the installed desktop executable while preserving the existing installer AppId.
+$buildScriptPath = '.\build.ps1'
+$buildText = Get-Content -Raw $buildScriptPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe')
+$buildText = $buildText.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+Set-Content -Path $buildScriptPath -Value $buildText -Encoding utf8
 
 $mainXml.Save((Resolve-Path $mainPath))
 
@@ -648,4 +1470,4 @@ if (-not $finalMain.Contains('DUY-Wordmark.png') -or -not $finalMain.Contains('S
 if (-not $finalCode.Contains('clean.OriginalsDeleted') -or -not $finalCode.Contains('clean.OriginalsRetained')) {
     throw 'Tổng kết xóa/giữ tệp gốc chưa được đưa lên giao diện.'
 }
-Write-Host "KHÁNG SINH VIRUS $Version UI refresh applied: outlined multi-size DUY wordmark, wheel-scrollable sidebar, readable contrast and Office/Defender focus."
+Write-Host "KHÁNG SINH VIRUS $Version applied: 3D D emblem, shield orbit, whole-machine Defender and Office scan, and branded dialogs."
