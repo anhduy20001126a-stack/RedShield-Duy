@@ -141,6 +141,11 @@ $mainText = $mainXml.OuterXml.Replace('RedShield;component/','KhangSinhVirus;com
 $mainText = $mainText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
 [xml]$null = $mainText
 Set-Content -Path $mainPath -Value $mainText -Encoding utf8
+foreach ($xamlFile in Get-ChildItem '.\Wpf' -Recurse -Filter '*.xaml' -File) {
+    $xamlContent = Get-Content -Raw $xamlFile.FullName
+    $xamlContent = $xamlContent.Replace('RedShield;component/','KhangSinhVirus;component/')
+    Set-Content -Path $xamlFile.FullName -Value $xamlContent -Encoding utf8
+}
 
 $mainCode = Get-Content -Raw $codePath
 $mainCode = $mainCode.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
