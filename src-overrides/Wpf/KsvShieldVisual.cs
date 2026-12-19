@@ -202,11 +202,11 @@ public sealed class KsvShieldVisual : FrameworkElement
         }
         dGeometry.Freeze();
         var dBrush = new LinearGradientBrush(Color.FromRgb(249, 239, 255), Color.FromRgb(169, 112, 255), 90);
-        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(150, 93, 48, 147)), null,
-            new RectangleGeometry(new Rect(dRect.Left + size * 0.012, dRect.Top + size * 0.015,
-                dRect.Width, dRect.Height), size * 0.01, size * 0.01));
-        dc.DrawGeometry(dBrush, new Pen(new SolidColorBrush(Color.FromArgb(185, 232, 207, 255)),
-            Math.Max(0.7, size * 0.009)), dGeometry);
+        var raisedD = dGeometry.Clone();
+        raisedD.Transform = new TranslateTransform(size * 0.015, size * 0.018);
+        dc.DrawGeometry(new SolidColorBrush(Color.FromArgb(165, 93, 48, 147)), null, raisedD);
+        dc.DrawGeometry(dBrush, new Pen(new SolidColorBrush(Color.FromArgb(220, 232, 207, 255)),
+            Math.Max(0.7, size * 0.010)), dGeometry);
 
         dc.Pop();
         dc.Pop();
