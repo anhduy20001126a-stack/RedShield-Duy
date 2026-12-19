@@ -137,6 +137,33 @@ $mainXml = [System.Xml.XmlDocument]::new()
 $mainXml.PreserveWhitespace = $false
 $mainXml.Load((Resolve-Path $mainPath))
 $mainXml.DocumentElement.SetAttribute('Title',"KHÁNG SINH VIRUS $Version")
+
+# Make the full-machine scan a real scan mode instead of a floating button injected over the page.
+$xamlNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml'
+$scanPageNode = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='ScanPage']")
+$scanScrollNode = $scanPageNode.SelectSingleNode("./*[local-name()='ScrollViewer']")
+if ($null -eq $scanScrollNode) { throw 'Scan page content ScrollViewer is missing.' }
+$scanScrollNode.SetAttribute('Name',$xamlNamespace,'ScanContentScrollViewer')
+$scanScrollNode.SetAttribute('VerticalScrollBarVisibility','Auto')
+$scanScrollNode.SetAttribute('HorizontalScrollBarVisibility','Disabled')
+$scanScrollNode.SetAttribute('CanContentScroll','False')
+
+$fullModeNode = $mainXml.SelectSingleNode("//*[local-name()='RadioButton' and @*[local-name()='Name']='ScanFullOption']")
+if ($null -eq $fullModeNode) { throw 'Full-machine scan mode RadioButton is missing.' }
+$fullModeNode.SetAttribute('AutomationProperties.AutomationId','FullMachineScanButton')
+$fullModeNode.SetAttribute('AutomationProperties.Name','Quét toàn bộ máy và tài liệu Office')
+$fullModeLabels = $fullModeNode.SelectNodes("./*[local-name()='StackPanel']/*[local-name()='TextBlock']")
+if ($fullModeLabels.Count -ge 2) {
+    $fullModeLabels[0].SetAttribute('Text','Toàn bộ máy + Office')
+    $fullModeLabels[1].SetAttribute('Text','Defender Full Scan và rà soát macro Office.')
+}
+$modeHintNode = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanModeHint']")
+if ($null -ne $modeHintNode) {
+    $modeHintNode.SetAttribute('Text','Quét toàn bộ máy kết hợp Microsoft Defender Full Scan và rà soát cấu trúc tài liệu Office trên các ổ đĩa được hỗ trợ.')
+}
+$heroGrid = $mainXml.SelectSingleNode("//*[local-name()='Border' and .//*[local-name()='TextBlock' and @Text='Kiểm tra an toàn.&#10;Yên tâm sử dụng.']]/*[local-name()='Grid']")
+if ($null -ne $heroGrid) { $heroGrid.SetAttribute('MinHeight','174') }
+
 $mainText = $mainXml.OuterXml.Replace('RedShield;component/','KhangSinhVirus;component/')
 $mainText = $mainText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
 [xml]$null = $mainText
@@ -150,6 +177,20 @@ foreach ($xamlFile in Get-ChildItem '.\Wpf' -Recurse -Filter '*.xaml' -File) {
 $mainCode = Get-Content -Raw $codePath
 $mainCode = $mainCode.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
 $mainCode = $mainCode.Replace('"RedShield.exe"','"KhangSinhVirus.exe"').Replace("'RedShield.exe'","'KhangSinhVirus.exe'")
+$oldFullMode = 'if (ScanFullOption.IsChecked == true)' + [Environment]::NewLine + '        {' + [Environment]::NewLine + '            FullScan_Click(sender, e);' + [Environment]::NewLine + '            return;' + [Environment]::NewLine + '        }'
+$newFullMode = 'if (ScanFullOption.IsChecked == true)' + [Environment]::NewLine + '        {' + [Environment]::NewLine + '            FullMachineScan_Click(sender, e);' + [Environment]::NewLine + '            return;' + [Environment]::NewLine + '        }'
+if ($mainCode.Contains($oldFullMode)) {
+    $mainCode = $mainCode.Replace($oldFullMode,$newFullMode)
+} elseif (-not $mainCode.Contains('FullMachineScan_Click(sender, e);')) {
+    throw 'The selected full-machine scan mode is not routed to the integrated Defender/Office scan.'
+}
+
+$scanRevealAnchor = '            RedShieldUiMotion.Reveal(activePage);'
+$scanRevealReplacement = $scanRevealAnchor + [Environment]::NewLine + '            if (page == "Scan" && FindName("ScanContentScrollViewer") is ScrollViewer scanScroll)' + [Environment]::NewLine + '                Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Loaded, new Action(scanScroll.ScrollToTop));'
+if (-not $mainCode.Contains('ScanContentScrollViewer')) {
+    if (-not $mainCode.Contains($scanRevealAnchor)) { throw 'Could not locate active-page reveal for scan scroll reset.' }
+    $mainCode = $mainCode.Replace($scanRevealAnchor,$scanRevealReplacement)
+}
 if (-not $mainCode.Contains('InitializeKsvFullScanExperience();')) {
     $initAnchor = '        InitializeComponent();'
     if (-not $mainCode.Contains($initAnchor)) { throw 'Could not locate MainWindow.InitializeComponent.' }
@@ -173,6 +214,24 @@ $appXml.PreserveWhitespace = $false
 $appXml.Load((Resolve-Path $appPath))
 $appResources = $appXml.SelectSingleNode("//*[local-name()='Application.Resources']")
 if ($null -eq $appResources) { throw 'Application.Resources is missing.' }
+
+# Use a restrained violet border on cards instead of the previous stark white outline.
+$cardStyle = $appResources.SelectSingleNode("./*[local-name()='Style' and @*[local-name()='Key']='Card']")
+if ($null -eq $cardStyle) { throw 'Shared Card style is missing.' }
+$cardBorder = $cardStyle.SelectSingleNode("./*[local-name()='Setter' and @Property='BorderBrush']")
+if ($null -eq $cardBorder) {
+    $cardBorder = $appXml.CreateElement('Setter',$appXml.DocumentElement.NamespaceURI)
+    $cardBorder.SetAttribute('Property','BorderBrush')
+    [void]$cardStyle.AppendChild($cardBorder)
+}
+$cardBorder.SetAttribute('Value','#4A365F')
+$cardEffect = $cardStyle.SelectSingleNode("./*[local-name()='Setter' and @Property='Effect']/*[local-name()='DropShadowEffect']")
+if ($null -ne $cardEffect) {
+    $cardEffect.SetAttribute('Color','#A36BFF')
+    $cardEffect.SetAttribute('Opacity','0.12')
+    $cardEffect.SetAttribute('BlurRadius','22')
+}
+
 $windowStyle = $appResources.SelectSingleNode("./*[local-name()='Style' and (@TargetType='{x:Type Window}' or @TargetType='Window')]")
 if ($null -eq $windowStyle) {
     $style = $appXml.CreateElement('Style',$appXml.DocumentElement.NamespaceURI)
