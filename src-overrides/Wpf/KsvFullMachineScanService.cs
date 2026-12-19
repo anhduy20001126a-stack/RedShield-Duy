@@ -150,7 +150,6 @@ public sealed class KsvFullMachineScanService
                 }
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
-                catch (DirectoryNotFoundException) { }
             }
         }
 
