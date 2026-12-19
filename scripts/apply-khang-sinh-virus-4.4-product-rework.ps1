@@ -506,14 +506,14 @@ foreach ($p in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf
 
 $code = Get-Content -Raw $codePath
 # Run Defender's true Full Scan, then recursively inspect Office packages across all ready local drives.
-$fullScanTransform = @'
-$code = [regex]::Replace($code,'(?s)    private async void FullScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?\r?\n    \}',@'
+$fullScanReplacement = @'
     private async void FullScan_Click(object sender, RoutedEventArgs e)
     {
         ShowPage("Dashboard");
         await RunFullSystemScanAsync();
     }
-'@,1)
+'@
+$code = [regex]::Replace($code,'(?s)    private async void FullScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?\r?\n    \}',$fullScanReplacement,1)
 
 $wholeScanMethod = @'
     private static string[] GetWholeMachineScanRoots()
