@@ -72,9 +72,9 @@ function New-DuyApplicationIcon([string]$Path) {
                     $particleColor = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(235,196,146,255))
                     $particleSoft = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(110,139,75,220))
                     $points = @(
-                        @(.13,.18, .030), @(.83,.13,.022), @(.90,.34,.018),
-                        @(.85,.77,.026), @(.18,.87,.020), @(.07,.61,.015),
-                        @(.72,.91,.013), @(.94,.56,.012)
+                        @(0.13,0.18,0.030), @(0.83,0.13,0.022), @(0.90,0.34,0.018),
+                        @(0.85,0.77,0.026), @(0.18,0.87,0.020), @(0.07,0.61,0.015),
+                        @(0.72,0.91,0.013), @(0.94,0.56,0.012)
                     )
                     foreach ($point in $points) {
                         $cx = [single]($size * [double]$point[0])
@@ -148,7 +148,7 @@ function New-DuyWordmarkPng([string]$Path) {
         $sideBrush = [System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(255,56,27,91))
         for ($offset = 10; $offset -ge 1; $offset--) {
             $state = $g.Save()
-            $g.TranslateTransform([single]($offset*.42),[single]($offset*.65))
+            $g.TranslateTransform([single]($offset*0.42),[single]($offset*0.65))
             $g.FillPath($sideBrush,$letters)
             $g.Restore($state)
         }
