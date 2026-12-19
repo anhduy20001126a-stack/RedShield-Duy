@@ -133,7 +133,7 @@ public static class DuyMessageBox
             }
         };
         body.Children.Add(emblem);
-        body.Children.Add(new TextBlock
+        var messageText = new TextBlock
         {
             Text = text ?? string.Empty,
             Foreground = new SolidColorBrush(Color.FromRgb(233, 225, 246)),
@@ -142,6 +142,13 @@ public static class DuyMessageBox
             VerticalAlignment = VerticalAlignment.Center,
             MaxWidth = 420,
             LineHeight = 20
+        };
+        body.Children.Add(new ScrollViewer
+        {
+            Content = messageText,
+            MaxHeight = 340,
+            VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+            HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled
         });
         Grid.SetRow(body, 1);
         root.Children.Add(body);
