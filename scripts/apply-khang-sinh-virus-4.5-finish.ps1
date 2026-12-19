@@ -304,7 +304,8 @@ if (-not $installerText.Contains('[InstallDelete]')) {
     $cleanupSection = @'
 [InstallDelete]
 Type: files; Name: "{app}\RedShield.exe"
-Type: files; Name: "{group}\RED SHIELD.lnk"
+Type: filesandordirs; Name: "{autoprograms}\RED SHIELD"
+Type: files; Name: "{autodesktop}\RED SHIELD.lnk"
 Type: files; Name: "{autodesktop}\Red Shield.lnk"
 
 '@
