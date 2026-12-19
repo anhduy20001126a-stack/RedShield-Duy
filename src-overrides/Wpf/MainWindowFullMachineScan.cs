@@ -15,6 +15,7 @@ public partial class MainWindow
     private readonly KsvFullMachineScanService _ksvFullMachineScanService = new();
     private KsvShieldVisual? _ksvShieldVisual;
     private Button? _ksvFullMachineScanButton;
+    private Panel? _ksvScanPagePanel;
     private bool _ksvFullMachineScanRunning;
 
     private void InitializeKsvFullScanExperience()
@@ -33,6 +34,7 @@ public partial class MainWindow
 
         if (scanPage is not null)
         {
+            _ksvScanPagePanel = scanPage;
             _ksvFullMachineScanButton = new Button
             {
                 Content = "QUÉT TOÀN BỘ MÁY",
@@ -116,6 +118,31 @@ public partial class MainWindow
                 if (!_ksvFullMachineScanRunning)
                     _ksvShieldVisual?.SetActive(active);
             });
+        }
+
+        if (_ksvShieldVisual is null && _ksvScanPagePanel is not null)
+        {
+            _ksvShieldVisual = new KsvShieldVisual
+            {
+                Width = 112,
+                Height = 122,
+                Margin = new Thickness(0, 54, 0, 10),
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Top,
+                Opacity = 0.96
+            };
+            AutomationProperties.SetAutomationId(_ksvShieldVisual, "KsvAnimatedShield");
+            if (_ksvScanPagePanel is Grid shieldRoot)
+            {
+                Grid.SetRow(_ksvShieldVisual, 0);
+                Grid.SetColumnSpan(_ksvShieldVisual, Math.Max(1, shieldRoot.ColumnDefinitions.Count));
+                Panel.SetZIndex(_ksvShieldVisual, 40);
+                shieldRoot.Children.Add(_ksvShieldVisual);
+            }
+            else
+            {
+                _ksvScanPagePanel.Children.Insert(0, _ksvShieldVisual);
+            }
         }
     }
 
