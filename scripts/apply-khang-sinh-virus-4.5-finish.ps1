@@ -161,9 +161,6 @@ $modeHintNode = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @*[l
 if ($null -ne $modeHintNode) {
     $modeHintNode.SetAttribute('Text','Quét toàn bộ máy kết hợp Microsoft Defender Full Scan và rà soát cấu trúc tài liệu Office trên các ổ đĩa được hỗ trợ.')
 }
-$heroGrid = $mainXml.SelectSingleNode("//*[local-name()='Border' and .//*[local-name()='TextBlock' and @Text='Kiểm tra an toàn.&#10;Yên tâm sử dụng.']]/*[local-name()='Grid']")
-if ($null -ne $heroGrid) { $heroGrid.SetAttribute('MinHeight','174') }
-
 $mainText = $mainXml.OuterXml.Replace('RedShield;component/','KhangSinhVirus;component/')
 $mainText = $mainText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
 [xml]$null = $mainText
@@ -177,10 +174,9 @@ foreach ($xamlFile in Get-ChildItem '.\Wpf' -Recurse -Filter '*.xaml' -File) {
 $mainCode = Get-Content -Raw $codePath
 $mainCode = $mainCode.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
 $mainCode = $mainCode.Replace('"RedShield.exe"','"KhangSinhVirus.exe"').Replace("'RedShield.exe'","'KhangSinhVirus.exe'")
-$oldFullMode = 'if (ScanFullOption.IsChecked == true)' + [Environment]::NewLine + '        {' + [Environment]::NewLine + '            FullScan_Click(sender, e);' + [Environment]::NewLine + '            return;' + [Environment]::NewLine + '        }'
-$newFullMode = 'if (ScanFullOption.IsChecked == true)' + [Environment]::NewLine + '        {' + [Environment]::NewLine + '            FullMachineScan_Click(sender, e);' + [Environment]::NewLine + '            return;' + [Environment]::NewLine + '        }'
-if ($mainCode.Contains($oldFullMode)) {
-    $mainCode = $mainCode.Replace($oldFullMode,$newFullMode)
+$fullModePattern = '(?s)(if\s*\(ScanFullOption\.IsChecked\s*==\s*true\)\s*\{\s*)FullScan_Click\(sender,\s*e\);'
+if ($mainCode -match $fullModePattern) {
+    $mainCode = [regex]::Replace($mainCode,$fullModePattern,'$1FullMachineScan_Click(sender, e);',1)
 } elseif (-not $mainCode.Contains('FullMachineScan_Click(sender, e);')) {
     throw 'The selected full-machine scan mode is not routed to the integrated Defender/Office scan.'
 }
