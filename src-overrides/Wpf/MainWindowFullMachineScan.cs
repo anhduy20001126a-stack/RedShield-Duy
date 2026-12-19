@@ -68,6 +68,7 @@ public partial class MainWindow
                 VerticalAlignment = VerticalAlignment.Center,
                 Opacity = 0.96
             };
+            AutomationProperties.SetAutomationId(_ksvShieldVisual, "KsvAnimatedShield");
 
             DependencyObject? parent = VisualTreeHelper.GetParent(progressText);
             while (parent is not null && parent is not StackPanel)
@@ -99,8 +100,7 @@ public partial class MainWindow
             {
                 var status = progressText.Text ?? string.Empty;
                 var active = status.Contains("đang", StringComparison.OrdinalIgnoreCase) ||
-                             status.Contains("quét", StringComparison.OrdinalIgnoreCase) ||
-                             status.Contains("scan", StringComparison.OrdinalIgnoreCase);
+                             status.Contains("scanning", StringComparison.OrdinalIgnoreCase);
                 if (!_ksvFullMachineScanRunning)
                     _ksvShieldVisual?.SetActive(active);
             });
