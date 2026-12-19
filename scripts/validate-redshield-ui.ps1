@@ -240,6 +240,10 @@ if (-not $globalUsings.Contains('global using MessageBox = RedShield.Desktop.Duy
     -not $ksvDialog.Contains('KHÁNG SINH VIRUS')) {
     throw 'Native default-font message boxes must be routed to the themed Segoe UI dialogs.'
 }
+if (-not $app.Contains('<Style TargetType="TextBlock">') -or
+    -not $app.Contains('<Style TargetType="{x:Type Window}">')) {
+    throw 'Existing WPF global Segoe UI TextBlock/Window styles must be preserved without duplicate resource keys.'
+}
 if (-not $ksvScanUi.Contains('FullMachineScanButton') -or
     -not $ksvScanUi.Contains('FullMachineScan_Click') -or
     -not $mainCode.Contains('InitializeKsvFullScanExperience();')) {
