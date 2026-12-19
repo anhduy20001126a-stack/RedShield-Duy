@@ -19,7 +19,19 @@ public partial class MainWindow
 
     private void InitializeKsvFullScanExperience()
     {
-        if (FindName("ScanPage") is Panel scanPage)
+        Panel? scanPage = FindName("ScanPage") as Panel;
+        if (scanPage is null && FindName("ScanProgressText") is TextBlock scanProgressAnchor)
+        {
+            DependencyObject? scanParent = VisualTreeHelper.GetParent(scanProgressAnchor);
+            while (scanParent is not null && scanParent is not Panel)
+            {
+                var parentVisual = scanParent as Visual;
+                scanParent = parentVisual is null ? LogicalTreeHelper.GetParent(scanParent) : VisualTreeHelper.GetParent(parentVisual);
+            }
+            scanPage = scanParent as Panel;
+        }
+
+        if (scanPage is not null)
         {
             _ksvFullMachineScanButton = new Button
             {
