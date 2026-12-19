@@ -166,25 +166,9 @@ if (-not $globalText.Contains($dialogAlias)) {
 }
 Set-Content -Path $globalUsings -Value $globalText -Encoding utf8
 
-# Ensure WPF text defaults to the same Segoe UI family as the new custom dialogs.
-$appXml = [System.Xml.XmlDocument]::new()
-$appXml.PreserveWhitespace = $false
-$appXml.Load((Resolve-Path $appPath))
-$appResources = $appXml.SelectSingleNode("//*[local-name()='Application.Resources']")
-if ($null -eq $appResources) { throw 'Application.Resources is missing.' }
-foreach ($typeName in @('TextBlock','Window')) {
-    $existing = $appResources.SelectSingleNode("./*[local-name()='Style' and @TargetType='{x:Type $typeName}']")
-    if ($null -eq $existing) {
-        $style = $appXml.CreateElement('Style',$appXml.DocumentElement.NamespaceURI)
-        $style.SetAttribute('TargetType','{x:Type ' + $typeName + '}')
-        $setter = $appXml.CreateElement('Setter',$appXml.DocumentElement.NamespaceURI)
-        $setter.SetAttribute('Property','FontFamily')
-        $setter.SetAttribute('Value','Segoe UI')
-        [void]$style.AppendChild($setter)
-        [void]$appResources.AppendChild($style)
-    }
-}
-$appXml.Save((Resolve-Path $appPath))
+# The source App.xaml already defines Segoe UI styles for TextBlock and Window.
+# Keep those existing keyed/default resource entries; adding a second TargetType style breaks WPF startup.
+
 
 # Add safe Office inspection and cleanup commands to the existing CLI process.
 $mainGo = Get-Content -Raw $cliPath
