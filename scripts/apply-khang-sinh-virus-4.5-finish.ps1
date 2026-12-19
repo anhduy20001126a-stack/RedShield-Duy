@@ -319,4 +319,4 @@ $buildText = Get-Content -Raw $buildPath
 $buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
 Set-Content -Path $buildPath -Value $buildText -Encoding utf8
 
-Write-Host "KHÁNG SINH VIRUS $Version: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+Write-Host "KHÁNG SINH VIRUS ${Version}: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
