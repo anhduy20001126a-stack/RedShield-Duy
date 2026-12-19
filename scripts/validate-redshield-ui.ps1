@@ -220,8 +220,9 @@ if (-not $installer.Contains('AppName=KHÁNG SINH VIRUS') -or
 if ($mainDocument.DocumentElement.GetAttribute('Title') -ne 'KHÁNG SINH VIRUS 4.5.0') {
     throw 'Main window title must use the new KHÁNG SINH VIRUS product name and version.'
 }
+$installerWithoutLegacyCleanup = $installer.Replace('Type: files; Name: "{app}\RedShield.exe"','')
 if ($mainCode.Contains('"RedShield.exe"') -or $mainCode.Contains("'RedShield.exe'") -or
-    $buildScript.Contains('RedShield.exe') -or $installer.Contains('RedShield.exe')) {
+    $buildScript.Contains('RedShield.exe') -or $installerWithoutLegacyCleanup.Contains('RedShield.exe')) {
     throw 'The main Windows executable still uses the legacy RedShield.exe file name.'
 }
 if (-not $ksvBuildScript.Contains('New-KsvDIcon') -or
