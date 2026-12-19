@@ -189,7 +189,7 @@ $appPath = '.\Wpf\App.xaml'
 $servicePath = '.\Wpf\Services\OfficeEngineService.cs'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $required = @($mainPath,$codePath,$appPath,$servicePath,$cliPath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')
-foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.4.3: $p" } }
+foreach ($p in $required) { if (-not (Test-Path $p)) { throw "Thiếu tệp cần thiết cho phiên bản 4.5.0: $p" } }
 New-DuyApplicationIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
 $wordmarkDirectory = Join-Path $PWD '.\Wpf\Assets'
 New-Item -ItemType Directory -Path $wordmarkDirectory -Force | Out-Null
@@ -1215,6 +1215,7 @@ $service = $service.Replace('CancellationToken cancellationToken = default)',
 $service = $service.Replace('start.ArgumentList.Add("50000");',
     'start.ArgumentList.Add(maxFiles.ToString(System.Globalization.CultureInfo.InvariantCulture));')
 $service = $service.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+$service = $service.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
 
 $service = $service.Replace('"cleaned" => "Đã tạo bản sao không macro được hỗ trợ",',
 '"cleaned" => "Đã tạo bản sao; tệp gốc được giữ nguyên",' + [Environment]::NewLine +
@@ -1241,12 +1242,14 @@ Set-Content -Path $cliPath -Value $cli -Encoding utf8
 
 foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Installer\RedShield.iss','.\build.ps1')) {
     $text = Get-Content -Raw $p
-    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.3',$Version)
+    $text = $text.Replace('4.3.1',$Version).Replace('4.4.0',$Version).Replace('4.4.1',$Version).Replace('4.4.2',$Version).Replace('4.4.3',$Version)
     Set-Content -Path $p -Value $text -Encoding utf8
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $project = Get-Content -Raw $projectPath
 $project = $project.Replace('<AssemblyName>RedShield</AssemblyName>','<AssemblyName>KhangSinhVirus</AssemblyName>')
+$project = $project.Replace('<Product>RED SHIELD</Product>','<Product>KHÁNG SINH VIRUS</Product>')
+$project = $project.Replace('<AssemblyTitle>RED SHIELD</AssemblyTitle>','<AssemblyTitle>KHÁNG SINH VIRUS</AssemblyTitle>')
 $project = $project.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
 $project = $project.Replace('Red Shield — bảo vệ thiết bị và tài liệu Windows','KHÁNG SINH VIRUS — bảo vệ thiết bị và tài liệu Windows')
 
@@ -1437,4 +1440,4 @@ if (-not $finalMain.Contains('DUY-Wordmark.png') -or -not $finalMain.Contains('S
 if (-not $finalCode.Contains('clean.OriginalsDeleted') -or -not $finalCode.Contains('clean.OriginalsRetained')) {
     throw 'Tổng kết xóa/giữ tệp gốc chưa được đưa lên giao diện.'
 }
-Write-Host "KHÁNG SINH VIRUS $Version UI refresh applied: outlined multi-size DUY wordmark, wheel-scrollable sidebar, readable contrast and Office/Defender focus."
+Write-Host "KHÁNG SINH VIRUS $Version applied: 3D D emblem, shield orbit, whole-machine Defender and Office scan, and branded dialogs."
