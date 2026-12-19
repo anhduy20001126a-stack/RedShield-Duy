@@ -299,6 +299,84 @@ if ($installerText -notmatch '(?im)^AppVersion=') {
     $installerText = $installerText.Replace('[Setup]','[Setup]' + [Environment]::NewLine + "AppVersion=$Version")
 }
 $installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe')
+# Keep the Inno Setup output filename in sync with the WPF and package version.
+$installerText = $installerText.Replace('4.4.3',$Version)
+if ($installerText -notmatch '(?im)^OutputBaseFilename=KhangSinhVirus_4\.5\.0_Setup_x64
+$installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
+if (-not $installerText.Contains('[InstallDelete]')) {
+    $cleanupSection = @'
+[InstallDelete]
+Type: files; Name: "{app}\RedShield.exe"
+Type: filesandordirs; Name: "{autoprograms}\RED SHIELD"
+Type: files; Name: "{autodesktop}\RED SHIELD.lnk"
+Type: files; Name: "{autodesktop}\Red Shield.lnk"
+
+'@
+    $installerText = $installerText.Replace('[Files]', $cleanupSection + '[Files]')
+}
+foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'[InstallDelete]')) {
+    if (-not $installerText.Contains($required)) { throw "Installer metadata missing: $required" }
+}
+Set-Content -Path $installerPath -Value $installerText -Encoding utf8
+
+$buildText = Get-Content -Raw $buildPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
+Set-Content -Path $buildPath -Value $buildText -Encoding utf8
+
+Write-Host "KHÁNG SINH VIRUS ${Version}: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+) {
+    $installerText = [regex]::Replace($installerText,'(?im)^OutputBaseFilename=.*
+$installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
+if (-not $installerText.Contains('[InstallDelete]')) {
+    $cleanupSection = @'
+[InstallDelete]
+Type: files; Name: "{app}\RedShield.exe"
+Type: filesandordirs; Name: "{autoprograms}\RED SHIELD"
+Type: files; Name: "{autodesktop}\RED SHIELD.lnk"
+Type: files; Name: "{autodesktop}\Red Shield.lnk"
+
+'@
+    $installerText = $installerText.Replace('[Files]', $cleanupSection + '[Files]')
+}
+foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'[InstallDelete]')) {
+    if (-not $installerText.Contains($required)) { throw "Installer metadata missing: $required" }
+}
+Set-Content -Path $installerPath -Value $installerText -Encoding utf8
+
+$buildText = Get-Content -Raw $buildPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
+Set-Content -Path $buildPath -Value $buildText -Encoding utf8
+
+Write-Host "KHÁNG SINH VIRUS ${Version}: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+,("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
+}
+if ($installerText -notmatch '(?im)^OutputBaseFilename=KhangSinhVirus_4\.5\.0_Setup_x64
+$installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
+if (-not $installerText.Contains('[InstallDelete]')) {
+    $cleanupSection = @'
+[InstallDelete]
+Type: files; Name: "{app}\RedShield.exe"
+Type: filesandordirs; Name: "{autoprograms}\RED SHIELD"
+Type: files; Name: "{autodesktop}\RED SHIELD.lnk"
+Type: files; Name: "{autodesktop}\Red Shield.lnk"
+
+'@
+    $installerText = $installerText.Replace('[Files]', $cleanupSection + '[Files]')
+}
+foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'[InstallDelete]')) {
+    if (-not $installerText.Contains($required)) { throw "Installer metadata missing: $required" }
+}
+Set-Content -Path $installerPath -Value $installerText -Encoding utf8
+
+$buildText = Get-Content -Raw $buildPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
+Set-Content -Path $buildPath -Value $buildText -Encoding utf8
+
+Write-Host "KHÁNG SINH VIRUS ${Version}: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+) {
+    throw 'Inno Setup OutputBaseFilename must match KhangSinhVirus_4.5.0_Setup_x64.'
+}
+
 $installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
 if (-not $installerText.Contains('[InstallDelete]')) {
     $cleanupSection = @'
