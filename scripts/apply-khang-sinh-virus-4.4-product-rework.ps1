@@ -175,7 +175,7 @@ function Set-LogoImage([System.Xml.XmlDocument]$Xml, [System.Xml.XmlNode]$Parent
     $ns = $Xml.DocumentElement.NamespaceURI
     while ($Parent.HasChildNodes) { [void]$Parent.RemoveChild($Parent.FirstChild) }
     $image = $Xml.CreateElement('Image',$ns)
-    $image.SetAttribute('Source','pack://application:,,,/RedShield;component/Assets/DUY-Wordmark.png')
+    $image.SetAttribute('Source','pack://application:,,,/KhangSinhVirus;component/Assets/DUY-Wordmark.png')
     $image.SetAttribute('Stretch','Uniform')
     $image.SetAttribute('Width',$Width)
     $image.SetAttribute('Height',$Height)
@@ -328,21 +328,21 @@ $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false
 # Use one fitted transparent image for both title-bar and sidebar branding.
 $smallLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='19' and @Height='19']")
 if ($null -ne $smallLogo) {
-    $smallLogo.SetAttribute('Width','40'); $smallLogo.SetAttribute('Height','22')
+    $smallLogo.SetAttribute('Width','30'); $smallLogo.SetAttribute('Height','30')
     $smallLogo.SetAttribute('Background','Transparent'); $smallLogo.SetAttribute('BorderBrush','Transparent')
     $smallLogo.SetAttribute('BorderThickness','0'); $smallLogo.SetAttribute('CornerRadius','0')
-    Set-LogoImage $mainXml $smallLogo '38' '18'
+    Set-LogoImage $mainXml $smallLogo '28' '28'
 }
 $largeLogo = $mainXml.SelectSingleNode("//*[local-name()='Border' and @Width='44' and @Height='44']")
 if ($null -ne $largeLogo) {
-    $largeLogo.SetAttribute('Width','68'); $largeLogo.SetAttribute('Height','32')
+    $largeLogo.SetAttribute('Width','52'); $largeLogo.SetAttribute('Height','52')
     $largeLogo.SetAttribute('Background','Transparent'); $largeLogo.SetAttribute('BorderBrush','Transparent')
     $largeLogo.SetAttribute('BorderThickness','0'); $largeLogo.SetAttribute('CornerRadius','0')
-    Set-LogoImage $mainXml $largeLogo '66' '29'
+    Set-LogoImage $mainXml $largeLogo '50' '50'
     $sidebarHeaderGrid = $largeLogo.ParentNode
     $firstColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
     if ($null -eq $firstColumn) { throw 'Không tìm thấy cột logo trong tiêu đề menu.' }
-    $firstColumn.SetAttribute('Width','76')
+    $firstColumn.SetAttribute('Width','62')
     $brandTitle = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='StackPanel' and @Grid.Column='1']")
     if ($null -ne $brandTitle) { $brandTitle.SetAttribute('Margin','8,0,0,0') }
     $sidebarHeader = $sidebarHeaderGrid.ParentNode
