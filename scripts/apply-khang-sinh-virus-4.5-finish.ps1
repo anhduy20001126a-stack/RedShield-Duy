@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.5.0'
+$Version = '4.5.1'
 
 function New-KsvDIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -95,12 +95,12 @@ $installerPath = '.\Installer\RedShield.iss'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $buildPath = '.\build.ps1'
 foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$cliPath,$buildPath)) {
-    if (-not (Test-Path $path)) { throw "Missing source file for 4.5.0 transformation: $path" }
+    if (-not (Test-Path $path)) { throw "Missing source file for 4.5.1 transformation: $path" }
 }
 
 foreach ($name in @('DuyMessageBox.cs','KsvShieldVisual.cs','KsvFullMachineScanService.cs','MainWindowFullMachineScan.cs')) {
     $source = Join-Path $PWD ("src-overrides\Wpf\" + $name)
-    if (-not (Test-Path $source)) { throw "Missing 4.5.0 WPF overlay: $source" }
+    if (-not (Test-Path $source)) { throw "Missing 4.5.1 WPF overlay: $source" }
     Copy-Item $source '.\Wpf\' -Force
 }
 New-KsvDIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
@@ -355,8 +355,8 @@ if ($installerText -notmatch '(?im)^AppVersion=') {
 $installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe')
 # The source installer carries its previous version in OutputBaseFilename.
 $installerText = $installerText.Replace('4.4.3',$Version)
-if (-not $installerText.Contains('OutputBaseFilename=KhangSinhVirus_4.5.0_Setup_x64')) {
-    throw 'Inno Setup OutputBaseFilename must match KhangSinhVirus_4.5.0_Setup_x64.'
+if (-not $installerText.Contains('OutputBaseFilename=KhangSinhVirus_4.5.1_Setup_x64')) {
+    throw 'Inno Setup OutputBaseFilename must match KhangSinhVirus_4.5.1_Setup_x64.'
 }
 $installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
 if (-not $installerText.Contains('[InstallDelete]')) {
@@ -370,7 +370,7 @@ Type: files; Name: "{autodesktop}\Red Shield.lnk"
 '@
     $installerText = $installerText.Replace('[Files]', $cleanupSection + '[Files]')
 }
-foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'OutputBaseFilename=KhangSinhVirus_4.5.0_Setup_x64','[InstallDelete]')) {
+foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'OutputBaseFilename=KhangSinhVirus_4.5.1_Setup_x64','[InstallDelete]')) {
     if (-not $installerText.Contains($required)) { throw "Installer metadata missing: $required" }
 }
 Set-Content -Path $installerPath -Value $installerText -Encoding utf8
@@ -379,4 +379,4 @@ $buildText = Get-Content -Raw $buildPath
 $buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
 Set-Content -Path $buildPath -Value $buildText -Encoding utf8
 
-Write-Host 'KHÁNG SINH VIRUS 4.5.0: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied.'
+Write-Host 'KHÁNG SINH VIRUS 4.5.1: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied.'
