@@ -129,7 +129,7 @@ public partial class MainWindow
         }
         _ksvShieldVisual?.SetActive(true);
 
-        var progress = new Progress<string>(message =>
+        IProgress<string> progress = new Progress<string>(message =>
         {
             if (FindName("ScanStatus") is TextBlock status)
                 status.Text = "ĐANG QUÉT TOÀN BỘ MÁY";
