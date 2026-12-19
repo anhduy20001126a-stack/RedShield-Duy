@@ -92,7 +92,11 @@ try {
             Id = 1001
             StartTime = $started
         } -MaxEvents 1 -ErrorAction SilentlyContinue
-        if ($null -ne $completed) {
+        $status = Get-MpComputerStatus -ErrorAction SilentlyContinue
+        $fullScanEnd = $null
+        if ($null -ne $status) { $fullScanEnd = $status.FullScanEndTime }
+        $statusCompleted = ($null -ne $fullScanEnd -and [datetime]$fullScanEnd -ge $started)
+        if ($null -ne $completed -or $statusCompleted) {
             $threats = @(Get-WinEvent -FilterHashtable @{
                 LogName = "Microsoft-Windows-Windows Defender/Operational"
                 Id = 1116
