@@ -946,6 +946,13 @@ if (-not $code.Contains('DashboardCancelScanButton.IsEnabled = false;')) {
 }
 
 $code = $code.Replace('MessageBox.Show(','DuyDialogWindow.Show(')
+$code = $code.Replace(
+    'Quét toàn bộ hệ thống bằng Microsoft Defender. Quá trình có thể mất nhiều thời gian tùy dung lượng dữ liệu.',
+    'Microsoft Defender Full Scan kết hợp Office Engine kiểm tra VBA/XLM/ActiveX/OLE trên các ổ đĩa đang sẵn sàng. Sau quét, chương trình hỏi trước khi tạo bản Office sạch.')
+$code = $code.Replace(
+    'Có thể chuyển sang Toàn bộ máy khi cần kiểm tra sâu hơn.',
+    'Chọn Toàn máy · virus + macro để kiểm tra cả tài liệu Office.')
+
 
 $dialogSource = @'
 using System;
@@ -1127,7 +1134,6 @@ internal static class DuyDialogWindow
                 {
                     Result = choice.Result;
                     DialogResult = choice.Result is MessageBoxResult.Yes or MessageBoxResult.OK;
-                    Close();
                 };
                 footer.Children.Add(button);
             }
