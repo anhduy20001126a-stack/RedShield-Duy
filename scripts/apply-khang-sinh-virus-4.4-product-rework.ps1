@@ -773,6 +773,10 @@ if (-not $code.Contains('private async Task RunFullSystemScanAsync(')) {
 if (-not $code.Contains('using System.Windows.Input;')) {
     $code = $code.Replace('using System.Windows.Media;','using System.Windows.Media;' + [Environment]::NewLine + 'using System.Windows.Input;')
 }
+if (-not $code.Contains('using System.Windows.Media.Animation;')) {
+    $code = $code.Replace('using System.Windows.Media;','using System.Windows.Media;' + [Environment]::NewLine + 'using System.Windows.Media.Animation;')
+}
+
 
 $code = $code.Replace('    private readonly AppUsageService _appUsageService = AppUsageService.Shared;' + [Environment]::NewLine,'')
 $code = [regex]::Replace($code,'(?m)^\s*private bool _usageTrackingHooked;\s*\r?\n','')
@@ -870,6 +874,338 @@ if (-not $code.Contains('AddHandler(UIElement.PreviewMouseWheelEvent, new MouseW
         '        AddHandler(UIElement.PreviewMouseWheelEvent, new MouseWheelEventHandler(RouteNavigationMouseWheel), true);')
 }
 
+
+# Keep every scan visible on the dashboard hero so the shield animation remains in view.
+$firstScanPage = $code.IndexOf('ShowPage("Scan");')
+if ($firstScanPage -ge 0) {
+    $code = $code.Remove($firstScanPage,'ShowPage("Scan");'.Length).Insert($firstScanPage,'ShowPage("Dashboard");')
+}
+$code = [regex]::Replace($code,'(?s)(private async void QuickScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?)ShowPage\("Scan"\);',
+    '$1ShowPage("Dashboard");',1)
+$targetsAnchor = 'var targets = _scanTargets.ToArray();' + [Environment]::NewLine + '        await RunScanWithHistoryAsync('
+if ($code.Contains($targetsAnchor)) {
+    $code = $code.Replace($targetsAnchor,
+        'var targets = _scanTargets.ToArray();' + [Environment]::NewLine +
+        '        ShowPage("Dashboard");' + [Environment]::NewLine +
+        '        await RunScanWithHistoryAsync(')
+}
+
+$shieldMotionMethods = @'
+    private void UpdateShieldMotion(bool scanning)
+    {
+        if (ShieldOrbitOuterTransform is null || ShieldOrbitInnerTransform is null ||
+            ShieldCorePulseTransform is null || ShieldGlyphTiltTransform is null) return;
+
+        var outerSeconds = scanning ? 3.2 : 18.0;
+        var innerSeconds = scanning ? 4.6 : 24.0;
+        var pulseSeconds = scanning ? 1.15 : 3.0;
+        var flipSeconds = scanning ? 1.45 : 4.2;
+
+        ShieldOrbitOuterTransform.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(0, 360, TimeSpan.FromSeconds(outerSeconds))
+            { RepeatBehavior = RepeatBehavior.Forever });
+        ShieldOrbitInnerTransform.BeginAnimation(RotateTransform.AngleProperty,
+            new DoubleAnimation(360, 0, TimeSpan.FromSeconds(innerSeconds))
+            { RepeatBehavior = RepeatBehavior.Forever });
+        ShieldCorePulseTransform.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.86, 1.04, TimeSpan.FromSeconds(pulseSeconds))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+              EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+        ShieldGlyphTiltTransform.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(0.58, 1.0, TimeSpan.FromSeconds(flipSeconds))
+            { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever,
+              EasingFunction = new SineEase { EasingMode = EasingMode.EaseInOut } });
+    }
+
+'@
+if (-not $code.Contains('private void UpdateShieldMotion(bool scanning)')) {
+    $code = $code.Replace($bottomNavMarker,$shieldMotionMethods + $bottomNavMarker)
+}
+$initializeMarker = '        InitializeComponent();'
+if (-not $code.Contains('UpdateShieldMotion(false);')) {
+    $code = $code.Replace($initializeMarker,
+        $initializeMarker + [Environment]::NewLine + '        UpdateShieldMotion(false);')
+}
+$busyStatusMarker = '        ScanStatus.Text = DashboardStatus.Text = status;'
+if (-not $code.Contains('UpdateShieldMotion(busy);')) {
+    $code = $code.Replace($busyStatusMarker,
+        '        UpdateShieldMotion(busy);' + [Environment]::NewLine + $busyStatusMarker)
+}
+$dashboardBusyMarker = '        ScanStartButton.IsEnabled = !busy;'
+if (-not $code.Contains('DashboardCancelScanButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;')) {
+    $code = $code.Replace($dashboardBusyMarker,
+        $dashboardBusyMarker + [Environment]::NewLine +
+        '        foreach (var button in FindVisualChildren<Button>(DashboardPage)) button.IsEnabled = !busy;' + [Environment]::NewLine +
+        '        DashboardCancelScanButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;' + [Environment]::NewLine +
+        '        DashboardCancelScanButton.IsEnabled = busy;')
+}
+$cancelBusyMarker = '        CancelScanButton.IsEnabled = false;'
+if (-not $code.Contains('DashboardCancelScanButton.IsEnabled = false;')) {
+    $code = $code.Replace($cancelBusyMarker,
+        $cancelBusyMarker + [Environment]::NewLine + '        DashboardCancelScanButton.IsEnabled = false;')
+}
+
+$code = $code.Replace('MessageBox.Show(','DuyDialogWindow.Show(')
+
+$dialogSource = @'
+using System;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
+using System.Windows.Media.Effects;
+
+namespace RedShield.Desktop;
+
+internal static class DuyDialogWindow
+{
+    public static MessageBoxResult Show(Window owner, string message, string caption,
+        MessageBoxButton buttons, MessageBoxImage image)
+    {
+        var dialog = new BrandedDialog(message, caption, buttons, image, owner);
+        dialog.ShowDialog();
+        return dialog.Result;
+    }
+
+    private sealed class BrandedDialog : Window
+    {
+        private readonly MessageBoxButton _buttons;
+        public MessageBoxResult Result { get; private set; } = MessageBoxResult.None;
+
+        public BrandedDialog(string message, string caption, MessageBoxButton buttons,
+            MessageBoxImage image, Window owner)
+        {
+            _buttons = buttons;
+            Owner = owner;
+            Title = caption;
+            Width = 560;
+            MinWidth = 480;
+            MaxWidth = 640;
+            SizeToContent = SizeToContent.Height;
+            MinHeight = 210;
+            MaxHeight = 560;
+            WindowStartupLocation = owner is null ? WindowStartupLocation.CenterScreen : WindowStartupLocation.CenterOwner;
+            WindowStyle = WindowStyle.None;
+            ResizeMode = ResizeMode.NoResize;
+            AllowsTransparency = true;
+            Background = Brushes.Transparent;
+            ShowInTaskbar = false;
+            FontFamily = new FontFamily("Segoe UI");
+            FontSize = 13;
+            Content = BuildContent(message, caption, image);
+            KeyDown += (_, e) =>
+            {
+                if (e.Key != Key.Escape) return;
+                Result = buttons switch
+                {
+                    MessageBoxButton.YesNoCancel or MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
+                    MessageBoxButton.YesNo => MessageBoxResult.No,
+                    _ => MessageBoxResult.OK
+                };
+                Close();
+            };
+        }
+
+        private UIElement BuildContent(string message, string caption, MessageBoxImage image)
+        {
+            var shell = new Border
+            {
+                Background = new LinearGradientBrush(Color.FromRgb(25, 16, 38), Color.FromRgb(15, 10, 23), 90),
+                BorderBrush = Brush("#925DE0"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(18),
+                Padding = new Thickness(22),
+                Effect = new DropShadowEffect
+                {
+                    Color = Color.FromRgb(145, 88, 226),
+                    BlurRadius = 28,
+                    ShadowDepth = 0,
+                    Opacity = 0.28
+                }
+            };
+            var layout = new Grid();
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+            layout.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
+            var header = new Grid { Margin = new Thickness(0, 0, 0, 16) };
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            var badge = new Border
+            {
+                Width = 42,
+                Height = 42,
+                CornerRadius = new CornerRadius(13),
+                Background = Brush("#302047"),
+                BorderBrush = Brush("#A36BFF"),
+                BorderThickness = new Thickness(1),
+                Child = new TextBlock
+                {
+                    Text = ImageGlyph(image),
+                    FontFamily = new FontFamily("Segoe UI Semibold"),
+                    FontWeight = FontWeights.Bold,
+                    FontSize = 22,
+                    Foreground = Brush("#E6D4FF"),
+                    HorizontalAlignment = HorizontalAlignment.Center,
+                    VerticalAlignment = VerticalAlignment.Center
+                }
+            };
+            header.Children.Add(badge);
+            var title = new TextBlock
+            {
+                Text = caption,
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 15,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brush("#F5EEFF"),
+                VerticalAlignment = VerticalAlignment.Center,
+                TextTrimming = TextTrimming.CharacterEllipsis,
+                Margin = new Thickness(13, 0, 10, 0)
+            };
+            Grid.SetColumn(title, 1);
+            header.Children.Add(title);
+            var close = MakeButton("×", false);
+            close.Width = 32;
+            close.Height = 32;
+            close.MinWidth = 32;
+            close.FontSize = 20;
+            close.Click += (_, _) =>
+            {
+                Result = _buttons switch
+                {
+                    MessageBoxButton.YesNoCancel or MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
+                    MessageBoxButton.YesNo => MessageBoxResult.No,
+                    _ => MessageBoxResult.OK
+                };
+                Close();
+            };
+            Grid.SetColumn(close, 2);
+            header.Children.Add(close);
+            header.MouseLeftButtonDown += (_, e) =>
+            {
+                if (e.ButtonState == MouseButtonState.Pressed) DragMove();
+            };
+            Grid.SetRow(header, 0);
+            layout.Children.Add(header);
+
+            var messageText = new TextBlock
+            {
+                Text = message,
+                FontFamily = new FontFamily("Segoe UI"),
+                FontSize = 13,
+                Foreground = Brush("#E4D9F2"),
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 20
+            };
+            var messageScroll = new ScrollViewer
+            {
+                Content = messageText,
+                MaxHeight = 300,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Margin = new Thickness(2, 0, 4, 18)
+            };
+            Grid.SetRow(messageScroll, 1);
+            layout.Children.Add(messageScroll);
+
+            var footer = new StackPanel
+            {
+                Orientation = Orientation.Horizontal,
+                HorizontalAlignment = HorizontalAlignment.Right
+            };
+            foreach (var choice in Choices(_buttons))
+            {
+                var primary = choice.Result == PrimaryResult(_buttons);
+                var button = MakeButton(choice.Label, primary);
+                button.MinWidth = 94;
+                button.Height = 38;
+                button.Margin = new Thickness(8, 0, 0, 0);
+                button.Padding = new Thickness(16, 7, 16, 7);
+                button.IsDefault = primary;
+                button.Click += (_, _) =>
+                {
+                    Result = choice.Result;
+                    DialogResult = choice.Result is MessageBoxResult.Yes or MessageBoxResult.OK;
+                    Close();
+                };
+                footer.Children.Add(button);
+            }
+            Grid.SetRow(footer, 2);
+            layout.Children.Add(footer);
+            shell.Child = layout;
+            return shell;
+        }
+
+        private static string ImageGlyph(MessageBoxImage image) => image switch
+        {
+            MessageBoxImage.Error or MessageBoxImage.Hand or MessageBoxImage.Stop => "×",
+            MessageBoxImage.Warning or MessageBoxImage.Exclamation => "!",
+            MessageBoxImage.Question => "?",
+            _ => "D"
+        };
+
+        private static MessageBoxResult PrimaryResult(MessageBoxButton buttons) => buttons switch
+        {
+            MessageBoxButton.YesNo or MessageBoxButton.YesNoCancel => MessageBoxResult.Yes,
+            _ => MessageBoxResult.OK
+        };
+
+        private static (string Label, MessageBoxResult Result)[] Choices(MessageBoxButton buttons) => buttons switch
+        {
+            MessageBoxButton.YesNo => new[] { ("Không", MessageBoxResult.No), ("Có, tiếp tục", MessageBoxResult.Yes) },
+            MessageBoxButton.YesNoCancel => new[] { ("Hủy", MessageBoxResult.Cancel), ("Không", MessageBoxResult.No), ("Có, tiếp tục", MessageBoxResult.Yes) },
+            MessageBoxButton.OKCancel => new[] { ("Hủy", MessageBoxResult.Cancel), ("Đã hiểu", MessageBoxResult.OK) },
+            _ => new[] { ("Đã hiểu", MessageBoxResult.OK) }
+        };
+
+        private static SolidColorBrush Brush(string value) =>
+            new((Color)ColorConverter.ConvertFromString(value));
+
+        private static Button MakeButton(string text, bool primary)
+        {
+            var button = new Button
+            {
+                Content = text,
+                MinWidth = 92,
+                Height = 38,
+                Padding = new Thickness(14, 7, 14, 7),
+                FontFamily = new FontFamily("Segoe UI Semibold"),
+                FontSize = 12,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = Brush(primary ? "#FFFFFF" : "#E3D6F5"),
+                Background = Brush(primary ? "#8249D5" : "#241832"),
+                BorderBrush = Brush(primary ? "#B88CFF" : "#60427E"),
+                BorderThickness = new Thickness(1),
+                Cursor = Cursors.Hand,
+                Template = ButtonTemplate()
+            };
+            button.MouseEnter += (_, _) => button.Background = Brush(primary ? "#9A63EA" : "#38234F");
+            button.MouseLeave += (_, _) => button.Background = Brush(primary ? "#8249D5" : "#241832");
+            return button;
+        }
+
+        private static ControlTemplate ButtonTemplate()
+        {
+            var template = new ControlTemplate(typeof(Button));
+            var border = new FrameworkElementFactory(typeof(Border));
+            border.SetValue(Border.BackgroundProperty, new TemplateBindingExtension(Control.BackgroundProperty));
+            border.SetValue(Border.BorderBrushProperty, new TemplateBindingExtension(Control.BorderBrushProperty));
+            border.SetValue(Border.BorderThicknessProperty, new TemplateBindingExtension(Control.BorderThicknessProperty));
+            border.SetValue(Border.CornerRadiusProperty, new CornerRadius(10));
+            border.SetValue(Border.PaddingProperty, new TemplateBindingExtension(Control.PaddingProperty));
+            var presenter = new FrameworkElementFactory(typeof(ContentPresenter));
+            presenter.SetValue(ContentPresenter.HorizontalAlignmentProperty, HorizontalAlignment.Center);
+            presenter.SetValue(ContentPresenter.VerticalAlignmentProperty, VerticalAlignment.Center);
+            presenter.SetValue(ContentPresenter.RecognizesAccessKeyProperty, true);
+            border.AppendChild(presenter);
+            template.VisualTree = border;
+            return template;
+        }
+    }
+}
+'@
+Set-Content -Path '.\Wpf\DuyDialogWindow.cs' -Value $dialogSource -Encoding utf8
 Set-Content -Path $codePath -Value $code -Encoding utf8
 
 $service = Get-Content -Raw $servicePath
