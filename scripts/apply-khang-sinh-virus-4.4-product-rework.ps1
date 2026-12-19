@@ -675,6 +675,48 @@ if ($iconSection -notmatch '(?im)Name:\s*"\{autodesktop\}\\DUY"') {
 $installerText = $installerText.Substring(0,$iconsMatch.Groups[2].Index) + $iconSection + $installerText.Substring($iconsMatch.Groups[2].Index + $iconsMatch.Groups[2].Length)
 Set-Content -Path $installerScript -Value $installerText -Encoding utf8
 
+# Product identity: no legacy Red Shield title survives in the window caption or visible labels.
+$mainXml.DocumentElement.SetAttribute('Title',"KHÁNG SINH VIRUS $Version")
+foreach ($attribute in @($mainXml.SelectNodes('//@Text'))) {
+    $attribute.Value = $attribute.Value.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('Red shield','KHÁNG SINH VIRUS')
+}
+$fullScanOption = $mainXml.SelectSingleNode("//*[local-name()='RadioButton' and @*[local-name()='Name']='ScanFullOption']")
+if ($null -ne $fullScanOption) {
+    $fullScanOption.SetAttribute('AutomationProperties.AutomationId','FullSystemScanOption')
+    $optionTitle = $fullScanOption.SelectSingleNode(".//*[local-name()='TextBlock'][1]")
+    $optionDescription = $fullScanOption.SelectSingleNode(".//*[local-name()='TextBlock'][2]")
+    if ($null -ne $optionTitle) { $optionTitle.SetAttribute('Text','Toàn máy · virus + macro') }
+    if ($null -ne $optionDescription) { $optionDescription.SetAttribute('Text','Microsoft Defender quét toàn hệ thống; Office Engine duyệt tài liệu trên các ổ đĩa.') }
+}
+$scanStartButton = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='ScanStartButton']")
+if ($null -ne $scanStartButton) { $scanStartButton.SetAttribute('AutomationProperties.AutomationId','ScanStartButton') }
+
+# Animate the dashboard shield as a 3D-inspired rotating orbit, with a vertical flip on the shield core.
+$heroShield = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @Width='190' and @Height='190' and .//*[local-name()='Path' and starts-with(@Data,'M58,13')]]")
+if ($null -eq $heroShield) { throw 'Không tìm thấy vùng khiên bảo vệ 190x190 để gắn hiệu ứng chuyển động.' }
+function Add-DuyRenderTransform([System.Xml.XmlDocument]$Xml,[System.Xml.XmlNode]$Node,[string]$TransformType,[string]$TransformName,[hashtable]$Attributes) {
+    $ns = $Xml.DocumentElement.NamespaceURI
+    $xns = 'http://schemas.microsoft.com/winfx/2006/xaml'
+    $Node.SetAttribute('RenderTransformOrigin','0.5,0.5')
+    $property = $Xml.CreateElement($Node.LocalName + '.RenderTransform',$ns)
+    $transform = $Xml.CreateElement($TransformType,$ns)
+    $transform.SetAttribute('Name',$xns,$TransformName)
+    foreach ($key in $Attributes.Keys) { $transform.SetAttribute([string]$key,[string]$Attributes[$key]) }
+    [void]$property.AppendChild($transform)
+    [void]$Node.AppendChild($property)
+}
+$outerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='186']")
+$innerOrbit = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='160']")
+$coreRing = $heroShield.SelectSingleNode("./*[local-name()='Ellipse' and @Width='138']")
+$shieldGlyph = $heroShield.SelectSingleNode("./*[local-name()='Path' and starts-with(@Data,'M58,13')]")
+if ($null -eq $outerOrbit -or $null -eq $innerOrbit -or $null -eq $coreRing -or $null -eq $shieldGlyph) {
+    throw 'Thiếu vòng quỹ đạo hoặc hình khiên trong vùng chuyển động.'
+}
+Add-DuyRenderTransform $mainXml $outerOrbit 'RotateTransform' 'ShieldOrbitOuterTransform' @{ CenterX='93'; CenterY='93'; Angle='0' }
+Add-DuyRenderTransform $mainXml $innerOrbit 'RotateTransform' 'ShieldOrbitInnerTransform' @{ CenterX='80'; CenterY='80'; Angle='0' }
+Add-DuyRenderTransform $mainXml $coreRing 'ScaleTransform' 'ShieldCorePulseTransform' @{ ScaleX='1'; ScaleY='1' }
+Add-DuyRenderTransform $mainXml $shieldGlyph 'ScaleTransform' 'ShieldGlyphTiltTransform' @{ ScaleX='1'; ScaleY='1'; CenterX='27'; CenterY='29' }
+
 $mainXml.Save((Resolve-Path $mainPath))
 
 $finalCode = Get-Content -Raw $codePath
