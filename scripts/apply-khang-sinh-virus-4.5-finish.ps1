@@ -224,10 +224,7 @@ func ksvTryHandleFullMachineCommand() bool {
         envelope := ksvOfficeScanEnvelope{Scanned: len(paths), Findings: make([]ksvOfficeScanFinding, 0)}
         for _, path := range paths {
             inspection, inspectErr := engine.InspectOfficeFile(path)
-            if inspectErr != nil {
-                envelope.Findings = append(envelope.Findings, ksvOfficeScanFinding{Path: path, Error: inspectErr.Error()})
-                continue
-            }
+            if inspectErr != nil { continue }
             finding := ksvOfficeScanFinding{
                 Path: path, HasVBA: inspection.HasVBA, HasXLMMacro: inspection.HasXLMMacro,
                 HasActiveX: inspection.HasActiveX, HasCustomUI: inspection.HasCustomUI,
@@ -243,10 +240,13 @@ func ksvTryHandleFullMachineCommand() bool {
     }
 
     items := make([]engine.OfficeScanItem, 0, len(paths))
+    failedItems := make([]engine.OfficeScanItem, 0)
     for _, path := range paths {
         inspection, inspectErr := engine.InspectOfficeFile(path)
         if inspectErr != nil {
-            items = append(items, engine.OfficeScanItem{Path: path, Extension: filepath.Ext(path), Err: inspectErr.Error()})
+            failedItems = append(failedItems, engine.OfficeScanItem{
+                Path: path, Extension: filepath.Ext(path), Outcome: "failed", Err: inspectErr.Error(),
+            })
             continue
         }
         hasActivePart := inspection.HasVBA || inspection.HasXLMMacro || inspection.HasActiveX ||
@@ -259,6 +259,9 @@ func ksvTryHandleFullMachineCommand() bool {
     updated, summary := engine.BatchCleanOfficeItemsAndDeleteOriginals(items, func(message string) {
         fmt.Fprintln(os.Stderr, message)
     })
+    updated = append(failedItems, updated...)
+    summary.Failed += len(failedItems)
+    summary.OriginalsRetained += len(failedItems)
     envelope := ksvOfficeCleanEnvelope{Items: updated, Summary: summary}
     if err := json.NewEncoder(os.Stdout).Encode(envelope); err != nil { fmt.Fprintln(os.Stderr, err); os.Exit(2) }
     return true
@@ -279,6 +282,67 @@ $installerText = [regex]::Replace($installerText,'(?im)^DefaultGroupName=.*$','D
 $installerText = [regex]::Replace($installerText,'(?im)^UninstallDisplayName=.*$','UninstallDisplayName=KHÁNG SINH VIRUS')
 $installerText = [regex]::Replace($installerText,'(?im)^AppVersion=.*$',"AppVersion=$Version")
 $installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
+if ($installerText -notmatch '(?im)^UninstallDisplayName=') {
+    $installerText = [regex]::Replace($installerText,'(?im)^(AppVersion=.*)
+    $cleanupSection = @'
+[InstallDelete]
+Type: files; Name: "{app}\RedShield.exe"
+Type: files; Name: "{group}\RED SHIELD.lnk"
+Type: files; Name: "{autodesktop}\Red Shield.lnk"
+
+'@
+    $installerText = $installerText.Replace('[Files]', $cleanupSection + '[Files]')
+}
+if (-not $installerText.Contains('UninstallDisplayName=KHÁNG SINH VIRUS')) { throw 'Uninstall display name was not updated.' }
+Set-Content -Path $installerPath -Value $installerText -Encoding utf8
+
+$buildText = Get-Content -Raw $buildPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
+Set-Content -Path $buildPath -Value $buildText -Encoding utf8
+
+Write-Host "KHÁNG SINH VIRUS $Version: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+,'$1' + [Environment]::NewLine + 'UninstallDisplayName=KHÁNG SINH VIRUS',1)
+}
+if ($installerText -notmatch '(?im)^DefaultGroupName=') {
+    $installerText = [regex]::Replace($installerText,'(?im)^(AppName=.*)
+    $cleanupSection = @'
+[InstallDelete]
+Type: files; Name: "{app}\RedShield.exe"
+Type: files; Name: "{group}\RED SHIELD.lnk"
+Type: files; Name: "{autodesktop}\Red Shield.lnk"
+
+'@
+    $installerText = [regex]::Replace($installerText,'(?im)^\[Files\]',$cleanupSection + '[Files]',1)
+}
+Set-Content -Path $installerPath -Value $installerText -Encoding utf8
+
+$buildText = Get-Content -Raw $buildPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
+Set-Content -Path $buildPath -Value $buildText -Encoding utf8
+
+Write-Host "KHÁNG SINH VIRUS $Version: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+,'$1' + [Environment]::NewLine + 'DefaultGroupName=KHÁNG SINH VIRUS',1)
+}
+if ($installerText -notmatch '(?im)^AppName=KHÁNG SINH VIRUS
+    $cleanupSection = @'
+[InstallDelete]
+Type: files; Name: "{app}\RedShield.exe"
+Type: files; Name: "{group}\RED SHIELD.lnk"
+Type: files; Name: "{autodesktop}\Red Shield.lnk"
+
+'@
+    $installerText = [regex]::Replace($installerText,'(?im)^\[Files\]',$cleanupSection + '[Files]',1)
+}
+Set-Content -Path $installerPath -Value $installerText -Encoding utf8
+
+$buildText = Get-Content -Raw $buildPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
+Set-Content -Path $buildPath -Value $buildText -Encoding utf8
+
+Write-Host "KHÁNG SINH VIRUS $Version: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied."
+) {
+    throw 'Installer AppName was not rewritten to KHÁNG SINH VIRUS.'
+}
 if (-not $installerText.Contains('[InstallDelete]')) {
     $cleanupSection = @'
 [InstallDelete]
