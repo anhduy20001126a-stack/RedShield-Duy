@@ -175,6 +175,10 @@ foreach ($xamlFile in Get-ChildItem '.\Wpf' -Recurse -Filter '*.xaml' -File) {
 $mainCode = Get-Content -Raw $codePath
 $mainCode = $mainCode.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
 $mainCode = $mainCode.Replace('"RedShield.exe"','"KhangSinhVirus.exe"').Replace("'RedShield.exe'","'KhangSinhVirus.exe'")
+$mainCode = $mainCode.Replace(
+    'Quét toàn bộ hệ thống bằng Microsoft Defender. Quá trình có thể mất nhiều thời gian tùy dung lượng dữ liệu.',
+    'Quét toàn bộ máy bằng Microsoft Defender Full Scan, đồng thời rà soát cấu trúc tài liệu Office. Thời gian phụ thuộc dung lượng dữ liệu.'
+)
 $fullModePattern = '(?s)(if\s*\(ScanFullOption\.IsChecked\s*==\s*true\)\s*\{\s*)FullScan_Click\(sender,\s*e\);'
 if ($mainCode -match $fullModePattern) {
     $mainCode = [regex]::Replace($mainCode,$fullModePattern,'$1FullMachineScan_Click(sender, e);',1)
