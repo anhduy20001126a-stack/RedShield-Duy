@@ -47,7 +47,7 @@ $brandScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.4-product-re
 foreach ($token in @('Keep the full canvas transparent','New-DuyWordmarkPng','black fill','violet outline','DUY-Wordmark.png')) {
     if (-not $brandScript.Contains($token)) { throw "Transparent DUY wordmark script is missing: $token" }
 }
-$logoImage = $mainDocument.SelectSingleNode("//*[local-name()='Image' and @Source='pack://application:,,,/RedShield;component/Assets/DUY-Wordmark.png']")
+$logoImage = $mainDocument.SelectSingleNode("//*[local-name()='Image' and @Source='pack://application:,,,/KhangSinhVirus;component/Assets/DUY-Wordmark.png']")
 $sidebarLogo = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @Width='68' and @Height='32']")
 if ($null -eq $logoImage -or $null -eq $sidebarLogo) {
     throw 'A single fitted DUY wordmark image must be used in the application shell.'
