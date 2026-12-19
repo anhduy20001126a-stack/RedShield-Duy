@@ -251,7 +251,8 @@ if (-not $main.Contains('AutomationProperties.AutomationId="FullMachineScanButto
     -not $main.Contains('Toàn bộ máy + Office') -or
     -not $ksvScanUi.Contains('FullMachineScan_Click') -or
     -not $mainCode.Contains('InitializeKsvFullScanExperience();') -or
-    -not $main.Contains('x:Name="ScanContentScrollViewer"')) {
+    -not $main.Contains('x:Name="ScanContentScrollViewer"') -or
+    -not $main.Contains('AutomationProperties.AutomationId="ScanContentScrollViewer"')) {
     throw 'The integrated full-machine scan mode, shield or scan-page scroll reset is missing.'
 }
 if (-not $ksvScanUi.Contains('ScanTargetText.Text = message;') -or
