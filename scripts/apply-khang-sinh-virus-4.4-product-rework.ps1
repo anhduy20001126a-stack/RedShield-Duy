@@ -505,6 +505,271 @@ foreach ($p in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf
 }
 
 $code = Get-Content -Raw $codePath
+# Run Defender's true Full Scan, then recursively inspect Office packages across all ready local drives.
+$fullScanTransform = @'
+$code = [regex]::Replace($code,'(?s)    private async void FullScan_Click\(object sender, RoutedEventArgs e\)\s*\{.*?\r?\n    \}',@'
+    private async void FullScan_Click(object sender, RoutedEventArgs e)
+    {
+        ShowPage("Dashboard");
+        await RunFullSystemScanAsync();
+    }
+'@,1)
+
+$wholeScanMethod = @'
+    private static string[] GetWholeMachineScanRoots()
+    {
+        var roots = new List<string>();
+        foreach (var drive in DriveInfo.GetDrives())
+        {
+            try
+            {
+                if (!drive.IsReady || drive.DriveType is not (DriveType.Fixed or DriveType.Removable)) continue;
+                roots.Add(drive.RootDirectory.FullName);
+            }
+            catch (IOException) { }
+            catch (UnauthorizedAccessException) { }
+        }
+        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+    }
+
+    private async Task RunFullSystemScanAsync()
+    {
+        if (_scanCts is not null) return;
+        var roots = GetWholeMachineScanRoots();
+        if (roots.Length == 0)
+        {
+            DuyDialogWindow.Show(this, "Không tìm thấy ổ đĩa cố định hoặc ổ tháo rời đang sẵn sàng để quét.",
+                "Không có ổ đĩa để quét", MessageBoxButton.OK, MessageBoxImage.Information);
+            return;
+        }
+
+        const string scanType = "Quét toàn máy · virus + macro";
+        var confirmation =
+            "KHÁNG SINH VIRUS sẽ thực hiện hai bước:" + Environment.NewLine +
+            "1. Microsoft Defender Full Scan quét mã độc theo chính sách bảo vệ Windows." + Environment.NewLine +
+            "2. Office Engine duyệt tài liệu Word, Excel và PowerPoint để nhận diện VBA, XLM, ActiveX và OLE." +
+            Environment.NewLine + Environment.NewLine +
+            "Macro được phát hiện không đồng nghĩa tài liệu bị nhiễm virus. Sau khi quét, bạn sẽ được hỏi có muốn tạo bản Office đã gỡ macro được hỗ trợ hay không. Tệp gốc chỉ bị xóa khi bản sạch mở lại và xác minh thành công; XLM, OLE và tệp lỗi được giữ nguyên." +
+            Environment.NewLine + Environment.NewLine +
+            "Ổ đĩa: " + string.Join(", ", roots) +
+            Environment.NewLine + "Giới hạn duyệt Office: 250.000 tệp. Tác vụ có thể kéo dài và sử dụng CPU/ổ đĩa. Tiếp tục?";
+        if (!await ConfirmScanAsync(confirmation)) return;
+
+        SetBusy(true, "Đang quét toàn máy…", true);
+        _scanCts = new CancellationTokenSource();
+        var token = _scanCts.Token;
+        var startedAt = DateTimeOffset.UtcNow;
+        StartScanClock(scanType, roots);
+        _scanResultRows.Clear();
+        _officeResults.Clear();
+
+        var defenderItems = new List<DefenderItemResult>();
+        DefenderScanReport? defenderReport = null;
+        string? defenderError = null;
+        OfficeEngineResponse? officeResponse = null;
+        string? officeError = null;
+        var finalStatus = "Sẵn sàng";
+
+        try
+        {
+            AddLog("Bắt đầu Microsoft Defender Full Scan trên toàn máy.");
+            try
+            {
+                defenderReport = await _defender.RunFullScanAsync(
+                    new Progress<ScanUpdate>(UpdateProgress), token);
+                defenderItems.AddRange(defenderReport.Items);
+                foreach (var item in defenderReport.Items)
+                    _scanResultRows.Add("MICROSOFT DEFENDER · " + item.Target + Environment.NewLine + item.Verdict +
+                        (string.IsNullOrWhiteSpace(item.Output) ? "" : Environment.NewLine + TrimOutput(item.Output)));
+                AddLog("Microsoft Defender Full Scan đã kết thúc. Mã thoát không thay thế Protection History.");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                defenderError = ex.Message;
+                AddLog("Defender Full Scan không hoàn tất: " + ex.Message + ". Vẫn tiếp tục kiểm tra cấu trúc Office.");
+            }
+
+            token.ThrowIfCancellationRequested();
+            DashboardStatus.Text = ScanStatus.Text = "Đang duyệt tài liệu Office trên các ổ đĩa…";
+            DashboardProgress.IsIndeterminate = ScanProgress.IsIndeterminate = true;
+            DashboardProgressText.Text = ScanProgressText.Text = "Office Engine đang tìm Word, Excel và PowerPoint";
+            AddLog("Bắt đầu duyệt tài liệu Office trên " + roots.Length + " ổ đĩa.");
+            var officeProgress = new Progress<string>(message =>
+            {
+                DashboardStatus.Text = ScanStatus.Text = message;
+                DashboardProgressText.Text = ScanProgressText.Text = message;
+                ScanTargetText.Text = message;
+                AddLog(message);
+            });
+            try
+            {
+                officeResponse = await _officeEngine.RunAsync("scan", Array.Empty<string>(), roots,
+                    officeProgress, token, maxFiles: 250000);
+                foreach (var item in officeResponse.Items) _officeResults.Add(item);
+                UpdateOfficeSummary(officeResponse);
+
+                foreach (var item in officeResponse.Items
+                    .Where(x => x.NeedsClean || x.Inspection.HasXLMMacro || x.Inspection.HasOLE || x.Legacy || !string.IsNullOrWhiteSpace(x.Err))
+                    .Take(250))
+                    _scanResultRows.Add("OFFICE · " + item.Path + Environment.NewLine + item.StatusText);
+
+                var scanSummary = officeResponse.Summary;
+                AddLog($"Office Engine đã duyệt {scanSummary?.FilesVisited ?? 0:N0} tệp; {scanSummary?.OfficeFiles ?? 0:N0} tài liệu Office; VBA {scanSummary?.VBAFiles ?? 0}; XLM {scanSummary?.XLMFiles ?? 0}; ActiveX {scanSummary?.ActiveXFiles ?? 0}; OLE {scanSummary?.OLEFiles ?? 0}.");
+                if (scanSummary?.LimitReached == true)
+                    AddLog("Đã đạt giới hạn 250.000 tệp; có thể còn tài liệu chưa được duyệt.");
+            }
+            catch (OperationCanceledException) { throw; }
+            catch (Exception ex)
+            {
+                officeError = ex.Message;
+                AddLog("Office Engine không hoàn tất lượt duyệt: " + ex.Message);
+            }
+
+            await RefreshThreatDetectionsAsync();
+            var activeThreats = _lastThreatSnapshot?.Detections
+                .Count(x => x.IsActive == true || x.ActionSuccess == false);
+            var threatText = _lastThreatSnapshot?.DefenderAvailable == true
+                ? $"Defender ghi nhận {activeThreats ?? 0} mục đang hoạt động/chưa xác nhận xử lý."
+                : "Không đọc được Protection History; hãy kiểm tra trực tiếp trong Windows Security.";
+
+            if (officeResponse is not null)
+            {
+                var eligible = officeResponse.Items
+                    .Where(x => x.NeedsClean && !x.Legacy && string.IsNullOrWhiteSpace(x.Err) &&
+                                !x.Inspection.HasXLMMacro && !x.Inspection.HasOLE)
+                    .ToArray();
+                var manualReview = officeResponse.Items.Count(x =>
+                    x.Legacy || !string.IsNullOrWhiteSpace(x.Err) ||
+                    x.Inspection.HasXLMMacro || x.Inspection.HasOLE);
+                var scanSummary = officeResponse.Summary;
+                var coverage = scanSummary?.LimitReached == true
+                    ? "Đã chạm giới hạn 250.000 tệp; kết quả có thể chưa bao phủ toàn bộ ổ đĩa."
+                    : "Đã duyệt hết các đường dẫn có thể truy cập trong phạm vi.";
+                var mainSummary =
+                    $"Defender: {(defenderReport is null ? "không hoàn tất" : "đã kết thúc lệnh Full Scan")}. {threatText}" +
+                    Environment.NewLine + $"Office: {scanSummary?.FilesVisited ?? 0:N0} tệp đã duyệt · {scanSummary?.OfficeFiles ?? 0} tài liệu Office · VBA {scanSummary?.VBAFiles ?? 0} · XLM {scanSummary?.XLMFiles ?? 0} · ActiveX {scanSummary?.ActiveXFiles ?? 0} · OLE {scanSummary?.OLEFiles ?? 0}." +
+                    Environment.NewLine + $"Đủ điều kiện tạo bản Office sạch: {eligible.Length} · Cần xem riêng/không hỗ trợ: {manualReview} · Lỗi đọc: {scanSummary?.ReadErrors ?? 0}." +
+                    Environment.NewLine + coverage +
+                    (defenderError is null ? "" : Environment.NewLine + "Lỗi Defender: " + defenderError) +
+                    (officeError is null ? "" : Environment.NewLine + "Lỗi Office Engine: " + officeError);
+                DashboardStatus.Text = ScanStatus.Text = "Đã hoàn tất quét toàn máy";
+                DashboardProgress.IsIndeterminate = ScanProgress.IsIndeterminate = false;
+                DashboardProgress.Value = ScanProgress.Value = 100;
+                DashboardProgressText.Text = ScanProgressText.Text = mainSummary;
+                AddLog(mainSummary);
+
+                if (eligible.Length > 0)
+                {
+                    var examples = string.Join(Environment.NewLine, eligible.Take(8).Select(x => "• " + Path.GetFileName(x.Path)));
+                    var prompt = mainSummary + Environment.NewLine + Environment.NewLine +
+                        $"Có {eligible.Length} tài liệu chứa thành phần macro/ActiveX được hỗ trợ để tạo bản Office sạch." +
+                        Environment.NewLine + examples +
+                        (eligible.Length > 8 ? Environment.NewLine + $"… và {eligible.Length - 8} tài liệu khác." : "") +
+                        Environment.NewLine + Environment.NewLine +
+                        "Macro hợp lệ cũng sẽ bị gỡ và có thể làm mất tính năng tự động. Chương trình tạo bản mới, mở lại để xác minh, rồi chỉ xóa bản gốc VBA khi xác minh đạt và dấu vân tay không đổi. Tệp có XLM/OLE, định dạng cũ hoặc lỗi sẽ được giữ nguyên." +
+                        Environment.NewLine + Environment.NewLine + "Bạn có muốn làm sạch các tài liệu đủ điều kiện ngay bây giờ?";
+                    var answer = DuyDialogWindow.Show(this, prompt,
+                        "KHÁNG SINH VIRUS · Xác nhận làm sạch Office",
+                        MessageBoxButton.YesNo, MessageBoxImage.Warning);
+                    if (answer == MessageBoxResult.Yes)
+                    {
+                        DashboardStatus.Text = ScanStatus.Text = "Đang tạo và xác minh bản Office sạch…";
+                        DashboardProgress.IsIndeterminate = ScanProgress.IsIndeterminate = true;
+                        var cleanProgress = new Progress<string>(message =>
+                        {
+                            DashboardStatus.Text = ScanStatus.Text = message;
+                            DashboardProgressText.Text = ScanProgressText.Text = message;
+                            AddLog(message);
+                        });
+                        var cleanResponse = await _officeEngine.RunAsync("clean-batch",
+                            eligible.Select(x => x.Path).ToArray(), Array.Empty<string>(),
+                            cleanProgress, token, maxFiles: Math.Max(50000, eligible.Length + 10));
+                        _officeResults.Clear();
+                        foreach (var item in cleanResponse.Items) _officeResults.Add(item);
+                        UpdateOfficeSummary(cleanResponse);
+                        var clean = cleanResponse.CleanSummary;
+                        var cleanText = clean is null
+                            ? cleanResponse.Message ?? "Không có tổng kết làm sạch."
+                            : $"Tài liệu ứng viên: {clean.Candidates}" + Environment.NewLine +
+                              $"Bản sạch đã tạo: {clean.Cleaned}" + Environment.NewLine +
+                              $"Tệp gốc đã xóa sau xác minh: {clean.OriginalsDeleted}" + Environment.NewLine +
+                              $"Tệp gốc được giữ lại: {clean.OriginalsRetained}" + Environment.NewLine +
+                              $"Bỏ qua XLM: {clean.SkippedXLM} · OLE: {clean.SkippedOLE} · Không hỗ trợ: {clean.SkippedUnsupported}" + Environment.NewLine +
+                              $"Thất bại: {clean.Failed} · Cảnh báo: {clean.Warnings}";
+                        AddLog("Kết thúc làm sạch Office: " + cleanText.Replace(Environment.NewLine, " · "));
+                        DuyDialogWindow.Show(this, cleanText + Environment.NewLine + Environment.NewLine +
+                            "Bản gốc chỉ bị xóa khi bản sạch được mở lại và xác minh đạt. Tệp chưa thành công được giữ nguyên.",
+                            "KHÁNG SINH VIRUS · Kết quả làm sạch",
+                            MessageBoxButton.OK,
+                            clean is not null && clean.Failed == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                    }
+                    else
+                    {
+                        DuyDialogWindow.Show(this, "Bạn đã chọn chưa làm sạch. Tất cả tài liệu gốc được giữ nguyên.",
+                            "Đã giữ nguyên tài liệu", MessageBoxButton.OK, MessageBoxImage.Information);
+                    }
+                }
+                else
+                {
+                    DuyDialogWindow.Show(this, mainSummary + Environment.NewLine + Environment.NewLine +
+                        "Không có tài liệu nào đủ điều kiện tự động tạo bản sạch. Tệp XLM, OLE, định dạng Office cũ và tệp lỗi vẫn được giữ nguyên để kiểm tra riêng.",
+                        "KHÁNG SINH VIRUS · Kết quả quét toàn máy",
+                        MessageBoxButton.OK,
+                        officeError is null && defenderError is null ? MessageBoxImage.Information : MessageBoxImage.Warning);
+                }
+
+                finalStatus = "Hoàn tất · quét virus và macro toàn máy";
+                await SaveScanHistoryAsync(startedAt, scanType,
+                    defenderError is null && officeError is null ? "Hoàn tất" : "Cần xem lại",
+                    DateTimeOffset.UtcNow - startedAt, defenderItems, roots, mainSummary);
+            }
+            else
+            {
+                finalStatus = "Quét Office thất bại";
+                var message = (defenderReport is null ? "Defender: " + defenderError : "Defender đã chạy.") +
+                    Environment.NewLine + "Office Engine: " + (officeError ?? "không có kết quả.");
+                DuyDialogWindow.Show(this, message, "Quét toàn máy chưa hoàn tất",
+                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                await SaveScanHistoryAsync(startedAt, scanType, "Lỗi",
+                    DateTimeOffset.UtcNow - startedAt, defenderItems, roots, message);
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            finalStatus = "Đã hủy tác vụ";
+            const string message = "Đã hủy lượt quét toàn máy. Thao tác làm sạch chưa được xác nhận sẽ không chạy.";
+            _scanResultRows.Add(message);
+            AddLog(message);
+            await SaveScanHistoryAsync(startedAt, scanType, "Đã hủy",
+                DateTimeOffset.UtcNow - startedAt, defenderItems, roots, message);
+        }
+        catch (Exception ex)
+        {
+            finalStatus = "Tác vụ thất bại";
+            var message = "Quét toàn máy thất bại: " + ex.Message;
+            _scanResultRows.Add(message);
+            AddLog(message);
+            DuyDialogWindow.Show(this, message, "Không thể quét toàn máy",
+                MessageBoxButton.OK, MessageBoxImage.Warning);
+            await SaveScanHistoryAsync(startedAt, scanType, "Lỗi",
+                DateTimeOffset.UtcNow - startedAt, defenderItems, roots, message);
+        }
+        finally
+        {
+            FinishScan(finalStatus);
+            await RefreshScanHistoryAsync();
+        }
+    }
+
+'@
+$selectedMarker = '    private async void SelectedScan_Click(object sender, RoutedEventArgs e)'
+if (-not $code.Contains($selectedMarker)) { throw 'Không tìm thấy SelectedScan_Click để tích hợp quét toàn máy.' }
+if (-not $code.Contains('private async Task RunFullSystemScanAsync(')) {
+    $code = $code.Replace($selectedMarker,$wholeScanMethod + $selectedMarker)
+}
+
+
 if (-not $code.Contains('using System.Windows.Input;')) {
     $code = $code.Replace('using System.Windows.Media;','using System.Windows.Media;' + [Environment]::NewLine + 'using System.Windows.Input;')
 }
