@@ -156,7 +156,10 @@ $fullModeNode.SetAttribute('AutomationProperties.Name','Quét toàn bộ máy v�
 $fullModeLabels = $fullModeNode.SelectNodes("./*[local-name()='StackPanel']/*[local-name()='TextBlock']")
 if ($fullModeLabels.Count -ge 2) {
     $fullModeLabels[0].SetAttribute('Text','Toàn bộ máy + Office')
+    $fullModeLabels[0].SetAttribute('TextWrapping','Wrap')
+    $fullModeLabels[0].SetAttribute('FontSize','10')
     $fullModeLabels[1].SetAttribute('Text','Defender Full Scan và rà soát macro Office.')
+    $fullModeLabels[1].SetAttribute('TextWrapping','Wrap')
 }
 $modeHintNode = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanModeHint']")
 if ($null -ne $modeHintNode) {
