@@ -218,6 +218,9 @@ if (-not $installer.Contains('AppName=KHÁNG SINH VIRUS') -or
     -not $installer.Contains('UninstallDisplayName=KHÁNG SINH VIRUS')) {
     throw 'Windows installed-app and Start menu names must use KHÁNG SINH VIRUS.'
 }
+if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.5.0_Setup_x64')) {
+    throw 'Inno Setup output filename must be KhangSinhVirus_4.5.0_Setup_x64.'
+}
 if ($mainDocument.DocumentElement.GetAttribute('Title') -ne 'KHÁNG SINH VIRUS 4.5.0') {
     throw 'Main window title must use the new KHÁNG SINH VIRUS product name and version.'
 }
