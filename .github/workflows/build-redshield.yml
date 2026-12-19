@@ -1127,7 +1127,7 @@ jobs:
             Stop-Process -Id $probeApp.Id -Force -ErrorAction SilentlyContinue
           }
 
-      - name: Smoke-test installed RED SHIELD startup
+      - name: Smoke-test installed KHÁNG SINH VIRUS startup
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -1243,6 +1243,22 @@ jobs:
           foreach ($requiredId in @('NavDashboard','NavScan','NavOffice','NavScrollViewer')) {
             if ($null -eq (& $findById $requiredId)) { throw "Required product navigation control missing: $requiredId" }
           }
+          $scanNavForMode = & $findById 'NavScan'
+          $scanNavForMode.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Milliseconds 350
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $fullScanCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'FullSystemScanOption')
+          if ($null -eq $uiRoot.FindFirst($treeScope, $fullScanCondition)) {
+            throw 'Combined full-machine virus + Office macro scan option is missing from the Scan workspace.'
+          }
+          $dashboardNavForBrand = & $findById 'NavDashboard'
+          $dashboardNavForBrand.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Milliseconds 350
+          $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          if (-not $uiRoot.Current.Name.StartsWith('KHÁNG SINH VIRUS')) {
+            throw "Windows window title does not use KHÁNG SINH VIRUS: $($uiRoot.Current.Name)"
+          }
           $navScrollElement = & $findById 'NavScrollViewer'
           $navScrollPattern = $navScrollElement.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
           if (-not $navScrollPattern.Current.VerticallyScrollable) {
@@ -1345,7 +1361,7 @@ jobs:
       - name: Upload Windows build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-Windows-x64
+          name: KHANG-SINH-VIRUS-Windows-x64
           path: |
             dist/KhangSinhVirus_*_Setup_x64.exe
             dist/KhangSinhVirus_*_Setup_x64.exe.sha256
@@ -1452,7 +1468,7 @@ jobs:
           if ($actual -ne $expected) { throw "Installer SHA-256 mismatch. Expected $expected; got $actual." }
           Write-Host "Installer SHA-256 verified: $actual"
 
-      - name: Install and launch RED SHIELD on compatibility runner
+      - name: Install and launch KHÁNG SINH VIRUS on compatibility runner
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
