@@ -144,6 +144,7 @@ $scanPageNode = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-
 $scanScrollNode = $scanPageNode.SelectSingleNode("./*[local-name()='ScrollViewer']")
 if ($null -eq $scanScrollNode) { throw 'Scan page content ScrollViewer is missing.' }
 $scanScrollNode.SetAttribute('Name',$xamlNamespace,'ScanContentScrollViewer')
+$scanScrollNode.SetAttribute('AutomationProperties.AutomationId','ScanContentScrollViewer')
 $scanScrollNode.SetAttribute('VerticalScrollBarVisibility','Auto')
 $scanScrollNode.SetAttribute('HorizontalScrollBarVisibility','Disabled')
 $scanScrollNode.SetAttribute('CanContentScroll','False')
