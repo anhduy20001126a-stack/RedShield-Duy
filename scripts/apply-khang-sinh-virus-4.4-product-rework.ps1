@@ -1209,6 +1209,13 @@ Set-Content -Path '.\Wpf\DuyDialogWindow.cs' -Value $dialogSource -Encoding utf8
 Set-Content -Path $codePath -Value $code -Encoding utf8
 
 $service = Get-Content -Raw $servicePath
+# Allow the full-machine Office crawler to set a higher, bounded file limit.
+$service = $service.Replace('CancellationToken cancellationToken = default)',
+    'CancellationToken cancellationToken = default, int maxFiles = 50000)')
+$service = $service.Replace('start.ArgumentList.Add("50000");',
+    'start.ArgumentList.Add(maxFiles.ToString(System.Globalization.CultureInfo.InvariantCulture));')
+$service = $service.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+
 $service = $service.Replace('"cleaned" => "Đã tạo bản sao không macro được hỗ trợ",',
 '"cleaned" => "Đã tạo bản sao; tệp gốc được giữ nguyên",' + [Environment]::NewLine +
 '                "cleaned-original-deleted" => "Đã xác minh bản sạch và xóa tệp VBA gốc",' + [Environment]::NewLine +
@@ -1239,6 +1246,10 @@ foreach ($p in @($mainPath,$codePath,'.\Wpf\RedShield.Desktop.csproj','.\Install
 }
 $projectPath = '.\Wpf\RedShield.Desktop.csproj'
 $project = Get-Content -Raw $projectPath
+$project = $project.Replace('<AssemblyName>RedShield</AssemblyName>','<AssemblyName>KhangSinhVirus</AssemblyName>')
+$project = $project.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+$project = $project.Replace('Red Shield — bảo vệ thiết bị và tài liệu Windows','KHÁNG SINH VIRUS — bảo vệ thiết bị và tài liệu Windows')
+
 $svgResourceMarker = '<Resource Include="..\Assets\RedShield-D.svg" Link="Assets\RedShield-D.svg" />'
 if (-not $project.Contains('Assets\DUY-Wordmark.png')) {
     if (-not $project.Contains($svgResourceMarker)) { throw 'Không tìm thấy resource marker để đưa wordmark DUY vào WPF.' }
@@ -1249,6 +1260,16 @@ if (-not $project.Contains('Assets\DUY-Wordmark.png')) {
 if ($project -match '<Version>[^<]+</Version>') {
     $project = [regex]::Replace($project,'<Version>[^<]+</Version>',"<Version>$Version</Version>",1)
 }
+
+[xml]$projectDocument = $project
+$authorMetadata = $projectDocument.SelectSingleNode('/Project/PropertyGroup[@Label="RED SHIELD Author Metadata"]')
+if ($null -ne $authorMetadata) {
+    $titleNode = $authorMetadata.SelectSingleNode('./AssemblyTitle')
+    $productNode = $authorMetadata.SelectSingleNode('./Product')
+    if ($null -ne $titleNode) { $titleNode.InnerText = 'KHÁNG SINH VIRUS' }
+    if ($null -ne $productNode) { $productNode.InnerText = 'KHÁNG SINH VIRUS' }
+}
+$project = $projectDocument.OuterXml
 Set-Content -Path $projectPath -Value $project -Encoding utf8
 
 $mainXml = [System.Xml.XmlDocument]::new(); $mainXml.PreserveWhitespace = $false; $mainXml.Load((Resolve-Path $mainPath))
@@ -1274,6 +1295,19 @@ if ($iconSection -notmatch '(?im)Name:\s*"\{autodesktop\}\\DUY"') {
     throw 'Không thể đổi tên shortcut Desktop thành DUY một cách an toàn.'
 }
 $installerText = $installerText.Substring(0,$iconsMatch.Groups[2].Index) + $iconSection + $installerText.Substring($iconsMatch.Groups[2].Index + $iconsMatch.Groups[2].Length)
+$installerText = $installerText.Replace('#define AppName "RED SHIELD"','#define AppName "KHÁNG SINH VIRUS"')
+$installerText = $installerText.Replace('#define AppExeName "RedShield.exe"','#define AppExeName "KhangSinhVirus.exe"')
+$installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe')
+$installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS')
+$installerText = $installerText.Replace('Red Shield','KHÁNG SINH VIRUS')
+$installerText = $installerText.Replace('OutputBaseFilename=RedShield_{#AppVersion}_Setup_x64','OutputBaseFilename=KhangSinhVirus_{#AppVersion}_Setup_x64')
+if (-not $installerText.Contains('[InstallDelete]')) {
+    $installDelete = '[InstallDelete]' + [Environment]::NewLine +
+        'Type: files; Name: "{app}\RedShield.exe"' + [Environment]::NewLine +
+        'Type: files; Name: "{app}\Tools\RedShield.OfficeEngine.exe"' + [Environment]::NewLine +
+        'Type: files; Name: "{group}\RED SHIELD.lnk"' + [Environment]::NewLine + [Environment]::NewLine
+    $installerText = $installerText.Replace('[Files]',$installDelete + '[Files]')
+}
 Set-Content -Path $installerScript -Value $installerText -Encoding utf8
 
 # Product identity: no legacy Red Shield title survives in the window caption or visible labels.
@@ -1375,6 +1409,13 @@ if ($null -eq $heroShield.SelectSingleNode(".//*[local-name()='RotateTransform' 
     Add-DuyRenderTransform $mainXml $coreRing 'ScaleTransform' 'ShieldCorePulseTransform' @{ ScaleX='1'; ScaleY='1' }
     Add-DuyRenderTransform $mainXml $shieldGlyph 'ScaleTransform' 'ShieldGlyphTiltTransform' @{ ScaleX='1'; ScaleY='1'; CenterX='27'; CenterY='29' }
 }
+
+# Rename the installed desktop executable while preserving the existing installer AppId.
+$buildScriptPath = '.\build.ps1'
+$buildText = Get-Content -Raw $buildScriptPath
+$buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe')
+$buildText = $buildText.Replace('RedShield.OfficeEngine.exe','KhangSinhVirus.OfficeEngine.exe')
+Set-Content -Path $buildScriptPath -Value $buildText -Encoding utf8
 
 $mainXml.Save((Resolve-Path $mainPath))
 
