@@ -21,11 +21,14 @@ public static class DuyMessageBox
     public static MessageBoxResult Show(Window owner, string text, string caption, MessageBoxButton buttons) => ShowCore(owner, text, caption, buttons, MessageBoxImage.None, DefaultFor(buttons));
     public static MessageBoxResult Show(Window owner, string text, string caption, MessageBoxButton buttons, MessageBoxImage image) => ShowCore(owner, text, caption, buttons, image, DefaultFor(buttons));
     public static MessageBoxResult Show(Window owner, string text, string caption, MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult defaultResult) => ShowCore(owner, text, caption, buttons, image, defaultResult);
+    public static MessageBoxResult Show(string text, string caption, MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult defaultResult, MessageBoxOptions options) => ShowCore(null, text, caption, buttons, image, defaultResult);
+    public static MessageBoxResult Show(Window owner, string text, string caption, MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult defaultResult, MessageBoxOptions options) => ShowCore(owner, text, caption, buttons, image, defaultResult);
+    public static MessageBoxResult Show(Window owner, string text, string caption, MessageBoxButton buttons, MessageBoxImage image, MessageBoxOptions options) => ShowCore(owner, text, caption, buttons, image, DefaultFor(buttons));
 
     private static MessageBoxResult DefaultFor(MessageBoxButton buttons) => buttons switch
     {
         MessageBoxButton.YesNo or MessageBoxButton.YesNoCancel => MessageBoxResult.No,
-        MessageBoxButton.OKCancel => MessageBoxResult.Cancel,
+        MessageBoxButton.OKCancel => MessageBoxResult.OK,
         _ => MessageBoxResult.OK
     };
 
