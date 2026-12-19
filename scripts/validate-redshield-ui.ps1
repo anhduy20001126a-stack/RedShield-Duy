@@ -48,7 +48,7 @@ if (-not $installer.Contains('Name: "{autodesktop}\DUY"')) {
     throw 'Desktop shortcut caption must be DUY.'
 }
 $brandScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.4-product-rework.ps1'
-foreach ($token in @('Keep the full canvas transparent','AddString(''D''','New-DuyWordmarkPng','Extruded purple bevel','virus particles breaking away','DUY-Wordmark.png')) {
+foreach ($token in @('Transparent canvas. The only solid object','AddString(''D''','New-DuyWordmarkPng','Extruded purple bevel','virus particles breaking away','DUY-Wordmark.png')) {
     if (-not $brandScript.Contains($token)) { throw "Transparent DUY wordmark script is missing: $token" }
 }
 $logoImage = $mainDocument.SelectSingleNode("//*[local-name()='Image' and @Source='pack://application:,,,/KhangSinhVirus;component/Assets/DUY-Wordmark.png']")
