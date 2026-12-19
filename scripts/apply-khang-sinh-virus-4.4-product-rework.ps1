@@ -532,6 +532,24 @@ $wholeScanMethod = @'
         return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
+    private static int ReadOfficeSummaryInt(object? summary, string propertyName)
+    {
+        var property = summary?.GetType().GetProperty(propertyName,
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.IgnoreCase);
+        return property is null ? 0 : Convert.ToInt32(property.GetValue(summary) ?? 0);
+    }
+
+    private static bool ReadOfficeSummaryBool(object? summary, string propertyName)
+    {
+        var property = summary?.GetType().GetProperty(propertyName,
+            System.Reflection.BindingFlags.Public |
+            System.Reflection.BindingFlags.Instance |
+            System.Reflection.BindingFlags.IgnoreCase);
+        return property is not null && Convert.ToBoolean(property.GetValue(summary) ?? false);
+    }
+
     private async Task RunFullSystemScanAsync()
     {
         if (_scanCts is not null) return;
@@ -610,7 +628,7 @@ $wholeScanMethod = @'
                 UpdateOfficeSummary(officeResponse);
 
                 foreach (var item in officeResponse.Items
-                    .Where(x => x.NeedsClean || x.Inspection.HasXLMMacro || x.Inspection.HasOLE || x.Legacy || !string.IsNullOrWhiteSpace(x.Err))
+                    .Where(x => x.NeedsClean || x.Legacy || !string.IsNullOrWhiteSpace(x.Err))
                     .Take(250))
                     _scanResultRows.Add("OFFICE · " + item.Path + Environment.NewLine + item.StatusText);
 
@@ -636,20 +654,25 @@ $wholeScanMethod = @'
             if (officeResponse is not null)
             {
                 var eligible = officeResponse.Items
-                    .Where(x => x.NeedsClean && !x.Legacy && string.IsNullOrWhiteSpace(x.Err) &&
-                                !x.Inspection.HasXLMMacro && !x.Inspection.HasOLE)
+                    .Where(x => x.NeedsClean && !x.Legacy && string.IsNullOrWhiteSpace(x.Err))
                     .ToArray();
-                var manualReview = officeResponse.Items.Count(x =>
-                    x.Legacy || !string.IsNullOrWhiteSpace(x.Err) ||
-                    x.Inspection.HasXLMMacro || x.Inspection.HasOLE);
                 var scanSummary = officeResponse.Summary;
-                var coverage = scanSummary?.LimitReached == true
+                var filesVisited = ReadOfficeSummaryInt(scanSummary, "FilesVisited");
+                var officeFiles = ReadOfficeSummaryInt(scanSummary, "OfficeFiles");
+                var vbaFiles = ReadOfficeSummaryInt(scanSummary, "VbaFiles");
+                var xlmFiles = ReadOfficeSummaryInt(scanSummary, "XlmFiles");
+                var activeXFiles = ReadOfficeSummaryInt(scanSummary, "ActiveXFiles");
+                var oleFiles = ReadOfficeSummaryInt(scanSummary, "OleFiles");
+                var readErrors = ReadOfficeSummaryInt(scanSummary, "ReadErrors");
+                var limitReached = ReadOfficeSummaryBool(scanSummary, "LimitReached");
+                var manualReview = officeResponse.Items.Count(x => x.Legacy || !string.IsNullOrWhiteSpace(x.Err)) + xlmFiles + oleFiles;
+                var coverage = limitReached
                     ? "Đã chạm giới hạn 250.000 tệp; kết quả có thể chưa bao phủ toàn bộ ổ đĩa."
                     : "Đã duyệt hết các đường dẫn có thể truy cập trong phạm vi.";
                 var mainSummary =
                     $"Defender: {(defenderReport is null ? "không hoàn tất" : "đã kết thúc lệnh Full Scan")}. {threatText}" +
-                    Environment.NewLine + $"Office: {scanSummary?.FilesVisited ?? 0:N0} tệp đã duyệt · {scanSummary?.OfficeFiles ?? 0} tài liệu Office · VBA {scanSummary?.VBAFiles ?? 0} · XLM {scanSummary?.XLMFiles ?? 0} · ActiveX {scanSummary?.ActiveXFiles ?? 0} · OLE {scanSummary?.OLEFiles ?? 0}." +
-                    Environment.NewLine + $"Đủ điều kiện tạo bản Office sạch: {eligible.Length} · Cần xem riêng/không hỗ trợ: {manualReview} · Lỗi đọc: {scanSummary?.ReadErrors ?? 0}." +
+                    Environment.NewLine + $"Office: {filesVisited:N0} tệp đã duyệt · {officeFiles:N0} tài liệu Office · VBA {vbaFiles:N0} · XLM {xlmFiles:N0} · ActiveX {activeXFiles:N0} · OLE {oleFiles:N0}." +
+                    Environment.NewLine + $"Đủ điều kiện làm sạch: {eligible.Length} · Cần xem riêng/không hỗ trợ: {manualReview} · Lỗi đọc: {readErrors:N0}." +
                     Environment.NewLine + coverage +
                     (defenderError is null ? "" : Environment.NewLine + "Lỗi Defender: " + defenderError) +
                     (officeError is null ? "" : Environment.NewLine + "Lỗi Office Engine: " + officeError);
