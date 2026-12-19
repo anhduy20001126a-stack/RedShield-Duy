@@ -33,6 +33,7 @@ public static class DuyMessageBox
         MessageBoxButton buttons, MessageBoxImage image, MessageBoxResult defaultResult)
     {
         var appOwner = owner ?? Application.Current?.MainWindow;
+        var selectedResult = CancelResult(buttons);
         var window = new Window
         {
             Title = caption,
@@ -94,7 +95,7 @@ public static class DuyMessageBox
             FontSize = 14,
             Cursor = System.Windows.Input.Cursors.Hand
         };
-        close.Click += (_, _) => { window.DialogResult = CancelResult(buttons); window.Close(); };
+        close.Click += (_, _) => { selectedResult = CancelResult(buttons); window.DialogResult = true; };
         Grid.SetColumn(close, 1);
         headerGrid.Children.Add(close);
         header.Child = headerGrid;
@@ -169,7 +170,7 @@ public static class DuyMessageBox
                 BorderBrush = new SolidColorBrush(Color.FromRgb(128, 84, 181)),
                 BorderThickness = new Thickness(1)
             };
-            button.Click += (_, _) => { window.DialogResult = item.Result; window.Close(); };
+            button.Click += (_, _) => { selectedResult = item.Result; window.DialogResult = true; };
             button.IsDefault = item.Result == defaultResult;
             button.IsCancel = item.Result == MessageBoxResult.Cancel;
             footer.Children.Add(button);
@@ -179,10 +180,8 @@ public static class DuyMessageBox
         shell.Child = root;
         window.Content = shell;
 
-        if (appOwner is { IsVisible: true })
-            return window.ShowDialog() == true ? MessageBoxResult.OK : window.DialogResult ?? CancelResult(buttons);
         window.ShowDialog();
-        return window.DialogResult ?? CancelResult(buttons);
+        return selectedResult;
     }
 
     private static MessageBoxResult CancelResult(MessageBoxButton buttons) =>
