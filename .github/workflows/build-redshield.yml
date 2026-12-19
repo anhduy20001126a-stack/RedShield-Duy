@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.4.3 · Office Repair Windows x64
+name: Build KHÁNG SINH VIRUS 4.5.0 · Office Repair Windows x64
 
 on:
   push:
@@ -114,8 +114,8 @@ jobs:
           # cannot open larger than a high-DPI laptop display.
           $mainXamlPath = '.\\Wpf\\MainWindow.xaml'
           $mainXaml = Get-Content -Raw $mainXamlPath
-          $oldWindowSpec = 'Title="RED SHIELD 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
-          $newWindowSpec = 'Title="RED SHIELD 3.5.0 · Trung tâm bảo vệ" Width="1160" Height="760" MinWidth="900" MinHeight="600" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
+          $oldWindowSpec = 'Title="KHÁNG SINH VIRUS 2.0" Width="1440" Height="920" MinWidth="1120" MinHeight="740" Loaded="Window_Loaded"'
+          $newWindowSpec = 'Title="KHÁNG SINH VIRUS 3.5.0 · Trung tâm bảo vệ" Width="1160" Height="760" MinWidth="900" MinHeight="600" ResizeMode="CanResize" WindowStyle="SingleBorderWindow" ShowInTaskbar="True" WindowStartupLocation="Manual" Loaded="Window_Loaded"'
           if (-not $mainXaml.Contains($oldWindowSpec)) { throw 'Unexpected MainWindow.xaml window declaration; refusing to patch.' }
           $mainXaml = $mainXaml.Replace($oldWindowSpec, $newWindowSpec)
           # Remove the former CenterScreen declaration; Manual is set exactly once above.
@@ -147,7 +147,7 @@ jobs:
                <StackPanel Grid.Row="0" Margin="0,0,0,14">
                 <TextBlock Text="WINDOWS SECURITY CENTER" Style="{StaticResource Eyebrow}"/>
                 <TextBlock Text="Tình trạng bảo mật Windows" FontSize="28" FontWeight="Bold" Margin="0,3,0,4"/>
-                <TextBlock Text="Thông tin được đọc trực tiếp từ Microsoft Defender và Windows Firewall. RED SHIELD không tự thay đổi chính sách bảo vệ của hệ thống." Foreground="#7A8293" TextWrapping="Wrap"/>
+                <TextBlock Text="Thông tin được đọc trực tiếp từ Microsoft Defender và Windows Firewall. KHÁNG SINH VIRUS không tự thay đổi chính sách bảo vệ của hệ thống." Foreground="#7A8293" TextWrapping="Wrap"/>
                 <WrapPanel Margin="0,14,0,0">
                  <Button x:Name="RefreshSecurityButton" Style="{StaticResource PrimaryButton}" Click="RefreshSecurity_Click" Margin="0,0,8,8">↻  Kiểm tra ngay</Button>
                  <Button x:Name="UpdateSignaturesButton" Style="{StaticResource SecondaryButton}" Click="UpdateSignatures_Click" Margin="0,0,8,8">↓  Cập nhật dữ liệu virus</Button>
@@ -232,7 +232,7 @@ jobs:
                  <Border Style="{StaticResource Card}" Margin="0,0,0,14">
                   <StackPanel>
                    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <StackPanel><TextBlock Text="KHUYẾN NGHỊ BẢO MẬT" FontSize="11" FontWeight="Bold" Foreground="#596273"/><TextBlock Text="Đề xuất dựa trên trạng thái Windows vừa đọc; RED SHIELD không tự thay đổi cài đặt." FontSize="10" Foreground="#858D9C" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
+                    <StackPanel><TextBlock Text="KHUYẾN NGHỊ BẢO MẬT" FontSize="11" FontWeight="Bold" Foreground="#596273"/><TextBlock Text="Đề xuất dựa trên trạng thái Windows vừa đọc; KHÁNG SINH VIRUS không tự thay đổi cài đặt." FontSize="10" Foreground="#858D9C" TextWrapping="Wrap" Margin="0,4,0,0"/></StackPanel>
                     <Button Grid.Column="1" Style="{StaticResource SecondaryButton}" Click="RefreshSecurity_Click" Padding="8,5" Margin="8,0,0,0">Cập nhật</Button>
                    </Grid>
                    <ListBox x:Name="SecurityRecommendationsList" Height="180" Margin="0,10,0,0" BorderBrush="#E8EAF0" BorderThickness="1" Background="#FBFCFE" ScrollViewer.VerticalScrollBarVisibility="Auto" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
@@ -552,7 +552,7 @@ jobs:
               private async void UpdateSignatures_Click(object sender, RoutedEventArgs e)
               {
                   var answer = MessageBox.Show(this,
-                      "RED SHIELD sẽ yêu cầu Microsoft Defender cập nhật dữ liệu nhận diện qua dịch vụ của Microsoft. Tiếp tục?",
+                      "KHÁNG SINH VIRUS sẽ yêu cầu Microsoft Defender cập nhật dữ liệu nhận diện qua dịch vụ của Microsoft. Tiếp tục?",
                       "Cập nhật dữ liệu bảo vệ", MessageBoxButton.YesNo, MessageBoxImage.Question);
                   if (answer != MessageBoxResult.Yes) return;
 
@@ -565,7 +565,7 @@ jobs:
                       if (!string.IsNullOrWhiteSpace(result.Output)) AddLog(TrimOutput(result.Output));
                       MessageBox.Show(this,
                           result.ExitCode == 0
-                              ? "Lệnh cập nhật dữ liệu Microsoft Defender đã hoàn tất. RED SHIELD sẽ đọc lại phiên bản nhận diện."
+                              ? "Lệnh cập nhật dữ liệu Microsoft Defender đã hoàn tất. KHÁNG SINH VIRUS sẽ đọc lại phiên bản nhận diện."
                               : "Microsoft Defender trả về mã " + result.ExitCode + ". Hãy xem nhật ký và kiểm tra trong Windows Security.",
                           "Kết quả cập nhật dữ liệu", MessageBoxButton.OK,
                           result.ExitCode == 0 ? MessageBoxImage.Information : MessageBoxImage.Warning);
@@ -628,7 +628,7 @@ jobs:
 
                   var dialog = new SaveFileDialog
                   {
-                      Title = "Lưu báo cáo bảo mật RED SHIELD",
+                      Title = "Lưu báo cáo bảo mật KHÁNG SINH VIRUS",
                       Filter = "PDF (*.pdf)|*.pdf",
                       DefaultExt = ".pdf",
                       AddExtension = true,
@@ -807,7 +807,7 @@ jobs:
                   catch (OperationCanceledException)
                   {
                       finalStatus = "Đã hủy tác vụ";
-                      const string summary = "Đã gửi yêu cầu hủy. RED SHIELD đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";
+                      const string summary = "Đã gửi yêu cầu hủy. KHÁNG SINH VIRUS đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";
                       _scanResultRows.Add(summary);
                       ScanStatus.Text = DashboardStatus.Text = finalStatus;
                       ScanProgressText.Text = DashboardProgressText.Text = summary;
@@ -993,6 +993,7 @@ jobs:
           & (Join-Path $PWD 'scripts\configure-redshield-authenticode.ps1')
           & (Join-Path $PWD 'scripts\apply-redshield-free-edition.ps1')
           & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.4-product-rework.ps1')
+          & (Join-Path $PWD 'scripts\apply-khang-sinh-virus-4.5-finish.ps1')
 
       - name: Validate unified desktop UI source
         shell: pwsh
@@ -1127,7 +1128,7 @@ jobs:
             Stop-Process -Id $probeApp.Id -Force -ErrorAction SilentlyContinue
           }
 
-      - name: Smoke-test installed RED SHIELD startup
+      - name: Smoke-test installed KHÁNG SINH VIRUS startup
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -1140,19 +1141,19 @@ jobs:
           $args = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $temp + '"'
           $installer = Start-Process -FilePath $setup -ArgumentList $args -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
-          $exe = Join-Path $temp 'RedShield.exe'
+          $exe = Join-Path $temp 'KhangSinhVirus.exe'
           if (-not (Test-Path $exe)) {
-            $candidate = Get-ChildItem -Path $temp -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            $candidate = Get-ChildItem -Path $temp -Filter 'KhangSinhVirus.exe' -Recurse -File | Select-Object -First 1
             if ($null -ne $candidate) { $exe = $candidate.FullName }
           }
           if (-not (Test-Path $exe)) {
             Get-ChildItem -Path $temp -Recurse -File | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
-            throw 'Installer completed but RedShield.exe was not found in the install directory.'
+            throw 'Installer completed but KhangSinhVirus.exe was not found in the install directory.'
           }
           Write-Host "Launching installed application: $exe"
-          $dumpDir = Join-Path $env:RUNNER_TEMP 'redshield-startup-diagnostics'
+          $dumpDir = Join-Path $env:RUNNER_TEMP 'ksv-startup-diagnostics'
           New-Item -ItemType Directory -Path $dumpDir -Force | Out-Null
-          $dumpKey = 'HKCU:\\Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\RedShield.exe'
+          $dumpKey = 'HKCU:\\Software\\Microsoft\\Windows\\Windows Error Reporting\\LocalDumps\\KhangSinhVirus.exe'
           New-Item -Path $dumpKey -Force | Out-Null
           New-ItemProperty -Path $dumpKey -Name DumpFolder -PropertyType ExpandString -Value $dumpDir -Force | Out-Null
           New-ItemProperty -Path $dumpKey -Name DumpType -PropertyType DWord -Value 1 -Force | Out-Null
@@ -1161,17 +1162,17 @@ jobs:
           Start-Sleep -Seconds 12
           $app.Refresh()
           if ($app.HasExited) {
-            Write-Host "RedShield.exe exited during startup. Exit code: $($app.ExitCode)"
+            Write-Host "KhangSinhVirus.exe exited during startup. Exit code: $($app.ExitCode)"
             $since = (Get-Date).AddMinutes(-10)
             Get-WinEvent -FilterHashtable @{ LogName = 'Application'; StartTime = $since } -ErrorAction SilentlyContinue |
               Where-Object { $_.ProviderName -match 'Application Error|.NET Runtime|Windows Error Reporting' -or $_.Message -match 'RedShield' } |
               Select-Object -First 15 TimeCreated,ProviderName,Id,Message | Format-List | Out-String | Write-Host
             Get-ChildItem -Path $dumpDir -Force -ErrorAction SilentlyContinue | Select-Object FullName,Length | Format-Table -AutoSize | Out-String | Write-Host
-            throw 'RED SHIELD did not remain running after launch. See application error events and dump files above.'
+            throw 'KHÁNG SINH VIRUS did not remain running after launch. See application error events and dump files above.'
           }
           $app.Refresh()
           if ($app.MainWindowHandle -eq [IntPtr]::Zero) {
-            throw 'RED SHIELD process is alive but its main window handle was not created.'
+            throw 'KHÁNG SINH VIRUS process is alive but its main window handle was not created.'
           }
           Add-Type @'
           using System;
@@ -1187,7 +1188,7 @@ jobs:
           '@
           $rect = New-Object RedShieldWindowProbe+RECT
           if (-not [RedShieldWindowProbe]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
-            throw 'Could not query RED SHIELD window bounds.'
+            throw 'Could not query KHÁNG SINH VIRUS window bounds.'
           }
           $style = [RedShieldWindowProbe]::GetWindowLong($app.MainWindowHandle, -16)
           $hasMaximize = (($style -band 0x00010000) -ne 0)
@@ -1196,7 +1197,7 @@ jobs:
           }
           Write-Host ("Window bounds: L={0}, T={1}, R={2}, B={3}" -f $rect.Left,$rect.Top,$rect.Right,$rect.Bottom)
           if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
-            throw 'RED SHIELD window has invalid dimensions.'
+            throw 'KHÁNG SINH VIRUS window has invalid dimensions.'
           }
           try {
             Add-Type -AssemblyName System.Drawing
@@ -1206,7 +1207,7 @@ jobs:
             $graphics = [System.Drawing.Graphics]::FromImage($bitmap)
             try {
               $graphics.CopyFromScreen($rect.Left, $rect.Top, 0, 0, $bitmap.Size)
-              $screenshotPath = Join-Path $dumpDir 'redshield-main-window.png'
+              $screenshotPath = Join-Path $dumpDir 'ksv-main-window.png'
               $bitmap.Save($screenshotPath, [System.Drawing.Imaging.ImageFormat]::Png)
               Write-Host "UI screenshot captured: $screenshotPath"
             }
@@ -1280,6 +1281,16 @@ jobs:
           Write-Host ("Physical mouse-wheel scrolling passed: {0:N1}% -> {1:N1}%" -f $initialNavScroll,$advancedNavScroll)
           $navScrollPattern.SetScrollPercent(-1.0,0.0)
           Start-Sleep -Milliseconds 150
+
+          # Open the scan workspace and verify the new full-machine scan action is present.
+          $scanNav = & $findById 'NavScan'
+          if ($null -eq $scanNav) { throw 'Scan navigation is missing.' }
+          $scanNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Seconds 2
+          if ($null -eq (& $findById 'FullMachineScanButton')) {
+            throw 'Full-machine scan button is not visible in the scan workspace.'
+          }
+
           foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
             if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
           }
@@ -1305,14 +1316,14 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.4.3-Scrollable-Menu-UI-debug
+          name: KHANG-SINH-VIRUS-4.5.0-Scrollable-Menu-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
             Wpf/MainWindow.xaml
             Wpf/App.xaml
             build.ps1
-            ${{ runner.temp }}/redshield-startup-diagnostics/**
+            ${{ runner.temp }}/ksv-startup-diagnostics/**
             ${{ runner.temp }}/redshield-report-smoke.pdf
           if-no-files-found: warn
           retention-days: 7
@@ -1321,7 +1332,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.4.3'
+          $version = '4.5.0'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1345,7 +1356,7 @@ jobs:
       - name: Upload Windows build artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: RED-SHIELD-Windows-x64
+          name: KHANG-SINH-VIRUS-Windows-x64
           path: |
             dist/KhangSinhVirus_*_Setup_x64.exe
             dist/KhangSinhVirus_*_Setup_x64.exe.sha256
@@ -1366,7 +1377,7 @@ jobs:
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
           $publish = Join-Path $PWD 'Wpf\bin\Release\net10.0-windows\win-x64\publish'
           $binaries = @(
-            (Join-Path $publish 'RedShield.exe'),
+            (Join-Path $publish 'KhangSinhVirus.exe'),
             (Join-Path $publish 'Tools\RedShield.OfficeEngine.exe')
           )
           $signed = (Test-Path $marker) -and ($null -ne $setup)
@@ -1382,7 +1393,7 @@ jobs:
           }
           if ($signed) {
             "signed=true" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
-            Write-Host 'Release is eligible: all RED SHIELD executables have valid Authenticode signatures.'
+            Write-Host 'Release is eligible: all KHÁNG SINH VIRUS executables have valid Authenticode signatures.'
           } else {
             "signed=false" | Out-File -FilePath $env:GITHUB_OUTPUT -Append -Encoding utf8
             Write-Warning 'No trusted Authenticode signature found. The release will be published as UNSIGNED and Windows may display Unknown Publisher.'
@@ -1396,7 +1407,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.4.3' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.5.0' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1411,7 +1422,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.4.3 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.5.0 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
@@ -1435,7 +1446,7 @@ jobs:
       - name: Download verified Windows build
         uses: actions/download-artifact@v4
         with:
-          name: RED-SHIELD-Windows-x64
+          name: KHANG-SINH-VIRUS-Windows-x64
           path: dist
 
       - name: Verify installer checksum
@@ -1452,7 +1463,7 @@ jobs:
           if ($actual -ne $expected) { throw "Installer SHA-256 mismatch. Expected $expected; got $actual." }
           Write-Host "Installer SHA-256 verified: $actual"
 
-      - name: Install and launch RED SHIELD on compatibility runner
+      - name: Install and launch KHÁNG SINH VIRUS on compatibility runner
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
@@ -1465,19 +1476,19 @@ jobs:
           $arguments = '/VERYSILENT /SUPPRESSMSGBOXES /NORESTART /SP- /DIR="' + $installRoot + '"'
           $installer = Start-Process -FilePath $setup -ArgumentList $arguments -Wait -PassThru
           if ($installer.ExitCode -ne 0) { throw "Silent installer failed with exit code $($installer.ExitCode)." }
-          $appPath = Join-Path $installRoot 'RedShield.exe'
+          $appPath = Join-Path $installRoot 'KhangSinhVirus.exe'
           if (-not (Test-Path $appPath)) {
-            $candidate = Get-ChildItem -Path $installRoot -Filter 'RedShield.exe' -Recurse -File | Select-Object -First 1
+            $candidate = Get-ChildItem -Path $installRoot -Filter 'KhangSinhVirus.exe' -Recurse -File | Select-Object -First 1
             if ($candidate) { $appPath = $candidate.FullName }
           }
-          if (-not (Test-Path $appPath)) { throw 'Installed RedShield.exe was not found.' }
+          if (-not (Test-Path $appPath)) { throw 'Installed KhangSinhVirus.exe was not found.' }
 
           $app = Start-Process -FilePath $appPath -WorkingDirectory (Split-Path $appPath -Parent) -PassThru
           try {
             Start-Sleep -Seconds 12
             $app.Refresh()
-            if ($app.HasExited) { throw "RED SHIELD exited during startup. Exit code: $($app.ExitCode)." }
-            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'RED SHIELD did not create a main window.' }
+            if ($app.HasExited) { throw "KHÁNG SINH VIRUS exited during startup. Exit code: $($app.ExitCode)." }
+            if ($app.MainWindowHandle -eq [IntPtr]::Zero) { throw 'KHÁNG SINH VIRUS did not create a main window.' }
 
             Add-Type @'
           using System;
@@ -1491,10 +1502,10 @@ jobs:
           '@
             $rect = New-Object RedShieldCompatProbe+RECT
             if (-not [RedShieldCompatProbe]::GetWindowRect($app.MainWindowHandle, [ref]$rect)) {
-              throw 'Could not inspect RED SHIELD window bounds.'
+              throw 'Could not inspect KHÁNG SINH VIRUS window bounds.'
             }
             if ($rect.Right -le $rect.Left -or $rect.Bottom -le $rect.Top) {
-              throw 'RED SHIELD created a window with invalid dimensions.'
+              throw 'KHÁNG SINH VIRUS created a window with invalid dimensions.'
             }
             Write-Host ("Compatibility smoke test passed on {0}. Window={1}x{2}" -f [Environment]::OSVersion.VersionString, ($rect.Right-$rect.Left), ($rect.Bottom-$rect.Top))
           }
