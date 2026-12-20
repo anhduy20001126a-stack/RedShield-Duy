@@ -73,20 +73,64 @@ public sealed class KsvFullMachineScanService
 
     public async Task<string> RunDefenderFullScanAsync(IProgress<string>? progress, CancellationToken cancellationToken)
     {
+        cancellationToken.ThrowIfCancellationRequested();
+
         var tempRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KhangSinhVirus");
         Directory.CreateDirectory(tempRoot);
-        var scriptPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + Guid.NewGuid().ToString("N") + ".ps1");
-        var resultPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + Guid.NewGuid().ToString("N") + ".result");
+        var runId = Guid.NewGuid().ToString("N");
+        var scriptPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + runId + ".ps1");
+        var resultPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + runId + ".result");
+        var cancelPath = System.IO.Path.Combine(tempRoot, "defender-full-scan-" + runId + ".cancel");
 
         var script = """
-param([string]$ResultPath)
+param([string]$ResultPath, [string]$CancelPath)
 $ErrorActionPreference = "Stop"
 $started = Get-Date
+$scanJob = $null
 try {
-    Import-Module Defender -ErrorAction SilentlyContinue
-    Start-MpScan -ScanType FullScan
+    Import-Module Defender -ErrorAction Stop
+    # Run as a PowerShell job so this elevated helper can keep listening for the Stop button.
+    $scanJob = Start-MpScan -ScanType FullScan -AsJob
     $deadline = (Get-Date).AddHours(12)
+
     while ((Get-Date) -lt $deadline) {
+        if (Test-Path -LiteralPath $CancelPath) {
+            $platformRoot = Join-Path $env:ProgramData "Microsoft\Windows Defender\Platform"
+            $mpCmdRun = $null
+            if (Test-Path -LiteralPath $platformRoot) {
+                $mpCmdRun = Get-ChildItem -LiteralPath $platformRoot -Directory -ErrorAction SilentlyContinue |
+                    Sort-Object LastWriteTime -Descending |
+                    ForEach-Object { Join-Path $_.FullName "MpCmdRun.exe" } |
+                    Where-Object { Test-Path -LiteralPath $_ } |
+                    Select-Object -First 1
+            }
+            if (-not $mpCmdRun) {
+                $fallback = Join-Path $env:ProgramFiles "Windows Defender\MpCmdRun.exe"
+                if (Test-Path -LiteralPath $fallback) { $mpCmdRun = $fallback }
+            }
+            if (-not $mpCmdRun) { throw "Không tìm thấy MpCmdRun.exe để gửi lệnh dừng Microsoft Defender." }
+
+            $cancelOutput = (& $mpCmdRun -Scan -Cancel 2>&1 | Out-String).Trim()
+            $cancelExit = $LASTEXITCODE
+            if ($cancelExit -ne 0 -and $cancelOutput -notmatch "No on-going quick or full scan found") {
+                throw ("Microsoft Defender không xác nhận lệnh dừng. " + $cancelOutput)
+            }
+
+            $stopDeadline = (Get-Date).AddSeconds(30)
+            $stopEvent = $null
+            while ((Get-Date) -lt $stopDeadline -and $null -eq $stopEvent) {
+                $stopEvent = Get-WinEvent -FilterHashtable @{
+                    LogName = "Microsoft-Windows-Windows Defender/Operational"
+                    Id = 1002
+                    StartTime = $started
+                } -MaxEvents 1 -ErrorAction SilentlyContinue
+                if ($null -eq $stopEvent) { Start-Sleep -Seconds 1 }
+            }
+            [System.IO.File]::WriteAllText($ResultPath, ("cancelled|{0}|{1}" -f $cancelExit, $cancelOutput))
+            if ($null -ne $scanJob) { Remove-Job -Job $scanJob -Force -ErrorAction SilentlyContinue }
+            exit 4
+        }
+
         $completed = Get-WinEvent -FilterHashtable @{
             LogName = "Microsoft-Windows-Windows Defender/Operational"
             Id = 1001
@@ -96,17 +140,23 @@ try {
         $fullScanEnd = $null
         if ($null -ne $status) { $fullScanEnd = $status.FullScanEndTime }
         $statusCompleted = ($null -ne $fullScanEnd -and [datetime]$fullScanEnd -ge $started)
-        if ($null -ne $completed -or $statusCompleted) {
+        if ($null -ne $completed -or $statusCompleted -or ($null -ne $scanJob -and $scanJob.State -eq "Completed")) {
             $threats = @(Get-WinEvent -FilterHashtable @{
                 LogName = "Microsoft-Windows-Windows Defender/Operational"
                 Id = 1116
                 StartTime = $started
             } -ErrorAction SilentlyContinue).Count
             [System.IO.File]::WriteAllText($ResultPath, ("completed|{0}" -f $threats))
+            if ($null -ne $scanJob) { Remove-Job -Job $scanJob -Force -ErrorAction SilentlyContinue }
             exit 0
         }
-        Start-Sleep -Seconds 8
+        if ($null -ne $scanJob -and $scanJob.State -eq "Failed") {
+            $jobError = ($scanJob.ChildJobs | ForEach-Object { $_.JobStateInfo.Reason.Message } | Where-Object { $_ }) -join "; "
+            throw ("Lệnh Microsoft Defender Full Scan thất bại. " + $jobError)
+        }
+        Start-Sleep -Seconds 2
     }
+
     [System.IO.File]::WriteAllText($ResultPath, "timeout|0")
     exit 2
 }
@@ -114,7 +164,13 @@ catch {
     [System.IO.File]::WriteAllText($ResultPath, ("error|{0}" -f $_.Exception.Message))
     exit 3
 }
+finally {
+    if ($null -ne $scanJob -and $scanJob.State -notin @("Completed","Failed","Stopped")) {
+        Remove-Job -Job $scanJob -Force -ErrorAction SilentlyContinue
+    }
+}
 """;
+
         try
         {
             await File.WriteAllTextAsync(scriptPath, script, cancellationToken);
@@ -132,18 +188,45 @@ catch {
             start.ArgumentList.Add(scriptPath);
             start.ArgumentList.Add("-ResultPath");
             start.ArgumentList.Add(resultPath);
+            start.ArgumentList.Add("-CancelPath");
+            start.ArgumentList.Add(cancelPath);
 
             using var process = Process.Start(start)
                 ?? throw new InvalidOperationException("Không thể khởi chạy Microsoft Defender Full Scan.");
-            while (!process.HasExited)
+
+            var cancelSignalSent = false;
+            while (!process.HasExited && !cancellationToken.IsCancellationRequested)
             {
-                cancellationToken.ThrowIfCancellationRequested();
-                progress?.Report("Microsoft Defender đang quét toàn bộ máy. Thời gian phụ thuộc dung lượng dữ liệu.");
-                await Task.Delay(TimeSpan.FromSeconds(12), cancellationToken);
+                progress?.Report("Microsoft Defender đang quét toàn bộ máy. Bấm DỪNG để hủy lượt quét.");
+                await Task.Delay(TimeSpan.FromSeconds(2), CancellationToken.None);
                 process.Refresh();
             }
 
-            var result = File.Exists(resultPath) ? (await File.ReadAllTextAsync(resultPath, cancellationToken)).Trim() : string.Empty;
+            if (cancellationToken.IsCancellationRequested && !process.HasExited)
+            {
+                await File.WriteAllTextAsync(cancelPath, "cancel");
+                cancelSignalSent = true;
+                using var stopTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
+                try
+                {
+                    await process.WaitForExitAsync(stopTimeout.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    try { if (!process.HasExited) process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                    await process.WaitForExitAsync(CancellationToken.None);
+                    throw new TimeoutException("Đã gửi lệnh dừng nhưng Microsoft Defender helper không phản hồi trong 45 giây. Hãy kiểm tra Windows Security.");
+                }
+            }
+
+            var result = File.Exists(resultPath)
+                ? (await File.ReadAllTextAsync(resultPath, CancellationToken.None)).Trim()
+                : string.Empty;
+
+            if (result.StartsWith("cancelled|", StringComparison.OrdinalIgnoreCase))
+                throw new OperationCanceledException("Người dùng đã yêu cầu dừng Microsoft Defender Full Scan.", cancellationToken);
+            if (cancellationToken.IsCancellationRequested && cancelSignalSent)
+                throw new OperationCanceledException(cancellationToken);
             if (process.ExitCode == 0 && result.StartsWith("completed|", StringComparison.OrdinalIgnoreCase))
                 return result;
             if (result.StartsWith("error|", StringComparison.OrdinalIgnoreCase))
@@ -156,6 +239,7 @@ catch {
         {
             try { File.Delete(scriptPath); } catch (IOException) { }
             try { File.Delete(resultPath); } catch (IOException) { }
+            try { File.Delete(cancelPath); } catch (IOException) { }
         }
     }
 
@@ -291,9 +375,19 @@ catch {
             if (!process.Start())
                 throw new InvalidOperationException("Không khởi chạy được Office Engine.");
 
-            var stdout = process.StandardOutput.ReadToEndAsync(token);
-            var stderr = process.StandardError.ReadToEndAsync(token);
-            await process.WaitForExitAsync(token);
+            var stdout = process.StandardOutput.ReadToEndAsync();
+            var stderr = process.StandardError.ReadToEndAsync();
+            try
+            {
+                await process.WaitForExitAsync(token);
+            }
+            catch (OperationCanceledException)
+            {
+                try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                catch (InvalidOperationException) { }
+                await process.WaitForExitAsync(CancellationToken.None);
+                throw;
+            }
             var output = await stdout;
             var error = await stderr;
             if (process.ExitCode != 0)
