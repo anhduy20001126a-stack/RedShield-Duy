@@ -159,11 +159,12 @@ foreach ($image in $wordmarkImages) {
 }
 
 # Keep the author credit in the sidebar once; remove the duplicate footer credit.
-$authorCreditNodes = @($mainXml.SelectNodes("//*[local-name()='TextBlock' and contains(@Text,'Nguyễn Anh Duy')]"))
-if ($authorCreditNodes.Count -lt 1) { throw 'The single sidebar author credit is missing.' }
-for ($i = $authorCreditNodes.Count - 1; $i -ge 1; $i--) {
-    [void]$authorCreditNodes[$i].ParentNode.RemoveChild($authorCreditNodes[$i])
+$footerAuthorNode = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='TÁC GIẢ: NGUYỄN ANH DUY']")
+if ($null -ne $footerAuthorNode) {
+    [void]$footerAuthorNode.ParentNode.RemoveChild($footerAuthorNode)
 }
+$authorCreditNodes = @($mainXml.SelectNodes("//*[local-name()='TextBlock' and @Text='Tác giả: Nguyễn Anh Duy']"))
+if ($authorCreditNodes.Count -ne 1) { throw "The interface must retain exactly one sidebar author credit; found $($authorCreditNodes.Count)." }
 
 
 # Make the full-machine scan a real scan mode instead of a floating button injected over the page.
