@@ -194,6 +194,11 @@ foreach ($expected in @(
 $ksvScanUi = Get-Content -Raw '.\Wpf\MainWindowFullMachineScan.cs'
 $ksvScanService = Get-Content -Raw '.\Wpf\KsvFullMachineScanService.cs'
 $ksvShield = Get-Content -Raw '.\Wpf\KsvShieldVisual.cs'
+$stopControl = $mainDocument.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='CancelScanButton']")
+if ($null -eq $stopControl -or $stopControl.GetAttribute('Click') -ne 'CancelScan_Click' -or
+    -not $stopControl.OuterXml.Contains('DỪNG')) {
+    throw 'The scan workspace must contain its dedicated DỪNG button wired to CancelScan_Click.'
+}
 $ksvDialog = Get-Content -Raw '.\Wpf\DuyMessageBox.cs'
 $ksvBuildScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.5-finish.ps1'
 $globalUsings = Get-Content -Raw '.\Wpf\GlobalUsings.cs'
