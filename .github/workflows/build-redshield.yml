@@ -807,7 +807,7 @@ jobs:
                   catch (OperationCanceledException)
                   {
                       finalStatus = "Đã hủy tác vụ";
-                      const string summary = "Đã gửi yêu cầu hủy. KHÁNG SINH VIRUS đã dừng tiến trình MpCmdRun đang chạy; trạng thái phát hiện cần được xác nhận trong Windows Security.";
+                      const string summary = "Đã gửi yêu cầu hủy tới Microsoft Defender. Hệ thống đang xác nhận trạng thái dừng trong Windows Security.";
                       _scanResultRows.Add(summary);
                       ScanStatus.Text = DashboardStatus.Text = finalStatus;
                       ScanProgressText.Text = DashboardProgressText.Text = summary;
