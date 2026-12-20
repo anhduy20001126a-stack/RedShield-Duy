@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.5.1'
+$Version = '4.5.2'
 
 function New-KsvDIcon([string]$Path) {
     Add-Type -AssemblyName System.Drawing
@@ -138,6 +138,34 @@ $mainXml.PreserveWhitespace = $false
 $mainXml.Load((Resolve-Path $mainPath))
 $mainXml.DocumentElement.SetAttribute('Title',"KHÁNG SINH VIRUS $Version")
 
+# Replace both old DUY wordmark images with a single refined D glyph using the same Segoe UI family and weight as the product name.
+$wordmarkImages = @($mainXml.SelectNodes("//*[local-name()='Image' and contains(@Source,'DUY-Wordmark.png')]"))
+if ($wordmarkImages.Count -ne 2) { throw "Expected two old wordmark image placements, found $($wordmarkImages.Count)." }
+foreach ($image in $wordmarkImages) {
+    $hostBorder = $image.ParentNode
+    $isTitleBar = $hostBorder.GetAttribute('Width') -eq '40'
+    $glyph = $mainXml.CreateElement('TextBlock',$mainXml.DocumentElement.NamespaceURI)
+    $glyph.SetAttribute('Text','D')
+    $glyph.SetAttribute('FontFamily','Segoe UI')
+    $glyph.SetAttribute('FontWeight','ExtraBold')
+    $glyph.SetAttribute('FontSize', $(if ($isTitleBar) { '17' } else { '25' }))
+    $glyph.SetAttribute('Foreground','#C49AFF')
+    $glyph.SetAttribute('HorizontalAlignment','Center')
+    $glyph.SetAttribute('VerticalAlignment','Center')
+    $glyph.SetAttribute('TextAlignment','Center')
+    $glyph.SetAttribute('Margin','0,-1,0,0')
+    $glyph.SetAttribute('AutomationProperties.AutomationId', $(if ($isTitleBar) { 'HeaderBrandLetterD' } else { 'SidebarBrandLetterD' }))
+    [void]$hostBorder.ReplaceChild($glyph,$image)
+}
+
+# Keep the author credit in the sidebar once; remove the duplicate footer credit.
+$authorCreditNodes = @($mainXml.SelectNodes("//*[local-name()='TextBlock' and contains(@Text,'Nguyễn Anh Duy')]"))
+if ($authorCreditNodes.Count -lt 1) { throw 'The single sidebar author credit is missing.' }
+for ($i = $authorCreditNodes.Count - 1; $i -ge 1; $i--) {
+    [void]$authorCreditNodes[$i].ParentNode.RemoveChild($authorCreditNodes[$i])
+}
+
+
 # Make the full-machine scan a real scan mode instead of a floating button injected over the page.
 $xamlNamespace = 'http://schemas.microsoft.com/winfx/2006/xaml'
 $scanPageNode = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='ScanPage']")
@@ -166,7 +194,7 @@ if ($null -ne $modeHintNode) {
     $modeHintNode.SetAttribute('Text','Quét toàn bộ máy kết hợp Microsoft Defender Full Scan và rà soát cấu trúc tài liệu Office trên các ổ đĩa được hỗ trợ.')
 }
 $mainText = $mainXml.OuterXml.Replace('RedShield;component/','KhangSinhVirus;component/')
-$mainText = $mainText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
+$mainText = $mainText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version).Replace('4.5.1',$Version)
 [xml]$null = $mainText
 Set-Content -Path $mainPath -Value $mainText -Encoding utf8
 foreach ($xamlFile in Get-ChildItem '.\Wpf' -Recurse -Filter '*.xaml' -File) {
@@ -177,6 +205,7 @@ foreach ($xamlFile in Get-ChildItem '.\Wpf' -Recurse -Filter '*.xaml' -File) {
 
 $mainCode = Get-Content -Raw $codePath
 $mainCode = $mainCode.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS').Replace('4.4.3',$Version)
+$mainCode = $mainCode.Replace('4.5.1',$Version).Replace(' Tác giả: Nguyễn Anh Duy','')
 $mainCode = $mainCode.Replace('"RedShield.exe"','"KhangSinhVirus.exe"').Replace("'RedShield.exe'","'KhangSinhVirus.exe'")
 $mainCode = $mainCode.Replace(
     'Quét toàn bộ hệ thống bằng Microsoft Defender. Quá trình có thể mất nhiều thời gian tùy dung lượng dữ liệu.',
@@ -362,8 +391,8 @@ if ($installerText -notmatch '(?im)^AppVersion=') {
 $installerText = $installerText.Replace('RedShield.exe','KhangSinhVirus.exe')
 # The source installer carries its previous version in OutputBaseFilename.
 $installerText = $installerText.Replace('4.4.3',$Version)
-if (-not $installerText.Contains('OutputBaseFilename=KhangSinhVirus_4.5.1_Setup_x64')) {
-    throw 'Inno Setup OutputBaseFilename must match KhangSinhVirus_4.5.1_Setup_x64.'
+if (-not $installerText.Contains('OutputBaseFilename=KhangSinhVirus_4.5.2_Setup_x64')) {
+    throw 'Inno Setup OutputBaseFilename must match KhangSinhVirus_4.5.2_Setup_x64.'
 }
 $installerText = $installerText.Replace('RED SHIELD','KHÁNG SINH VIRUS').Replace('Red Shield','KHÁNG SINH VIRUS')
 if (-not $installerText.Contains('[InstallDelete]')) {
@@ -377,7 +406,7 @@ Type: files; Name: "{autodesktop}\Red Shield.lnk"
 '@
     $installerText = $installerText.Replace('[Files]', $cleanupSection + '[Files]')
 }
-foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'OutputBaseFilename=KhangSinhVirus_4.5.1_Setup_x64','[InstallDelete]')) {
+foreach ($required in @('AppName=KHÁNG SINH VIRUS','DefaultGroupName=KHÁNG SINH VIRUS','UninstallDisplayName=KHÁNG SINH VIRUS',"AppVersion=$Version",'OutputBaseFilename=KhangSinhVirus_4.5.2_Setup_x64','[InstallDelete]')) {
     if (-not $installerText.Contains($required)) { throw "Installer metadata missing: $required" }
 }
 Set-Content -Path $installerPath -Value $installerText -Encoding utf8
@@ -386,4 +415,4 @@ $buildText = Get-Content -Raw $buildPath
 $buildText = $buildText.Replace('RedShield.exe','KhangSinhVirus.exe').Replace('4.4.3',$Version)
 Set-Content -Path $buildPath -Value $buildText -Encoding utf8
 
-Write-Host 'KHÁNG SINH VIRUS 4.5.1: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied.'
+Write-Host 'KHÁNG SINH VIRUS 4.5.2: D-only 3D transparent icon, renamed Windows executable, themed WPF dialogs, animated shield and full-machine Defender/Office scan applied.'
