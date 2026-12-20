@@ -140,7 +140,7 @@ try {
         $fullScanEnd = $null
         if ($null -ne $status) { $fullScanEnd = $status.FullScanEndTime }
         $statusCompleted = ($null -ne $fullScanEnd -and [datetime]$fullScanEnd -ge $started)
-        if ($null -ne $completed -or $statusCompleted -or ($null -ne $scanJob -and $scanJob.State -eq "Completed")) {
+        if ($null -ne $completed -or $statusCompleted) {
             $threats = @(Get-WinEvent -FilterHashtable @{
                 LogName = "Microsoft-Windows-Windows Defender/Operational"
                 Id = 1116
