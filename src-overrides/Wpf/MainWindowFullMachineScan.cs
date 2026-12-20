@@ -30,6 +30,8 @@ public partial class MainWindow
             Opacity = 0.98
         };
         AutomationProperties.SetAutomationId(_ksvShieldVisual, "KsvAnimatedShield");
+        AutomationProperties.SetAutomationId(CancelScanButton, "CancelScanButton");
+        AutomationProperties.SetName(CancelScanButton, "Dừng quét toàn bộ máy");
 
         DependencyObject? parent = VisualTreeHelper.GetParent(progressText);
         while (parent is not null && parent is not StackPanel)
@@ -226,7 +228,6 @@ public partial class MainWindow
             StopScanClock();
             _ksvFullMachineScanRunning = false;
             _ksvShieldVisual?.SetActive(false);
-            CancelScanButton.Content = "DỪNG";
             CancelScanButton.IsEnabled = false;
             SetBusy(false, ScanStatus.Text, indeterminate: false);
             ScanProgressText.Text = ScanResultSummaryText.Text;
