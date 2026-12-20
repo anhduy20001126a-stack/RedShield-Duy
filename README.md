@@ -14,11 +14,12 @@ KHÁNG SINH VIRUS 4.5.2 tập trung vào hai nhóm công việc thực tế trê
 - **Đồng bộ trạng thái:** mục tiêu đang quét, tiến trình và kết quả gần nhất được cập nhật cùng nhau; không để trạng thái cũ của lần quét trước nằm cạnh trạng thái mới.
 - **Điều hướng đúng vị trí:** khi mở trang Quét bảo vệ, nội dung tự trở về đầu trang thay vì giữ vị trí cuộn cũ.
 - **Tinh chỉnh giao diện:** giảm viền trắng gắt trên thẻ, thống nhất màu tím dịu hơn và tăng khoảng thở cho vùng quét.
-- **Khiên DUY có chuyển động nền:** hiệu ứng idle chuyển động nhẹ khi chờ và tăng tốc/độ sâu 3D khi tác vụ quét đang chạy.
+- **Khiên D có chuyển động nền:** hiệu ứng idle chuyển động nhẹ khi chờ và tăng tốc/độ sâu 3D khi tác vụ quét đang chạy.
 
-## Điểm mới trong 4.5.0
+## Điểm mới trong 4.5.1
 
-- **Nhận diện góc trái tinh giản:** dùng chữ D đơn nhất cùng font Segoe UI với tên phần mềm; không lặp wordmark.
+- **Tinh chỉnh trải nghiệm quét:** tích hợp chế độ quét toàn máy vào nhóm chọn phạm vi, tự đưa trang quét về đầu và đồng bộ mục tiêu/tiến trình/kết quả.
+- **Làm mới hiệu ứng:** khiên có chuyển động nền nhẹ khi chờ, tăng tốc và chiều sâu khi quét.
 - **Menu cuộn bằng bánh xe thật:** sự kiện PreviewMouseWheel được bắt ở cấp cửa sổ với `handledEventsToo`, sau đó chỉ chuyển tới menu khi con trỏ nằm trên sidebar. Control con không thể âm thầm nuốt sự kiện khiến phần menu đứng yên.
 - **Thanh cuộn gọn hơn:** track/thumb tím mảnh 6 px, giảm chiều cao và khoảng cách các mục điều hướng, thu gọn thẻ trạng thái Defender ở sidebar.
 - **Kiểm thử cuộn trên Windows:** smoke test đưa con trỏ vào sidebar và phát sự kiện bánh xe chuột Windows thật, xác nhận phần trăm cuộn thay đổi trước khi phát hành.
