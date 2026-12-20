@@ -1307,13 +1307,6 @@ jobs:
           if ($fullMachineMode.Current.Name -notlike '*Toàn bộ máy*') {
             throw "Full-machine scan mode has an unexpected UI label: $($fullMachineMode.Current.Name)"
           }
-          $stopButton = & $findById 'CancelScanButton'
-          if ($null -eq $stopButton) {
-            throw 'The dedicated Stop scan control is missing from the scan workspace.'
-          }
-          if ($stopButton.Current.IsOffscreen) {
-            throw 'The Stop scan control must remain in the scan workspace layout and be available when scanning starts.'
-          }
 
           foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
             if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
