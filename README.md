@@ -1,10 +1,14 @@
-# KHÁNG SINH VIRUS 4.5.1 — Office Repair & Virus Protection
+# KHÁNG SINH VIRUS 4.5.2 — Office Repair & Virus Protection
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS 4.5.1 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
+KHÁNG SINH VIRUS 4.5.2 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
 
-## Điểm mới trong 4.5.1
+## Điểm mới trong 4.5.2
+
+- **Dừng quét toàn bộ máy:** nút DỪNG dùng chung cơ chế hủy, gửi lệnh hủy chính thức đến Microsoft Defender qua MpCmdRun và kết thúc tiến trình rà soát Office; khi đang thay thế bản sạch Office, nút tạm khóa để tránh ngắt giao dịch tệp giữa chừng.
+- **Nhận diện góc trái tinh giản:** bỏ wordmark DUY, dùng một chữ D duy nhất ở thanh tiêu đề và sidebar bằng Segoe UI ExtraBold cùng font với tên phần mềm.
+- **Chỉ một dòng tác giả trong giao diện:** giữ dòng ghi công ở sidebar; bỏ dòng lặp tại footer và dòng tác giả trong nhật ký khởi động.
 
 - **Sửa lại trải nghiệm quét:** chế độ Toàn bộ máy + Office nằm ngay trong nhóm chọn phạm vi, không còn nút nổi chồng lên giao diện.
 - **Đồng bộ trạng thái:** mục tiêu đang quét, tiến trình và kết quả gần nhất được cập nhật cùng nhau; không để trạng thái cũ của lần quét trước nằm cạnh trạng thái mới.
@@ -14,7 +18,7 @@ KHÁNG SINH VIRUS 4.5.1 tập trung vào hai nhóm công việc thực tế trê
 
 ## Điểm mới trong 4.5.0
 
-- **Logo DUY được vẽ lại:** một wordmark PNG nền alpha trong suốt, chữ đen với viền tím và đường sáng lavender mảnh; sử dụng chung trong cửa sổ và biểu tượng desktop để không còn chữ bị chồng/cắt.
+- **Nhận diện góc trái tinh giản:** dùng chữ D đơn nhất cùng font Segoe UI với tên phần mềm; không lặp wordmark.
 - **Menu cuộn bằng bánh xe thật:** sự kiện PreviewMouseWheel được bắt ở cấp cửa sổ với `handledEventsToo`, sau đó chỉ chuyển tới menu khi con trỏ nằm trên sidebar. Control con không thể âm thầm nuốt sự kiện khiến phần menu đứng yên.
 - **Thanh cuộn gọn hơn:** track/thumb tím mảnh 6 px, giảm chiều cao và khoảng cách các mục điều hướng, thu gọn thẻ trạng thái Defender ở sidebar.
 - **Kiểm thử cuộn trên Windows:** smoke test đưa con trỏ vào sidebar và phát sự kiện bánh xe chuột Windows thật, xác nhận phần trăm cuộn thay đổi trước khi phát hành.
@@ -69,7 +73,7 @@ Việc phát hiện macro **không đồng nghĩa** tài liệu bị nhiễm vir
 
 ## Build và kiểm thử
 
-Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.5.1 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
+Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.5.2 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
 
 Release bao gồm bộ cài, bản portable và checksum SHA-256. CI thành công không phải chứng nhận bảo mật độc lập. Bộ cài có thể hiện Unknown Publisher nếu repository chưa cấu hình chứng thư ký mã hợp lệ.
 
