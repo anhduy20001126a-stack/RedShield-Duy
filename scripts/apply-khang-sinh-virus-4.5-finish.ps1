@@ -95,12 +95,12 @@ $installerPath = '.\Installer\RedShield.iss'
 $cliPath = '.\OfficeEngine\cmd\redshield-office\main.go'
 $buildPath = '.\build.ps1'
 foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$cliPath,$buildPath)) {
-    if (-not (Test-Path $path)) { throw "Missing source file for 4.5.1 transformation: $path" }
+    if (-not (Test-Path $path)) { throw "Missing source file for 4.5.2 transformation: $path" }
 }
 
 foreach ($name in @('DuyMessageBox.cs','KsvShieldVisual.cs','KsvFullMachineScanService.cs','MainWindowFullMachineScan.cs')) {
     $source = Join-Path $PWD ("src-overrides\Wpf\" + $name)
-    if (-not (Test-Path $source)) { throw "Missing 4.5.1 WPF overlay: $source" }
+    if (-not (Test-Path $source)) { throw "Missing 4.5.2 WPF overlay: $source" }
     Copy-Item $source '.\Wpf\' -Force
 }
 New-KsvDIcon (Join-Path $PWD '.\Assets\RedShield_2.0.ico')
@@ -182,6 +182,30 @@ $fullModeNode = $mainXml.SelectSingleNode("//*[local-name()='RadioButton' and @*
 if ($null -eq $fullModeNode) { throw 'Full-machine scan mode RadioButton is missing.' }
 $fullModeNode.SetAttribute('AutomationProperties.AutomationId','FullMachineScanButton')
 $fullModeNode.SetAttribute('AutomationProperties.Name','Quét toàn bộ máy và tài liệu Office')
+
+$stopButtonNode = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='CancelScanButton']")
+if ($null -eq $stopButtonNode) { throw 'The existing scan Stop button is missing.' }
+$stopButtonNode.SetAttribute('AutomationProperties.AutomationId','CancelScanButton')
+$stopButtonNode.SetAttribute('AutomationProperties.Name','Dừng quét toàn bộ máy')
+while ($stopButtonNode.HasChildNodes) { [void]$stopButtonNode.RemoveChild($stopButtonNode.FirstChild) }
+$stopStack = $mainXml.CreateElement('StackPanel',$mainXml.DocumentElement.NamespaceURI)
+$stopStack.SetAttribute('HorizontalAlignment','Center')
+$stopLabel = $mainXml.CreateElement('TextBlock',$mainXml.DocumentElement.NamespaceURI)
+$stopLabel.SetAttribute('Text','DỪNG')
+$stopLabel.SetAttribute('FontSize','18')
+$stopLabel.SetAttribute('FontWeight','ExtraBold')
+$stopLabel.SetAttribute('Foreground','#FFFFFF')
+$stopLabel.SetAttribute('HorizontalAlignment','Center')
+$stopHint = $mainXml.CreateElement('TextBlock',$mainXml.DocumentElement.NamespaceURI)
+$stopHint.SetAttribute('Text','QUÉT')
+$stopHint.SetAttribute('FontSize','8')
+$stopHint.SetAttribute('FontWeight','Bold')
+$stopHint.SetAttribute('Foreground','#F0E6FF')
+$stopHint.SetAttribute('HorizontalAlignment','Center')
+[void]$stopStack.AppendChild($stopLabel)
+[void]$stopStack.AppendChild($stopHint)
+[void]$stopButtonNode.AppendChild($stopStack)
+
 $fullModeLabels = $fullModeNode.SelectNodes("./*[local-name()='StackPanel']/*[local-name()='TextBlock']")
 if ($fullModeLabels.Count -ge 2) {
     $fullModeLabels[0].SetAttribute('Text','Toàn bộ máy + Office')
