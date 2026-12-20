@@ -63,10 +63,10 @@ public partial class MainWindow
 
         _ksvFullMachineScanRunning = true;
         StartScanClock("Toàn bộ máy + Office", Array.Empty<string>());
-
-        ScanModePanel.IsEnabled = false;
-        ScanTargetPickerPanel.IsEnabled = false;
-        ScanStartButton.IsEnabled = false;
+        var scanCancellation = new CancellationTokenSource();
+        _scanCts = scanCancellation;
+        var scanToken = scanCancellation.Token;
+        SetBusy(true, "ĐANG QUÉT TOÀN BỘ MÁY", indeterminate: true);
         ScanProgress.IsIndeterminate = true;
         ScanProgress.Value = 0;
         ScanStatus.Text = DashboardStatus.Text = "ĐANG QUÉT TOÀN BỘ MÁY";
@@ -93,11 +93,10 @@ public partial class MainWindow
 
         try
         {
-            using var cancellation = new CancellationTokenSource();
             progress.Report("Đang khởi chạy Microsoft Defender Full Scan…");
 
-            var defenderTask = _ksvFullMachineScanService.RunDefenderFullScanAsync(progress, cancellation.Token);
-            var officeTask = _ksvFullMachineScanService.ScanOfficeFilesAsync(progress, cancellation.Token);
+            var defenderTask = _ksvFullMachineScanService.RunDefenderFullScanAsync(progress, scanToken);
+            var officeTask = _ksvFullMachineScanService.ScanOfficeFilesAsync(progress, scanToken);
             await Task.WhenAll(defenderTask, officeTask);
 
             var defenderResult = await defenderTask;
@@ -124,11 +123,13 @@ public partial class MainWindow
                 if (answer == MessageBoxResult.Yes)
                 {
                     userAcceptedCleanup = true;
+                    // Do not kill the audited source-cleanup transaction halfway through file replacement.
+                    CancelScanButton.IsEnabled = false;
                     ScanTargetText.Text = "Đang tạo và xác minh bản sạch Office…";
                     ScanProgressText.Text = "Đang tạo và xác minh bản sạch Office…";
                     progress.Report("Người dùng đã xác nhận. Đang tạo và xác minh bản sạch Office…");
                     var cleanResult = await _ksvFullMachineScanService.CreateVerifiedCleanCopiesAsync(
-                        officeResult.Findings.Select(x => x.Path), cancellation.Token);
+                        officeResult.Findings.Select(x => x.Path), scanToken);
                     cleaned = cleanResult.Summary;
                 }
             }
@@ -177,6 +178,19 @@ public partial class MainWindow
                 MessageBoxButton.OK,
                 threatCount > 0 || cleaned.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
         }
+        catch (OperationCanceledException) when (scanCancellation.IsCancellationRequested)
+        {
+            const string summary = "Đã dừng lượt quét theo yêu cầu. Microsoft Defender đã nhận lệnh hủy; tiến trình rà soát Office cũng đã dừng.";
+            ScanStatus.Text = DashboardStatus.Text = "ĐÃ DỪNG QUÉT";
+            ScanTargetText.Text = "Lượt quét toàn bộ máy đã được dừng.";
+            ScanProgressText.Text = summary;
+            ScanResultSummaryText.Text = summary;
+            ScanProgress.IsIndeterminate = false;
+            ScanProgress.Value = 0;
+            ScanExitCodeText.Text = "Đã hủy theo yêu cầu";
+            ScanProtectionText.Text = "Đã gửi lệnh dừng Microsoft Defender";
+            AddLog(summary);
+        }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
         {
             const string summary = "Bạn đã hủy yêu cầu quyền quản trị. Lượt quét toàn bộ máy chưa được khởi chạy.";
@@ -212,9 +226,15 @@ public partial class MainWindow
             StopScanClock();
             _ksvFullMachineScanRunning = false;
             _ksvShieldVisual?.SetActive(false);
-            ScanModePanel.IsEnabled = true;
-            ScanTargetPickerPanel.IsEnabled = true;
-            ScanStartButton.IsEnabled = true;
+            CancelScanButton.Content = "DỪNG";
+            CancelScanButton.IsEnabled = false;
+            SetBusy(false, ScanStatus.Text, indeterminate: false);
+            ScanProgressText.Text = ScanResultSummaryText.Text;
+            if (ScanStatus.Text.StartsWith("ĐÃ HOÀN TẤT", StringComparison.OrdinalIgnoreCase))
+                ScanProgress.Value = 100;
+            if (ReferenceEquals(_scanCts, scanCancellation))
+                _scanCts = null;
+            scanCancellation.Dispose();
             ScanProgress.IsIndeterminate = false;
         }
     }
