@@ -182,7 +182,7 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (scanCancellation.IsCancellationRequested)
         {
-            const string summary = "Đã dừng lượt quét theo yêu cầu. Microsoft Defender đã nhận lệnh hủy; tiến trình rà soát Office cũng đã dừng.";
+            const string summary = "Đã dừng lượt quét theo yêu cầu. Ứng dụng đã gửi lệnh hủy cho Microsoft Defender nếu lượt Defender còn đang chạy và đã dừng tiến trình rà soát Office.";
             ScanStatus.Text = DashboardStatus.Text = "ĐÃ DỪNG QUÉT";
             ScanTargetText.Text = "Lượt quét toàn bộ máy đã được dừng.";
             ScanProgressText.Text = summary;
