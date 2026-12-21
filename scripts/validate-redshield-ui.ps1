@@ -230,7 +230,8 @@ if (-not $mainCode.Contains('ShowPage("Dashboard");') -or
     -not $mainCode.Contains('DashboardScanStopButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;')) {
     throw 'Startup routing, live security state or dashboard scan-state synchronization is missing.'
 }
-if (-not $app.Contains('#08111F') -or -not $app.Contains('#8B5CF6') -or -not $app.Contains('#41D6C7')) {
+if (-not $app.Contains('#08111F') -or -not $app.Contains('#8B5CF6') -or
+    (-not $main.Contains('#41D6C7') -and -not $app.Contains('#41D6C7'))) {
     throw 'The Premium Dark navy/violet/teal design tokens are incomplete.'
 }
 
