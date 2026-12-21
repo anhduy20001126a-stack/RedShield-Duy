@@ -1002,6 +1002,18 @@ jobs:
           pwsh -NoProfile -File '.\scripts\validate-redshield-ui.ps1'
           if ($LASTEXITCODE -ne 0) { throw "Unified UI validation failed: $LASTEXITCODE" }
 
+      - name: Upload reconstructed application source for UI review
+        uses: actions/upload-artifact@v4
+        with:
+          name: KSV-4.5.2-REVIEW-SOURCE
+          path: |
+            Wpf/
+            OfficeEngine/
+            Installer/RedShield.iss
+            build.ps1
+          if-no-files-found: error
+          retention-days: 2
+
       - name: Install Go
         uses: actions/setup-go@v5
         with:
