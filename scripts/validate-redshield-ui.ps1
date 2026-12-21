@@ -72,8 +72,8 @@ $scrollBarStyle = $appDocument.SelectSingleNode("//*[local-name()='Style' and @T
 if ($null -eq $scrollBarStyle -or
     -not $scrollBarStyle.OuterXml.Contains('ControlTemplate') -or
     -not $scrollBarStyle.OuterXml.Contains('PART_Track') -or
-    -not $scrollBarStyle.OuterXml.Contains('#A36BFF') -or
-    -not $scrollBarStyle.OuterXml.Contains('#1A1227') -or
+    -not $scrollBarStyle.OuterXml.Contains('#8B5CF6') -or
+    -not $scrollBarStyle.OuterXml.Contains('#121F33') -or
     -not $scrollBarStyle.OuterXml.Contains('Value="6"')) {
     throw 'Scrollbars must use the slim 6-pixel dark-violet track and thumb template.'
 }
@@ -89,8 +89,8 @@ foreach ($expected in @('KHÁNG SINH VIRUS 4.6.0','Text="D"','Tác giả: Nguy�
 }
 if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not (Test-Path '.\Wpf\MainWindowChrome.cs') -or -not $chrome.Contains('MinimizeMainWindow_Click') -or -not $chrome.Contains('CloseMainWindow_Click') -or -not $chrome.Contains('WindowDragSurface_MouseLeftButtonDown')) { throw 'Custom title-bar controls must survive removal of the inline AI/PC partial.' }
-if (-not $app.Contains('#A36BFF') -or -not $main.Contains('#A36BFF') -or
-    -not $main.Contains('Background="#0B0812"')) {
+if (-not $app.Contains('#8B5CF6') -or -not $main.Contains('#8B5CF6') -or
+    -not $main.Contains('Background="#08111F"')) {
     throw 'Black-violet design tokens are missing from the application shell.'
 }
 foreach ($oldAccent in @('#0F9388','#C91E3A','#DB6817','#2F7882','#5AB9B3','#3C8390','#9BEDE2','#50CDBD','#B8EAE2','#D5FFF6','#122F48','#1E435A','#7A8B98','#7991A7','#4D5357','#484E52','#34393D')) {
