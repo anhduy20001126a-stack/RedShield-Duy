@@ -154,7 +154,7 @@ $code = $code.Replace('"License" => SettingsPage','"Settings" => SettingsPage')
 $code = $code.Replace('page == "License"','page == "Settings"')
 $code = $code.Replace('ShowPage("License")','ShowPage("Settings")')
 $code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()',
-    '        ShowPage("Dashboard");' + [Environment]::NewLine + '        SyncDashboardScanModeFromDetailPage();' + [Environment]::NewLine + '        ApplyResponsiveLayout();' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()')
+    '        ShowPage("Dashboard");' + [Environment]::NewLine + '        _premiumDashboardReady = true;' + [Environment]::NewLine + '        SyncDashboardScanModeFromDetailPage();' + [Environment]::NewLine + '        ApplyResponsiveLayout();' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()')
 $windowStart = $code.IndexOf('    private void ConfigureWindowForDisplay()')
 $windowEnd = $code.IndexOf('    private async void Window_Loaded', $windowStart)
 if ($windowStart -lt 0 -or $windowEnd -lt 0) { throw 'ConfigureWindowForDisplay method was not found.' }
