@@ -112,7 +112,7 @@
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
         <Border Style="{StaticResource Card}" Margin="0,0,4,0">
           <StackPanel>
-            <TextBlock Text="CẢNH BÁO BẢO MẬT" FontSize="8" FontWeight="Bold" Foreground="#F59E0B"/>
+            <TextBlock Text="TÓM TẮT BẢO MẬT" FontSize="8" FontWeight="Bold" Foreground="#9BAEC8"/>
             <TextBlock x:Name="DashboardSecuritySummaryText" Text="Đang kiểm tra trạng thái bảo vệ của Windows…" FontSize="8" Foreground="#C2D0E2" TextWrapping="Wrap" Margin="0,6,0,6"/>
             <Button Style="{StaticResource HeaderLinkButton}" HorizontalAlignment="Left" Padding="0,4" Click="GoSecurity_Click">Windows Security  →</Button>
           </StackPanel>
