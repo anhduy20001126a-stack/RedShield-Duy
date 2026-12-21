@@ -4,6 +4,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
 using System.Windows.Media;
+using System.Windows.Interop;
+using System.Runtime.InteropServices;
 using System.Windows.Shapes;
 using RedShield.Desktop.Services;
 
@@ -181,6 +183,26 @@ public partial class MainWindow
             grid => grid.Name == "DashboardScanModePanel");
         if (dashboardModes is not null)
             dashboardModes.Columns = width < 740 ? 1 : 3;
+    }
+
+    private const int GwlStyle = -16;
+    private const int WsMaximizeBox = 0x00010000;
+
+    [DllImport("user32.dll", EntryPoint = "GetWindowLongW", SetLastError = true)]
+    private static extern int GetWindowLong(IntPtr hWnd, int nIndex);
+
+    [DllImport("user32.dll", EntryPoint = "SetWindowLongW", SetLastError = true)]
+    private static extern int SetWindowLong(IntPtr hWnd, int nIndex, int dwNewLong);
+
+    private void RemoveNativeMaximizeButton()
+    {
+        var handle = new WindowInteropHelper(this).Handle;
+        if (handle == IntPtr.Zero)
+            return;
+
+        var style = GetWindowLong(handle, GwlStyle);
+        if ((style & WsMaximizeBox) != 0)
+            SetWindowLong(handle, GwlStyle, style & ~WsMaximizeBox);
     }
 
     private void Window_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyResponsiveLayout();
