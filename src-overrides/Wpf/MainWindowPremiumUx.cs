@@ -12,10 +12,13 @@ namespace RedShield.Desktop;
 public partial class MainWindow
 {
     private bool _syncingDashboardScanModes;
+    private bool _premiumDashboardReady;
 
     private void DashboardScanMode_Changed(object sender, RoutedEventArgs e)
     {
-        if (_syncingDashboardScanModes || DashboardScanQuickOption is null)
+        if (!_premiumDashboardReady || _syncingDashboardScanModes ||
+            DashboardScanQuickOption is null || DashboardScanFullOption is null ||
+            DashboardScanCustomOption is null)
             return;
 
         CopyDashboardScanModeToDetailPage();
@@ -24,7 +27,9 @@ public partial class MainWindow
 
     private void CopyDashboardScanModeToDetailPage()
     {
-        if (DashboardScanQuickOption is null || ScanQuickOption is null)
+        if (DashboardScanQuickOption is null || DashboardScanFullOption is null ||
+            DashboardScanCustomOption is null || ScanQuickOption is null ||
+            ScanFullOption is null || ScanCustomOption is null)
             return;
 
         _syncingDashboardScanModes = true;
