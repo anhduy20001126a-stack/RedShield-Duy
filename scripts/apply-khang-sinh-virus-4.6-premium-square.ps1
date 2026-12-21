@@ -173,6 +173,7 @@ $windowMethod = @'
         ShowInTaskbar = true;
         WindowStartupLocation = WindowStartupLocation.Manual;
         WindowState = WindowState.Normal;
+        SourceInitialized += (_, _) => RemoveNativeMaximizeButton();
         Left = workArea.Left + Math.Max(0, (workArea.Width - Width) / 2);
         Top = workArea.Top + Math.Max(0, (workArea.Height - Height) / 2);
     }
