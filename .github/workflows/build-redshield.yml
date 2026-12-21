@@ -1003,18 +1003,6 @@ jobs:
           pwsh -NoProfile -File '.\scripts\validate-redshield-ui.ps1'
           if ($LASTEXITCODE -ne 0) { throw "Unified UI validation failed: $LASTEXITCODE" }
 
-      - name: Upload reconstructed application source for UI review
-        uses: actions/upload-artifact@v4
-        with:
-          name: KSV-4.6.0-REVIEW-SOURCE
-          path: |
-            Wpf/
-            OfficeEngine/
-            Installer/RedShield.iss
-            build.ps1
-          if-no-files-found: error
-          retention-days: 2
-
       - name: Install Go
         uses: actions/setup-go@v5
         with:
@@ -1252,15 +1240,28 @@ jobs:
           if ($windowTitle -notlike '*KHÁNG SINH VIRUS 4.6.0*' -or $windowTitle -match 'RED SHIELD|RedShield') {
             throw "Installed application title still carries the legacy brand: $windowTitle"
           }
+          $windowBounds = $uiRoot.Current.BoundingRectangle
+          if ($windowBounds.Width -le 0 -or $windowBounds.Height -le 0) {
+            throw 'The application window does not expose valid screen bounds.'
+          }
+          $squareRatio = $windowBounds.Width / $windowBounds.Height
+          if ([math]::Abs($squareRatio - 1.0) -gt 0.12) {
+            throw ("The 4.6.0 window should be near-square. Actual bounds: {0:N0} x {1:N0}, ratio {2:N2}." -f $windowBounds.Width,$windowBounds.Height,$squareRatio)
+          }
+          Write-Host ("Near-square application window passed: {0:N0} x {1:N0}." -f $windowBounds.Width,$windowBounds.Height)
           $findById = {
             param([string]$Id)
             $condition = [System.Windows.Automation.PropertyCondition]::new(
               [System.Windows.Automation.AutomationElement]::AutomationIdProperty, $Id)
             return $uiRoot.FindFirst($treeScope, $condition)
           }
-          foreach ($requiredId in @('NavDashboard','NavScan','NavOffice','NavScrollViewer')) {
+          foreach ($requiredId in @('NavDashboard','NavScan','NavSecurity','NavAdvanced','NavOffice','NavQuarantine','NavActivity','NavSettings','NavScrollViewer')) {
             if ($null -eq (& $findById $requiredId)) { throw "Required product navigation control missing: $requiredId" }
           }
+          foreach ($requiredId in @('DashboardScanNow','DashboardQuickScanOption','DashboardFullScanOption','DashboardCustomScanOption')) {
+            if ($null -eq (& $findById $requiredId)) { throw "Premium overview dashboard control missing: $requiredId" }
+          }
+
           $navScrollElement = & $findById 'NavScrollViewer'
           $navScrollPattern = $navScrollElement.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
           if (-not $navScrollPattern.Current.VerticallyScrollable) {
