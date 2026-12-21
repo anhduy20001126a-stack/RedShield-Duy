@@ -133,12 +133,13 @@ foreach ($label in $settingsNav.SelectNodes(".//*[local-name()='TextBlock']")) {
     if ($label.GetAttribute('Text') -eq 'Cập nhật phần mềm') { $label.SetAttribute('Text','Cài đặt') }
 }
 # Preserve Help as an additional destination; the eight requested main destinations remain present.
-$mainText = $mainXml.OuterXml
+$mainText = $mainXml.OuterXml.Replace('4.5.2',$Version)
 foreach ($old in $palette.Keys) { $mainText = $mainText.Replace($old,$palette[$old]) }
 Set-Content -Path $mainPath -Value $mainText -Encoding utf8
 
 # Keep existing scan actions and settings page intact; synchronize the new Dashboard controls.
 $code = Get-Content -Raw $codePath
+$code = $code.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 $code = $code.Replace('LicensePage','SettingsPage')
 $code = $code.Replace('"License" => SettingsPage','"Settings" => SettingsPage')
 $code = $code.Replace('page == "License"','page == "Settings"')
