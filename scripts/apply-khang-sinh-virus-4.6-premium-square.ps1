@@ -219,7 +219,8 @@ $code = $code.Replace('Color.FromRgb(220, 196, 255)','Color.FromRgb(197, 181, 25
 $code = $code.Replace('Color.FromRgb(183, 170, 207)','Color.FromRgb(155, 174, 200)')
 $clock = '                ScanElapsedText.Text = (DateTimeOffset.Now - started).ToString(@"hh\:mm\:ss");'
 if ($code.Contains($clock)) {
-    $code = $code.Replace($clock,$clock + [Environment]::NewLine + '            if (DashboardElapsedText is not null) DashboardElapsedText.Text = (DateTimeOffset.Now - started).ToString(@"hh\:mm\:ss");')
+    $dashboardClock = '            if (DashboardElapsedText is not null && _scanUiStartedAt is DateTimeOffset dashboardStarted) DashboardElapsedText.Text = (DateTimeOffset.Now - dashboardStarted).ToString(@"hh\:mm\:ss");'
+    $code = $code.Replace($clock,$clock + [Environment]::NewLine + $dashboardClock)
 }
 $code = $code.Replace('            ReleaseNotesText.Text = _latestRelease?.ReleaseNotes ?? "Chưa có ghi chú phát hành.";','            ReleaseNotesText.Text = _latestRelease?.ReleaseNotes ?? "Chưa có ghi chú phát hành.";'+[Environment]::NewLine+'            SyncDashboardUpdateDisplay();')
 $code = $code.Replace('            UpdateStatusText.Text = result.Message;','            UpdateStatusText.Text = result.Message;'+[Environment]::NewLine+'            SyncDashboardUpdateDisplay();')
