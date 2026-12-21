@@ -184,7 +184,7 @@ if (-not $code.Contains($showPage)) { throw 'ShowPage method was not found.' }
 $code = $code.Replace($showPage,$showPage + [Environment]::NewLine + '        UpdatePageHeader(page);')
 $modeChanged = '    private void ScanMode_Changed(object sender, RoutedEventArgs e)' + [Environment]::NewLine + '    {' + [Environment]::NewLine + '        UpdateScanModeLayout();'
 if (-not $code.Contains($modeChanged)) { throw 'ScanMode_Changed method was not found.' }
-$code = $code.Replace($modeChanged,$modeChanged + [Environment]::NewLine + '        SyncDashboardScanModeFromDetailPage();')
+$code = $code.Replace($modeChanged,$modeChanged + [Environment]::NewLine + '        if (!_syncingDashboardScanModes) SyncDashboardScanModeFromDetailPage();')
 $code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '        await RunQuickScanAsync();',
     '        if (_currentPage != "Dashboard") ShowPage("Scan");' + [Environment]::NewLine + '        await RunQuickScanAsync();')
 $code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '        await RunScanWithHistoryAsync(',
@@ -213,6 +213,10 @@ $code = $code.Replace($versionInit,$versionInit + [Environment]::NewLine + '    
 $code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.0"')
 $code = $code.Replace('new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(13, 105, 117))',
     'new SolidColorBrush(enabled ? Color.FromRgb(52, 211, 153) : Color.FromRgb(245, 158, 11))')
+$code = $code.Replace('Color.FromRgb(55, 34, 80)','Color.FromRgb(28, 48, 73)')
+$code = $code.Replace('Color.FromRgb(163, 107, 255)','Color.FromRgb(139, 92, 246)')
+$code = $code.Replace('Color.FromRgb(220, 196, 255)','Color.FromRgb(197, 181, 253)')
+$code = $code.Replace('Color.FromRgb(183, 170, 207)','Color.FromRgb(155, 174, 200)')
 $clock = '                ScanElapsedText.Text = (DateTimeOffset.Now - started).ToString(@"hh\:mm\:ss");'
 if ($code.Contains($clock)) {
     $code = $code.Replace($clock,$clock + [Environment]::NewLine + '            if (DashboardElapsedText is not null) DashboardElapsedText.Text = (DateTimeOffset.Now - started).ToString(@"hh\:mm\:ss");')
