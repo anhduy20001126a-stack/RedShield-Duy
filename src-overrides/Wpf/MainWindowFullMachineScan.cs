@@ -127,6 +127,7 @@ public partial class MainWindow
                     userAcceptedCleanup = true;
                     // Do not kill the audited source-cleanup transaction halfway through file replacement.
                     CancelScanButton.IsEnabled = false;
+                    DashboardScanStopButton.IsEnabled = false;
                     ScanTargetText.Text = "Đang tạo và xác minh bản sạch Office…";
                     ScanProgressText.Text = "Đang tạo và xác minh bản sạch Office…";
                     progress.Report("Người dùng đã xác nhận. Đang tạo và xác minh bản sạch Office…");
