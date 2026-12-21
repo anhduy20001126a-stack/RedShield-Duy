@@ -199,7 +199,7 @@ $premiumScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.6-premium-
 $dashboard = Get-Content -Raw '.\Wpf\DashboardPremium.xaml'
 if (-not $premiumScript.Contains('$Version = ''4.6.0''') -or
     -not $premiumScript.Contains('DashboardPremium.xaml') -or
-    -not $premiumScript.Contains('ResizeMode','CanResize') -or
+    -not $premiumScript.Contains("SetAttribute('ResizeMode','CanResize')") -or
     -not $premiumScript.Contains('Window_SizeChanged')) {
     throw 'The 4.6.0 responsive square UI transformation is incomplete.'
 }
