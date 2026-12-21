@@ -279,8 +279,8 @@ if (-not $app.Contains('<Style TargetType="TextBlock">') -or
     -not $app.Contains('<Style TargetType="{x:Type Window}">')) {
     throw 'Existing WPF global Segoe UI TextBlock/Window styles must be preserved without duplicate resource keys.'
 }
-if (-not $app.Contains('Value="#4A365F"')) {
-    throw 'Shared cards must use the softened violet border palette, not high-contrast white outlines.'
+if (-not $app.Contains('Value="#2A3D58"')) {
+    throw 'Shared cards must use the softened navy border palette, not high-contrast white outlines.'
 }
 if (-not $main.Contains('AutomationProperties.AutomationId="FullMachineScanButton"') -or
     -not $main.Contains('Toàn bộ máy + Office') -or
