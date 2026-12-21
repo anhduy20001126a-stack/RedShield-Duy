@@ -29,9 +29,9 @@ if ($authorGroup.SelectSingleNode('./Company').InnerText -ne 'Nguyễn Anh Duy' 
     throw 'Assembly publisher/author metadata must identify Nguyễn Anh Duy.'
 }
 if (-not $installer.Contains('AppPublisher=Nguyễn Anh Duy') -or
-    -not $installer.Contains('AppVersion=4.5.2') -or
-    -not $projectText.Contains('<Version>4.5.2</Version>')) {
-    throw 'Installer or assembly version metadata is not 4.5.2.'
+    -not $installer.Contains('AppVersion=4.6.0') -or
+    -not $projectText.Contains('<Version>4.6.0</Version>')) {
+    throw 'Installer or assembly version metadata is not 4.6.0.'
 }
 if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShield_2.0.ico').Length -lt 500) {
     throw 'DUY application icon is missing or unexpectedly small.'
@@ -84,8 +84,8 @@ if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '
     throw 'Dark-on-dark sidebar or scan timer contrast must be corrected.'
 }
 
-foreach ($expected in @('KHÁNG SINH VIRUS 4.5.2','Text="D"','Tác giả: Nguyễn Anh Duy','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','OfficeCleanButton','NavScan','NavOffice')) {
-    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.5.2 product element: $expected" }
+foreach ($expected in @('KHÁNG SINH VIRUS 4.6.0','Text="D"','Tác giả: Nguyễn Anh Duy','SỬA TỆP • QUÉT VIRUS','Sửa lỗi Office','OfficeCleanButton','NavScan','NavOffice')) {
+    if (-not $main.Contains($expected)) { throw "Main workspace missing 4.6.0 product element: $expected" }
 }
 if (-not (Test-Path '.\Wpf\RedShieldUiMotion.cs') -or -not $motion.Contains('internal static class RedShieldUiMotion')) { throw 'Shared UI motion helper must survive removal of PC Center.' }
 if (-not (Test-Path '.\Wpf\MainWindowChrome.cs') -or -not $chrome.Contains('MinimizeMainWindow_Click') -or -not $chrome.Contains('CloseMainWindow_Click') -or -not $chrome.Contains('WindowDragSurface_MouseLeftButtonDown')) { throw 'Custom title-bar controls must survive removal of the inline AI/PC partial.' }
@@ -105,7 +105,7 @@ foreach ($removed in @('AppUsageService','OpenAiDefenseInline_Click','OpenPcCent
 foreach ($path in @('.\Wpf\AiDefenseWindow.cs','.\Wpf\MainWindowInlineAi.cs','.\Wpf\PcCenterWindow.cs',
     '.\Wpf\Services\AiAssistantService.cs','.\Wpf\Services\AiDefenseService.cs',
     '.\Wpf\Services\AppUsageService.cs','.\Wpf\Services\PcDiagnosticsService.cs','.\Wpf\Services\SafeCacheCleanupService.cs')) {
-    if (Test-Path $path) { throw "Removed product module was copied into the 4.5.2 build: $path" }
+    if (Test-Path $path) { throw "Removed product module was copied into the 4.6.0 build: $path" }
 }
 
 if ($mainCode.Contains('LicenseService') -or $mainCode.Contains('LicenseStatusSnapshot') -or
@@ -194,6 +194,46 @@ foreach ($expected in @(
 $ksvScanUi = Get-Content -Raw '.\Wpf\MainWindowFullMachineScan.cs'
 $ksvScanService = Get-Content -Raw '.\Wpf\KsvFullMachineScanService.cs'
 $ksvShield = Get-Content -Raw '.\Wpf\KsvShieldVisual.cs'
+$premiumUx = Get-Content -Raw '.\Wpf\MainWindowPremiumUx.cs'
+$premiumScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.6-premium-square.ps1'
+$dashboard = Get-Content -Raw '.\Wpf\DashboardPremium.xaml'
+if (-not $premiumScript.Contains('$Version = ''4.6.0''') -or
+    -not $premiumScript.Contains('DashboardPremium.xaml') -or
+    -not $premiumScript.Contains('ResizeMode','CanResize') -or
+    -not $premiumScript.Contains('Window_SizeChanged')) {
+    throw 'The 4.6.0 responsive square UI transformation is incomplete.'
+}
+foreach ($required in @('DashboardScanQuickOption','DashboardScanFullOption','DashboardScanCustomOption',
+    'DashboardScanStartButton','DashboardScanStopButton','DashboardProtectionMessage','DashboardSecuritySummaryText',
+    'DashboardCurrentVersionText','DashboardUpdateSummaryText','DashboardElapsedText','QUÉT NGAY')) {
+    if (-not $dashboard.Contains($required)) { throw "Premium dashboard element missing: $required" }
+}
+foreach ($required in @('DashboardScanMode_Changed','DashboardScanStart_Click','CopyDashboardScanModeToDetailPage',
+    'SyncDashboardScanModeFromDetailPage','UpdatePageHeader','SyncDashboardSecurityDisplay','SyncDashboardUpdateDisplay',
+    'ApplyResponsiveLayout','Window_SizeChanged')) {
+    if (-not $premiumUx.Contains($required)) { throw "Premium dashboard interaction missing: $required" }
+}
+if (-not $main.Contains('Width="820"') -or -not $main.Contains('Height="820"') -or
+    -not $main.Contains('ResizeMode="CanResize"') -or
+    -not $main.Contains('x:Name="SettingsPage"') -or
+    -not $main.Contains('AutomationProperties.AutomationId="NavSettings"')) {
+    throw 'The main window must be square/resizable and retain a Settings navigation destination.'
+}
+if (-not $main.Contains('x:Name="DashboardScanModePanel"') -or
+    -not $main.Contains('x:Name="DashboardScanStartButton"') -or
+    -not $main.Contains('x:Name="DashboardScanStopButton"')) {
+    throw 'The live scan controls must be present on the overview dashboard.'
+}
+if (-not $mainCode.Contains('ShowPage("Dashboard");') -or
+    -not $mainCode.Contains('UpdatePageHeader(page);') -or
+    -not $mainCode.Contains('SyncDashboardSecurityDisplay(snapshot);') -or
+    -not $mainCode.Contains('DashboardScanStopButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;')) {
+    throw 'Startup routing, live security state or dashboard scan-state synchronization is missing.'
+}
+if (-not $app.Contains('#08111F') -or -not $app.Contains('#8B5CF6') -or -not $app.Contains('#41D6C7')) {
+    throw 'The Premium Dark navy/violet/teal design tokens are incomplete.'
+}
+
 $stopControl = $mainDocument.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='CancelScanButton']")
 if ($null -eq $stopControl -or $stopControl.GetAttribute('Click') -ne 'CancelScan_Click' -or
     -not $stopControl.OuterXml.Contains('DỪNG')) {
@@ -212,10 +252,10 @@ if (-not $installer.Contains('AppName=KHÁNG SINH VIRUS') -or
     -not $installer.Contains('UninstallDisplayName=KHÁNG SINH VIRUS')) {
     throw 'Windows installed-app and Start menu names must use KHÁNG SINH VIRUS.'
 }
-if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.5.2_Setup_x64')) {
-    throw 'Inno Setup output filename must be KhangSinhVirus_4.5.2_Setup_x64.'
+if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.6.0_Setup_x64')) {
+    throw 'Inno Setup output filename must be KhangSinhVirus_4.6.0_Setup_x64.'
 }
-if ($mainDocument.DocumentElement.GetAttribute('Title') -ne 'KHÁNG SINH VIRUS 4.5.2') {
+if ($mainDocument.DocumentElement.GetAttribute('Title') -ne 'KHÁNG SINH VIRUS 4.6.0') {
     throw 'Main window title must use the new KHÁNG SINH VIRUS product name and version.'
 }
 $installerWithoutLegacyCleanup = $installer.Replace('Type: files; Name: "{app}\RedShield.exe"','')
@@ -306,5 +346,5 @@ if ($installer -notmatch '(?s)\[InstallDelete\].*?RedShield\.exe') {
     throw 'The installer must remove the obsolete executable when upgrading an existing installation.'
 }
 
-Write-Host 'KHÁNG SINH VIRUS 4.5.2 validation passed: new D icon, KhangSinhVirus.exe identity, branded Segoe UI dialogs, animated shield, full Defender scan, macro inspection and confirm-before-clean flow.'
+Write-Host 'KHÁNG SINH VIRUS 4.6.0 validation passed: new D icon, KhangSinhVirus.exe identity, branded Segoe UI dialogs, animated shield, full Defender scan, macro inspection and confirm-before-clean flow.'
 
