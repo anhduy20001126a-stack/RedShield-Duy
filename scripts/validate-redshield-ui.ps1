@@ -37,14 +37,18 @@ if (-not (Test-Path '.\Assets\RedShield_2.0.ico') -or (Get-Item '.\Assets\RedShi
     throw 'DUY application icon is missing or unexpectedly small.'
 }
 $brandGlyphs = @($mainDocument.SelectNodes("//*[local-name()='TextBlock' and @Text='D' and @FontFamily='Segoe UI' and @FontWeight='ExtraBold']"))
-$sidebarLogo = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @Width='68' and @Height='32']")
+$sidebarLogo = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @Width='38' and @Height='36']")
 if ($brandGlyphs.Count -ne 2 -or $main.Contains('DUY-Wordmark.png') -or $null -eq $sidebarLogo) {
     throw 'The title bar and sidebar must use only the refined Segoe UI D glyph, not the old DUY wordmark.'
 }
 $sidebarHeaderGrid = $sidebarLogo.ParentNode
 $sidebarLogoColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
-if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -ne '76') {
+if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -ne '44') {
     throw 'Sidebar D glyph column must preserve its balanced alignment with the product name.'
+}
+$navLabels = @($mainDocument.SelectNodes("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']//*[local-name()='TextBlock' and @*[local-name()='Grid.Column']='1']"))
+if ($navLabels.Count -lt 8 -or @($navLabels | Where-Object { $_.GetAttribute('FontSize') -ne '9' -or $_.GetAttribute('TextTrimming') -ne 'None' }).Count -gt 0) {
+    throw 'Sidebar navigation labels must use compact readable typography without ellipsis clipping.'
 }
 $authorCredits = @($mainDocument.SelectNodes("//*[local-name()='TextBlock' and contains(@Text,'Tác giả: Nguyễn Anh Duy')]"))
 if ($authorCredits.Count -ne 1 -or $main.Contains('TÁC GIẢ: NGUYỄN ANH DUY') -or $mainCode.Contains('Tác giả: Nguyễn Anh Duy')) {
