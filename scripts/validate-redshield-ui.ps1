@@ -128,10 +128,10 @@ foreach ($oldBrandCode in @(
     if ($mainCode.Contains($oldBrandCode)) { throw "Legacy teal navigation/banner color remains: $oldBrandCode" }
 }
 foreach ($requiredVioletCode in @(
-    'nav.Background = selected ? new SolidColorBrush(Color.FromRgb(55, 34, 80))',
-    'nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(163, 107, 255))',
-    'Color.FromRgb(220, 196, 255)',
-    'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(163, 107, 255))'
+    'nav.Background = selected ? new SolidColorBrush(Color.FromRgb(28, 48, 73))',
+    'nav.BorderBrush = selected ? new SolidColorBrush(Color.FromRgb(139, 92, 246))',
+    'Color.FromRgb(197, 181, 253)',
+    'HeaderLicenseBanner.Background = new SolidColorBrush(Color.FromRgb(139, 92, 246))'
 )) {
     if (-not $mainCode.Contains($requiredVioletCode)) { throw "DUY violet navigation/banner accent missing: $requiredVioletCode" }
 }
