@@ -106,6 +106,38 @@ $rightRows.ChildNodes[2].SetAttribute('Height','24')
 $pageHost = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='PageHost']")
 $pageHost.SetAttribute('Margin','17,14,17,14')
 
+# Compact sidebar branding and labels so they remain readable at 640-700px square windows.
+$sidebar = $appShell.SelectSingleNode("./*[local-name()='Border' and @Grid.Column='0']")
+$sidebarGrid = $sidebar.SelectSingleNode("./*[local-name()='Grid']")
+if ($null -eq $sidebarGrid) { throw 'Sidebar content grid is missing.' }
+$sidebarGrid.SetAttribute('Margin','12,14,8,12')
+$sidebarColumns = $sidebarGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']")
+if ($null -ne $sidebarColumns -and $sidebarColumns.ChildNodes.Count -ge 2) {
+    $sidebarColumns.ChildNodes[0].SetAttribute('Width','44')
+}
+$sidebarLogo = $sidebarGrid.SelectSingleNode(".//*[local-name()='Border' and @Width='68' and @Height='32']")
+if ($null -ne $sidebarLogo) {
+    $sidebarLogo.SetAttribute('Width','38')
+    $sidebarLogo.SetAttribute('Height','36')
+}
+foreach ($brandLabel in $sidebarGrid.SelectNodes(".//*[local-name()='TextBlock' and (@Text='KHÁNG SINH' or @Text='VIRUS')]")) {
+    $brandLabel.SetAttribute('FontSize','9.5')
+    $brandLabel.SetAttribute('FontWeight','SemiBold')
+    $brandLabel.SetAttribute('TextWrapping','NoWrap')
+    $brandLabel.SetAttribute('TextTrimming','None')
+}
+$sidebarNav = $mainXml.SelectSingleNode("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']")
+foreach ($navButton in $sidebarNav.SelectNodes(".//*[local-name()='Button']")) {
+    $navButton.SetAttribute('Padding','6,4')
+    $navButton.SetAttribute('MinHeight','37')
+    foreach ($navLabel in $navButton.SelectNodes(".//*[local-name()='TextBlock' and @Grid.Column='1']")) {
+        $navLabel.SetAttribute('FontSize','9')
+        $navLabel.SetAttribute('TextWrapping','NoWrap')
+        $navLabel.SetAttribute('TextTrimming','None')
+        $navLabel.SetAttribute('MaxWidth','98')
+    }
+}
+
 # Page header now names the active section; updater is presented as Settings.
 $headerSection = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='KHÔNG GIAN BẢO VỆ']")
 $headerTitle = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='An ninh kỹ thuật số']")
@@ -153,8 +185,18 @@ $code = $code.Replace('LicensePage','SettingsPage')
 $code = $code.Replace('"License" => SettingsPage','"Settings" => SettingsPage')
 $code = $code.Replace('page == "License"','page == "Settings"')
 $code = $code.Replace('ShowPage("License")','ShowPage("Settings")')
-$code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()',
-    '        ShowPage("Dashboard");' + [Environment]::NewLine + '        _premiumDashboardReady = true;' + [Environment]::NewLine + '        SyncDashboardScanModeFromDetailPage();' + [Environment]::NewLine + '        ApplyResponsiveLayout();' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()')
+$dashboardCtorPattern = '(?m)(AddLog\("Engine quét mã độc: Microsoft Defender; kiểm tra cấu trúc Office: RedShield\.OfficeEngine\."\);\s*)ShowPage\("Scan"\);'
+$dashboardCtorReplacement = '$1_premiumDashboardReady = true;' + [Environment]::NewLine +
+    '        ShowPage("Dashboard");' + [Environment]::NewLine +
+    '        SyncDashboardScanModeFromDetailPage();' + [Environment]::NewLine +
+    '        ApplyResponsiveLayout();'
+if ([regex]::Matches($code,$dashboardCtorPattern).Count -ne 1) {
+    throw 'Could not find the single initial Scan-page route after the startup log.'
+}
+$code = [regex]::Replace($code,$dashboardCtorPattern,$dashboardCtorReplacement,1)
+if (-not $code.Contains('ShowPage("Dashboard");') -or -not $code.Contains('_premiumDashboardReady = true;')) {
+    throw 'The application must enter the live overview only after all WPF controls have loaded.'
+}
 $windowStart = $code.IndexOf('    private void ConfigureWindowForDisplay()')
 $windowEnd = $code.IndexOf('    private async void Window_Loaded', $windowStart)
 if ($windowStart -lt 0 -or $windowEnd -lt 0) { throw 'ConfigureWindowForDisplay method was not found.' }
