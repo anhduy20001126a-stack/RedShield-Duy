@@ -196,7 +196,7 @@ $ksvScanService = Get-Content -Raw '.\Wpf\KsvFullMachineScanService.cs'
 $ksvShield = Get-Content -Raw '.\Wpf\KsvShieldVisual.cs'
 $premiumUx = Get-Content -Raw '.\Wpf\MainWindowPremiumUx.cs'
 $premiumScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.6-premium-square.ps1'
-$dashboard = Get-Content -Raw '.\Wpf\DashboardPremium.xaml'
+$dashboard = Get-Content -Raw '.\src-overrides\Wpf\DashboardPremium.xaml'
 if (-not $premiumScript.Contains('$Version = ''4.6.0''') -or
     -not $premiumScript.Contains('DashboardPremium.xaml') -or
     -not $premiumScript.Contains("SetAttribute('ResizeMode','CanResize')") -or
