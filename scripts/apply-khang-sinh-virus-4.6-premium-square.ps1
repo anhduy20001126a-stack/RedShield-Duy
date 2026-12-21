@@ -45,6 +45,15 @@ foreach ($file in @($appPath,$mainPath)) {
 $appXml = [System.Xml.XmlDocument]::new()
 $appXml.PreserveWhitespace = $false
 $appXml.Load((Resolve-Path $appPath))
+foreach ($brand in @(
+    @{ Key = 'BrandTeal'; Value = '#8B5CF6' },
+    @{ Key = 'BrandTealDark'; Value = '#6D4CCB' },
+    @{ Key = 'BrandGold'; Value = '#41D6C7' }
+)) {
+    $token = $appXml.SelectSingleNode("//*[local-name()='Color' and @*[local-name()='Key']='$($brand.Key)']")
+    if ($null -eq $token) { throw "Missing application color resource: $($brand.Key)" }
+    $token.InnerText = $brand.Value
+}
 $card = $appXml.SelectSingleNode("//*[local-name()='Style' and @*[local-name()='Key']='Card']")
 if ($null -ne $card) {
     foreach ($setter in $card.SelectNodes("./*[local-name()='Setter']")) {
