@@ -1,8 +1,22 @@
-# KHÁNG SINH VIRUS 4.5.2 — Office Repair & Virus Protection
+# KHÁNG SINH VIRUS 4.6.0 — Premium Dark Windows Security
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS 4.5.2 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
+KHÁNG SINH VIRUS 4.6.0 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
+
+## Điểm mới trong 4.6.0
+
+- **Giao diện gần vuông, thích ứng:** mặc định 820 × 820 px; tự thu theo vùng làm việc Windows, có thể thay đổi kích thước và chuyển số cột theo chiều rộng thực tế.
+- **Dashboard bảo mật trực tiếp:** hiển thị trạng thái từ Microsoft Defender/Windows Firewall, ba chế độ quét, QUÉT NGAY, tiến trình, cảnh báo, cập nhật và hoạt động gần đây.
+- **Đồng bộ luồng quét:** nút quét trên Dashboard dùng chung các handler và CancellationToken của trang Quét bảo vệ; nút DỪNG chỉ hiện khi tác vụ chạy.
+- **Premium Dark:** nền Navy/Black, Violet cho thao tác, Teal cho điểm nhấn bảo mật; giảm bóng và chuyển động nền để ưu tiên hiệu năng.
+- **Cài đặt:** đổi tên trang cập nhật hiện hữu thành Cài đặt, giữ nguyên quy trình kiểm tra GitHub Releases, xác minh SHA-256 và yêu cầu UAC.
+- **Giữ nguyên các trang và nghiệp vụ:** Bảo mật Windows, Công cụ bảo vệ, Office, Khu cách ly, Nhật ký và Help vẫn dùng lại dịch vụ hiện có.
+
+### Phạm vi trạng thái bảo mật
+- Trạng thái Defender, Real-time Protection, Tamper Protection, Controlled Folder Access, phiên bản chữ ký và Windows Firewall được đọc từ Windows Security; khi không đọc được sẽ hiển thị Không xác định/Cần kiểm tra.
+- Dashboard không tự tuyên bố KHÁNG SINH VIRUS có engine realtime riêng. Microsoft Defender vẫn là engine quét malware.
+- Office Engine chỉ kiểm tra cấu trúc và macro của các định dạng Office Open XML được hỗ trợ; đây không phải một antivirus engine.
 
 ## Điểm mới trong 4.5.2
 
@@ -74,7 +88,7 @@ Việc phát hiện macro **không đồng nghĩa** tài liệu bị nhiễm vir
 
 ## Build và kiểm thử
 
-Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.5.2 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
+Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.6.0 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
 
 Release bao gồm bộ cài, bản portable và checksum SHA-256. CI thành công không phải chứng nhận bảo mật độc lập. Bộ cài có thể hiện Unknown Publisher nếu repository chưa cấu hình chứng thư ký mã hợp lệ.
 
