@@ -1,0 +1,235 @@
+$ErrorActionPreference = 'Stop'
+$Version = '4.6.0'
+$mainPath = '.\Wpf\MainWindow.xaml'
+$codePath = '.\Wpf\MainWindow.xaml.cs'
+$appPath = '.\Wpf\App.xaml'
+$projectPath = '.\Wpf\RedShield.Desktop.csproj'
+$installerPath = '.\Installer\RedShield.iss'
+$buildPath = '.\build.ps1'
+
+foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$buildPath,
+    '.\src-overrides\Wpf\MainWindowPremiumUx.cs','.\src-overrides\Wpf\DashboardPremium.xaml')) {
+    if (-not (Test-Path $path)) { throw "Missing 4.6.0 source asset: $path" }
+}
+Copy-Item '.\src-overrides\Wpf\MainWindowPremiumUx.cs' '.\Wpf\' -Force
+
+# Assembly/product version.
+[xml]$projectXml = Get-Content -Raw $projectPath
+foreach ($tag in @('Version','AssemblyVersion','FileVersion','InformationalVersion')) {
+    foreach ($node in $projectXml.SelectNodes('/Project/PropertyGroup/' + $tag)) { $node.InnerText = $Version }
+}
+$projectXml.Save((Resolve-Path $projectPath))
+
+# Shared Premium Dark design tokens: navy surfaces, violet actions, teal security accents.
+$palette = [ordered]@{
+    '#0B0812'='#08111F'; '#10091D'='#0D1728'; '#100A1A'='#0D1728'; '#17101F'='#0A1424'
+    '#171020'='#101B2D'; '#181020'='#101B2D'; '#1A1227'='#121F33'; '#21172F'='#14223A'
+    '#211532'='#16263D'; '#1D152A'='#16263D'; '#1B1428'='#14233A'; '#2B1C3F'='#1E3048'
+    '#302047'='#1C2D47'; '#56318A'='#203B5A'; '#3B2555'='#2A3C55'; '#3B2A50'='#293A55'
+    '#3B2A51'='#293A55'; '#3B2B50'='#293A55'; '#4A365F'='#2A3D58'; '#6C43A5'='#6456A0'
+    '#7545C9'='#6D4CCB'; '#A36BFF'='#8B5CF6'; '#9860EA'='#775BE6'; '#C49AFF'='#A78BFA'
+    '#C7A2FF'='#41D6C7'; '#DCC4FF'='#C4B5FD'; '#D5C9E7'='#D5E0F0'; '#B7AACF'='#9BAEC8'
+    '#B9ACD0'='#9BAEC8'; '#C1B5D6'='#BECDE0'; '#C4B7D7'='#B8C8DC'; '#D7CBE8'='#CAD7E8'
+    '#F0E9FC'='#EDF4FF'; '#F2EBFF'='#F5F8FF'; '#EDE5FA'='#E6EEF9'; '#16865B'='#34D399'
+    '#0D6975'='#F59E0B'
+}
+foreach ($file in @($appPath,$mainPath)) {
+    $text = Get-Content -Raw $file
+    foreach ($old in $palette.Keys) { $text = $text.Replace($old,$palette[$old]) }
+    $text = $text.Replace('Background="#FFFFFF"','Background="#101B2D"')
+    $text = $text.Replace('Foreground="#FFFFFF"','Foreground="#F5F8FF"')
+    Set-Content -Path $file -Value $text -Encoding utf8
+}
+
+# App-level card/button/radio design refinements.
+$appXml = [System.Xml.XmlDocument]::new()
+$appXml.PreserveWhitespace = $false
+$appXml.Load((Resolve-Path $appPath))
+$card = $appXml.SelectSingleNode("//*[local-name()='Style' and @*[local-name()='Key']='Card']")
+if ($null -ne $card) {
+    foreach ($setter in $card.SelectNodes("./*[local-name()='Setter']")) {
+        switch ($setter.GetAttribute('Property')) {
+            'Background' { $setter.SetAttribute('Value','#101C30') }
+            'BorderBrush' { $setter.SetAttribute('Value','#2A3D58') }
+            'CornerRadius' { $setter.SetAttribute('Value','16') }
+            'Padding' { $setter.SetAttribute('Value','16') }
+        }
+        $shadow = $setter.SelectSingleNode("./*[local-name()='DropShadowEffect']")
+        if ($null -ne $shadow) {
+            $shadow.SetAttribute('BlurRadius','12')
+            $shadow.SetAttribute('ShadowDepth','1')
+            $shadow.SetAttribute('Opacity','0.035')
+            $shadow.SetAttribute('Color','#64748B')
+        }
+    }
+}
+$appXml.Save((Resolve-Path $appPath))
+
+# Install the new dashboard while retaining the real Defender, Office and Windows Security pages.
+$mainXml = [System.Xml.XmlDocument]::new()
+$mainXml.PreserveWhitespace = $false
+$mainXml.Load((Resolve-Path $mainPath))
+$oldDashboard = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='DashboardPage']")
+if ($null -eq $oldDashboard) { throw 'DashboardPage was not found.' }
+$dashboardDoc = [System.Xml.XmlDocument]::new()
+$dashboardDoc.Load((Resolve-Path '.\src-overrides\Wpf\DashboardPremium.xaml'))
+$newDashboard = $mainXml.ImportNode($dashboardDoc.DocumentElement,$true)
+[void]$oldDashboard.ParentNode.ReplaceChild($newDashboard,$oldDashboard)
+
+# Default window is near-square (820x820), but shrinks to fit the current Windows work area.
+$root = $mainXml.DocumentElement
+$root.SetAttribute('Title',"KHÁNG SINH VIRUS $Version")
+$root.SetAttribute('Width','820')
+$root.SetAttribute('Height','820')
+$root.SetAttribute('MinWidth','640')
+$root.SetAttribute('MinHeight','640')
+$root.SetAttribute('ResizeMode','CanResize')
+$root.SetAttribute('SizeChanged','Window_SizeChanged')
+$appShell = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='AppShell']")
+$appRows = $appShell.SelectSingleNode("./*[local-name()='Grid.RowDefinitions']")
+$appCols = $appShell.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']")
+$appRows.ChildNodes[0].SetAttribute('Height','38')
+$appCols.ChildNodes[0].SetAttribute('Width','204')
+$rightShell = $appShell.SelectSingleNode("./*[local-name()='Grid' and @Grid.Column='1']")
+$rightRows = $rightShell.SelectSingleNode("./*[local-name()='Grid.RowDefinitions']")
+$rightRows.ChildNodes[0].SetAttribute('Height','64')
+$rightRows.ChildNodes[2].SetAttribute('Height','24')
+$pageHost = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='PageHost']")
+$pageHost.SetAttribute('Margin','17,14,17,14')
+
+# Page header now names the active section; updater is presented as Settings.
+$headerSection = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='KHÔNG GIAN BẢO VỆ']")
+$headerTitle = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text='An ninh kỹ thuật số']")
+if ($null -eq $headerSection -or $null -eq $headerTitle) { throw 'Shared page header labels were not found.' }
+$headerSection.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','HeaderSectionLabel')
+$headerTitle.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','HeaderPageTitle')
+$settingsPage = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='LicensePage']")
+if ($null -eq $settingsPage) { throw 'The existing update page is missing.' }
+$settingsPage.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','SettingsPage')
+foreach ($node in $settingsPage.SelectNodes(".//*[local-name()='TextBlock']")) {
+    if ($node.GetAttribute('Text') -eq 'CẬP NHẬT PHẦN MỀM') { $node.SetAttribute('Text','CÀI ĐẶT & CẬP NHẬT') }
+    if ($node.GetAttribute('Text') -eq 'Cập nhật phần mềm') { $node.SetAttribute('Text','Cài đặt ứng dụng') }
+}
+$settingsStack = $settingsPage.SelectSingleNode(".//*[local-name()='ScrollViewer']/*[local-name()='StackPanel']")
+if ($null -ne $settingsStack) {
+    $info = @'
+<Border xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation" Style="{StaticResource Card}" Margin="0,0,0,10">
+  <StackPanel>
+    <TextBlock Text="GIAO DIỆN ỨNG DỤNG" FontSize="8" FontWeight="Bold" Foreground="#41D6C7"/>
+    <TextBlock Text="Premium Dark · Navy / Violet" FontSize="13" FontWeight="Bold" Margin="0,5,0,3"/>
+    <TextBlock Text="Cửa sổ gần vuông, thay đổi kích thước theo màn hình. Trạng thái bảo mật lấy từ Windows; ứng dụng không tự thay đổi chính sách của Defender." FontSize="8" Foreground="#9BAEC8" TextWrapping="Wrap"/>
+  </StackPanel>
+</Border>
+'@
+    $infoDoc = [System.Xml.XmlDocument]::new()
+    $infoDoc.LoadXml($info)
+    [void]$settingsStack.InsertBefore($mainXml.ImportNode($infoDoc.DocumentElement,$true),$settingsStack.FirstChild)
+}
+$settingsNav = $mainXml.SelectSingleNode("//*[local-name()='Button' and @Tag='License']")
+if ($null -eq $settingsNav) { throw 'The updater navigation item is missing.' }
+$settingsNav.SetAttribute('Tag','Settings')
+$settingsNav.SetAttribute('AutomationProperties.AutomationId','NavSettings')
+foreach ($label in $settingsNav.SelectNodes(".//*[local-name()='TextBlock']")) {
+    if ($label.GetAttribute('Text') -eq 'Cập nhật phần mềm') { $label.SetAttribute('Text','Cài đặt') }
+}
+# Preserve Help as an additional destination; the eight requested main destinations remain present.
+$mainText = $mainXml.OuterXml
+foreach ($old in $palette.Keys) { $mainText = $mainText.Replace($old,$palette[$old]) }
+Set-Content -Path $mainPath -Value $mainText -Encoding utf8
+
+# Keep existing scan actions and settings page intact; synchronize the new Dashboard controls.
+$code = Get-Content -Raw $codePath
+$code = $code.Replace('LicensePage','SettingsPage')
+$code = $code.Replace('"License" => SettingsPage','"Settings" => SettingsPage')
+$code = $code.Replace('page == "License"','page == "Settings"')
+$code = $code.Replace('ShowPage("License")','ShowPage("Settings")')
+$code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()',
+    '        ShowPage("Dashboard");' + [Environment]::NewLine + '        SyncDashboardScanModeFromDetailPage();' + [Environment]::NewLine + '        ApplyResponsiveLayout();' + [Environment]::NewLine + '    }' + [Environment]::NewLine + [Environment]::NewLine + '    private void ConfigureWindowForDisplay()')
+$windowStart = $code.IndexOf('    private void ConfigureWindowForDisplay()')
+$windowEnd = $code.IndexOf('    private async void Window_Loaded', $windowStart)
+if ($windowStart -lt 0 -or $windowEnd -lt 0) { throw 'ConfigureWindowForDisplay method was not found.' }
+$windowMethod = @'
+    private void ConfigureWindowForDisplay()
+    {
+        var workArea = SystemParameters.WorkArea;
+        var available = Math.Max(480.0, Math.Min(workArea.Width - 28, workArea.Height - 42));
+        var size = Math.Min(820.0, available);
+        Width = size;
+        Height = size;
+        MinWidth = Math.Min(640.0, size);
+        MinHeight = Math.Min(640.0, size);
+        WindowStyle = WindowStyle.None;
+        ResizeMode = ResizeMode.CanResize;
+        ShowInTaskbar = true;
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        WindowState = WindowState.Normal;
+        Left = workArea.Left + Math.Max(0, (workArea.Width - Width) / 2);
+        Top = workArea.Top + Math.Max(0, (workArea.Height - Height) / 2);
+    }
+
+'@
+$code = $code.Substring(0,$windowStart) + $windowMethod + $code.Substring($windowEnd)
+$showPage = '        _currentPage = page;'
+if (-not $code.Contains($showPage)) { throw 'ShowPage method was not found.' }
+$code = $code.Replace($showPage,$showPage + [Environment]::NewLine + '        UpdatePageHeader(page);')
+$modeChanged = '    private void ScanMode_Changed(object sender, RoutedEventArgs e)' + [Environment]::NewLine + '    {' + [Environment]::NewLine + '        UpdateScanModeLayout();'
+if (-not $code.Contains($modeChanged)) { throw 'ScanMode_Changed method was not found.' }
+$code = $code.Replace($modeChanged,$modeChanged + [Environment]::NewLine + '        SyncDashboardScanModeFromDetailPage();')
+$code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '        await RunQuickScanAsync();',
+    '        if (_currentPage != "Dashboard") ShowPage("Scan");' + [Environment]::NewLine + '        await RunQuickScanAsync();')
+$code = $code.Replace('        ShowPage("Scan");' + [Environment]::NewLine + '        await RunScanWithHistoryAsync(',
+    '        if (_currentPage != "Dashboard") ShowPage("Scan");' + [Environment]::NewLine + '        await RunScanWithHistoryAsync(')
+$busyAnchor = '        ScanStartButton.IsEnabled = !busy;'
+if (-not $code.Contains($busyAnchor)) { throw 'SetBusy method was not found.' }
+$code = $code.Replace($busyAnchor,$busyAnchor + [Environment]::NewLine +
+    '        DashboardScanModePanel.IsEnabled = !busy;' + [Environment]::NewLine +
+    '        DashboardScanStartButton.Visibility = busy ? Visibility.Collapsed : Visibility.Visible;' + [Environment]::NewLine +
+    '        DashboardScanStartButton.IsEnabled = !busy;' + [Environment]::NewLine +
+    '        DashboardScanStopButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;' + [Environment]::NewLine +
+    '        DashboardScanStopButton.IsEnabled = busy;')
+$cancelAnchor = '        CancelScanButton.IsEnabled = false;'
+if ($code.Contains($cancelAnchor)) {
+    $code = $code.Replace($cancelAnchor,$cancelAnchor + [Environment]::NewLine + '        DashboardScanStopButton.IsEnabled = false;')
+}
+$securityGood = '            ProtectionStatusText.Foreground = StatusBrush(overallHealthy);'
+if (-not $code.Contains($securityGood)) { throw 'Live security state update was not found.' }
+$code = $code.Replace($securityGood,$securityGood + [Environment]::NewLine + '            SyncDashboardSecurityDisplay(snapshot);')
+$securityUnknown = '            ProtectionStatusText.Foreground = StatusBrush(false);'
+if (-not $code.Contains($securityUnknown)) { throw 'Unknown security state update was not found.' }
+$code = $code.Replace($securityUnknown,$securityUnknown + [Environment]::NewLine + '            SyncDashboardSecurityDisplay(null);')
+$versionInit = '        CurrentVersionText.Text = "Phiên bản hiện tại: " + GetCurrentVersion();'
+if (-not $code.Contains($versionInit)) { throw 'Current version initialization was not found.' }
+$code = $code.Replace($versionInit,$versionInit + [Environment]::NewLine + '        SyncDashboardUpdateDisplay();')
+$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.0"')
+$code = $code.Replace('new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(13, 105, 117))',
+    'new SolidColorBrush(enabled ? Color.FromRgb(52, 211, 153) : Color.FromRgb(245, 158, 11))')
+$clock = '                ScanElapsedText.Text = (DateTimeOffset.Now - started).ToString(@"hh\:mm\:ss");'
+if ($code.Contains($clock)) {
+    $code = $code.Replace($clock,$clock + [Environment]::NewLine + '            if (DashboardElapsedText is not null) DashboardElapsedText.Text = (DateTimeOffset.Now - started).ToString(@"hh\:mm\:ss");')
+}
+$code = $code.Replace('            ReleaseNotesText.Text = _latestRelease?.ReleaseNotes ?? "Chưa có ghi chú phát hành.";','            ReleaseNotesText.Text = _latestRelease?.ReleaseNotes ?? "Chưa có ghi chú phát hành.";'+[Environment]::NewLine+'            SyncDashboardUpdateDisplay();')
+$code = $code.Replace('            UpdateStatusText.Text = result.Message;','            UpdateStatusText.Text = result.Message;'+[Environment]::NewLine+'            SyncDashboardUpdateDisplay();')
+Set-Content -Path $codePath -Value $code -Encoding utf8
+
+# Preserve the established Installer AppId; update version and artifact name only.
+$installer = Get-Content -Raw $installerPath
+$installer = $installer.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
+$installer = [regex]::Replace($installer,'(?im)^AppVersion=.*$',"AppVersion=$Version")
+$installer = [regex]::Replace($installer,'(?im)^OutputBaseFilename=.*$',("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
+if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.6.0_Setup_x64')) { throw 'Inno Setup output filename is not 4.6.0.' }
+Set-Content -Path $installerPath -Value $installer -Encoding utf8
+$build = Get-Content -Raw $buildPath
+$build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
+Set-Content -Path $buildPath -Value $build -Encoding utf8
+
+# Lower idle shield refresh rate; retain smooth 30fps motion during scans.
+$shieldPath = '.\Wpf\KsvShieldVisual.cs'
+$shield = Get-Content -Raw $shieldPath
+$shield = $shield.Replace('Interval = TimeSpan.FromMilliseconds(32)','Interval = TimeSpan.FromMilliseconds(80)')
+$shield = $shield.Replace('        IsActive = active;' + [Environment]::NewLine + '        UpdateTimer();',
+    '        IsActive = active;' + [Environment]::NewLine +
+    '        _timer.Interval = TimeSpan.FromMilliseconds(active ? 33 : 80);' + [Environment]::NewLine +
+    '        UpdateTimer();')
+Set-Content -Path $shieldPath -Value $shield -Encoding utf8
+
+Write-Host 'KHÁNG SINH VIRUS 4.6.0 Premium Dark square UI transformation applied.'
