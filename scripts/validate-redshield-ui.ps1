@@ -79,8 +79,8 @@ if ($null -eq $scrollBarStyle -or
 }
 $defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
 $elapsedLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanElapsedText']")
-if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '#F2EBFF' -or
-    $null -eq $elapsedLabel -or $elapsedLabel.GetAttribute('Foreground') -ne '#DCC4FF') {
+if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '#F5F8FF' -or
+    $null -eq $elapsedLabel -or $elapsedLabel.GetAttribute('Foreground') -ne '#C4B5FD') {
     throw 'Dark-on-dark sidebar or scan timer contrast must be corrected.'
 }
 
