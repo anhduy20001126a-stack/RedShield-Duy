@@ -198,6 +198,7 @@ foreach ($expected in @(
 $ksvScanUi = Get-Content -Raw '.\Wpf\MainWindowFullMachineScan.cs'
 $ksvScanService = Get-Content -Raw '.\Wpf\KsvFullMachineScanService.cs'
 $ksvShield = Get-Content -Raw '.\Wpf\KsvShieldVisual.cs'
+$defenderService = Get-Content -Raw '.\Wpf\Services\DefenderService.cs'
 $premiumUx = Get-Content -Raw '.\Wpf\MainWindowPremiumUx.cs'
 $premiumScript = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.6-premium-square.ps1'
 $dashboard = Get-Content -Raw '.\src-overrides\Wpf\DashboardPremium.xaml'
@@ -344,6 +345,23 @@ foreach ($expected in @(
     if (-not $ksvScanService.Contains($expected)) {
         throw "Full-machine Defender/Office scan component missing: $expected"
     }
+}
+foreach ($expected in @(
+    'RequestOfficialScanCancellationAsync',
+    'Arguments = "-Scan -Cancel"',
+    'WindowsPrincipal',
+    'Verb = isElevated ? string.Empty : "runas"',
+    'Microsoft Defender không chấp nhận yêu cầu dừng',
+    'MpCmdRun documents -Scan -Cancel'
+)) {
+    if (-not $defenderService.Contains($expected)) {
+        throw "Quick/full scan cancellation contract missing: $expected"
+    }
+}
+if (-not $ksvScanService.Contains('Id = 1002') -or
+    -not $ksvScanService.Contains('sự kiện xác nhận dừng (1002)') -or
+    -not $ksvScanUi.Contains('Defender xác nhận dừng · sự kiện 1002')) {
+    throw 'Full-machine scan must only report stopped after Defender Event 1002 confirmation.'
 }
 if (-not $ksvShield.Contains('ScaleTransform') -or
     -not $ksvShield.Contains('RotateTransform') -or
