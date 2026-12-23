@@ -806,8 +806,8 @@ jobs:
                   }
                   catch (OperationCanceledException)
                   {
-                      finalStatus = "Đã hủy tác vụ";
-                      const string summary = "Đã gửi yêu cầu hủy tới Microsoft Defender. Hệ thống đang xác nhận trạng thái dừng trong Windows Security.";
+                      finalStatus = "Đã gửi yêu cầu dừng · kiểm tra Defender";
+                      const string summary = "Đã gửi lệnh MpCmdRun -Scan -Cancel tới Microsoft Defender. Hãy kiểm tra Windows Security để xác nhận trạng thái dừng.";
                       _scanResultRows.Add(summary);
                       ScanStatus.Text = DashboardStatus.Text = finalStatus;
                       ScanProgressText.Text = DashboardProgressText.Text = summary;
