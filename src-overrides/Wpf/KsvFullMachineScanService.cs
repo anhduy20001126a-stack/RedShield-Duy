@@ -116,7 +116,7 @@ try {
                 throw ("Microsoft Defender không xác nhận lệnh dừng. " + $cancelOutput)
             }
 
-            $stopDeadline = (Get-Date).AddSeconds(30)
+            $stopDeadline = (Get-Date).AddSeconds(45)
             $stopEvent = $null
             while ((Get-Date) -lt $stopDeadline -and $null -eq $stopEvent) {
                 $stopEvent = Get-WinEvent -FilterHashtable @{
@@ -126,9 +126,38 @@ try {
                 } -MaxEvents 1 -ErrorAction SilentlyContinue
                 if ($null -eq $stopEvent) { Start-Sleep -Seconds 1 }
             }
-            [System.IO.File]::WriteAllText($ResultPath, ("cancelled|{0}|{1}" -f $cancelExit, $cancelOutput))
-            if ($null -ne $scanJob) { Remove-Job -Job $scanJob -Force -ErrorAction SilentlyContinue }
-            exit 4
+
+            if ($null -ne $stopEvent) {
+                [System.IO.File]::WriteAllText($ResultPath, ("cancelled|{0}|{1}" -f $cancelExit, $cancelOutput))
+                if ($null -ne $scanJob) { Remove-Job -Job $scanJob -Force -ErrorAction SilentlyContinue }
+                exit 4
+            }
+
+            # If the scan finished just before the cancel command arrived, report completion
+            # instead of claiming it was cancelled. Otherwise, failure to observe Event 1002
+            # means the application cannot truthfully confirm that Defender stopped.
+            $completedEvent = Get-WinEvent -FilterHashtable @{
+                LogName = "Microsoft-Windows-Windows Defender/Operational"
+                Id = 1001
+                StartTime = $started
+            } -MaxEvents 1 -ErrorAction SilentlyContinue
+            $latestStatus = Get-MpComputerStatus -ErrorAction SilentlyContinue
+            $latestFullScanEnd = $null
+            if ($null -ne $latestStatus) { $latestFullScanEnd = $latestStatus.FullScanEndTime }
+            $scanCompleted = ($null -ne $completedEvent) -or
+                ($null -ne $latestFullScanEnd -and [datetime]$latestFullScanEnd -ge $started)
+            if ($scanCompleted) {
+                $threats = @(Get-WinEvent -FilterHashtable @{
+                    LogName = "Microsoft-Windows-Windows Defender/Operational"
+                    Id = 1116
+                    StartTime = $started
+                } -ErrorAction SilentlyContinue).Count
+                [System.IO.File]::WriteAllText($ResultPath, ("completed|{0}" -f $threats))
+                if ($null -ne $scanJob) { Remove-Job -Job $scanJob -Force -ErrorAction SilentlyContinue }
+                exit 0
+            }
+
+            throw ("Đã gửi lệnh hủy Microsoft Defender nhưng không nhận được sự kiện xác nhận dừng (1002). Mã lệnh: {0}. {1}" -f $cancelExit, $cancelOutput)
         }
 
         $completed = Get-WinEvent -FilterHashtable @{
