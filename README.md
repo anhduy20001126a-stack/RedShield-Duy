@@ -4,6 +4,10 @@
 
 KHÁNG SINH VIRUS 4.6.0 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
 
+## Kiến trúc và phạm vi kỹ thuật
+
+Xem [ARCHITECTURE_AND_SECURITY_SCOPE_VI.md](ARCHITECTURE_AND_SECURITY_SCOPE_VI.md) để biết cấu trúc WPF/.NET 10, C# Windows services, Go Office Engine, luồng Microsoft Defender, phạm vi tài liệu được hỗ trợ và giới hạn rà soát.
+
 ## Điểm mới trong 4.6.0
 
 - **Giao diện gần vuông, thích ứng:** mặc định 820 × 820 px; tự thu theo vùng làm việc Windows, có thể thay đổi kích thước và chuyển số cột theo chiều rộng thực tế.
@@ -12,6 +16,7 @@ KHÁNG SINH VIRUS 4.6.0 tập trung vào hai nhóm công việc thực tế trê
 - **Premium Dark:** nền Navy/Black, Violet cho thao tác, Teal cho điểm nhấn bảo mật; giảm bóng và chuyển động nền để ưu tiên hiệu năng.
 - **Cài đặt:** đổi tên trang cập nhật hiện hữu thành Cài đặt, giữ nguyên quy trình kiểm tra GitHub Releases, xác minh SHA-256 và yêu cầu UAC.
 - **Giữ nguyên các trang và nghiệp vụ:** Bảo mật Windows, Công cụ bảo vệ, Office, Khu cách ly, Nhật ký và Help vẫn dùng lại dịch vụ hiện có.
+- **Giới hạn crawler Office minh bạch:** rà soát tối đa 250.000 tài liệu mỗi lượt; bỏ qua thư mục hệ điều hành/reparse point và tệp lớn hơn 250 MB. Nếu đạt ngưỡng, Dashboard/kết quả ghi rõ phạm vi Office chỉ là một phần.
 
 ### Phạm vi trạng thái bảo mật
 - Trạng thái Defender, Real-time Protection, Tamper Protection, Controlled Folder Access, phiên bản chữ ký và Windows Firewall được đọc từ Windows Security; khi không đọc được sẽ hiển thị Không xác định/Cần kiểm tra.
