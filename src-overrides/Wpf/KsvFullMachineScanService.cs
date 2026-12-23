@@ -253,9 +253,7 @@ finally {
                 : string.Empty;
 
             if (result.StartsWith("cancelled|", StringComparison.OrdinalIgnoreCase))
-                throw new OperationCanceledException("Người dùng đã yêu cầu dừng Microsoft Defender Full Scan.", cancellationToken);
-            if (cancellationToken.IsCancellationRequested && cancelSignalSent)
-                throw new OperationCanceledException(cancellationToken);
+                throw new OperationCanceledException("Microsoft Defender đã xác nhận dừng Full Scan.", cancellationToken);
             if (process.ExitCode == 0 && result.StartsWith("completed|", StringComparison.OrdinalIgnoreCase))
                 return result;
             if (result.StartsWith("error|", StringComparison.OrdinalIgnoreCase))
