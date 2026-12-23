@@ -47,8 +47,22 @@ if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -n
     throw 'Sidebar D glyph column must preserve its balanced alignment with the product name.'
 }
 $navLabels = @($mainDocument.SelectNodes("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']//*[local-name()='TextBlock' and @*[local-name()='Grid.Column']='1']"))
-if ($navLabels.Count -lt 8 -or @($navLabels | Where-Object { $_.GetAttribute('FontSize') -ne '9' -or $_.GetAttribute('TextTrimming') -ne 'None' }).Count -gt 0) {
-    throw 'Sidebar navigation labels must use compact readable typography without ellipsis clipping.'
+if ($navLabels.Count -lt 8 -or @($navLabels | Where-Object { $_.GetAttribute('FontSize') -ne '10' -or $_.GetAttribute('MaxWidth') -ne '110' -or $_.GetAttribute('TextTrimming') -ne 'None' }).Count -gt 0) {
+    throw 'Sidebar navigation labels must use readable 10px typography without ellipsis clipping.'
+}
+$headerLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='HeaderSectionLabel']")
+$headerTitle = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='HeaderPageTitle']")
+if ($null -eq $headerLabel -or $headerLabel.GetAttribute('FontSize') -ne '9' -or
+    $null -eq $headerTitle -or $headerTitle.GetAttribute('FontSize') -ne '16' -or
+    $headerTitle.GetAttribute('TextTrimming') -ne 'None') {
+    throw 'The shared page title must remain visible and readable in the compact top header.'
+}
+$headerGrid = $headerLabel.ParentNode.ParentNode
+$headerActions = $headerGrid.SelectSingleNode("./*[local-name()='StackPanel' and @*[local-name()='Grid.Column']='1']")
+if ($null -eq $headerActions -or
+    $null -ne $headerActions.SelectSingleNode("./*[local-name()='Button' and @Click='GoSecurity_Click']") -or
+    $null -ne $headerActions.SelectSingleNode("./*[local-name()='Button' and @Tag='Help']")) {
+    throw 'The top header must not duplicate sidebar destinations and crowd out the active page title.'
 }
 $authorCredits = @($mainDocument.SelectNodes("//*[local-name()='TextBlock' and contains(@Text,'Tác giả: Nguyễn Anh Duy')]"))
 if ($authorCredits.Count -ne 1 -or $main.Contains('TÁC GIẢ: NGUYỄN ANH DUY') -or $mainCode.Contains('Tác giả: Nguyễn Anh Duy')) {
