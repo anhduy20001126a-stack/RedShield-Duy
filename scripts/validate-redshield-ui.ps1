@@ -207,6 +207,22 @@ if (-not $premiumScript.Contains('$Version = ''4.6.0''') -or
     -not $premiumScript.Contains('Window_SizeChanged')) {
     throw 'The 4.6.0 responsive square UI transformation is incomplete.'
 }
+if (-not $premiumScript.Contains("$sidebarHeaderColumns.ChildNodes[0].SetAttribute('Width','44')") -or
+    -not $premiumScript.Contains("$root.SetAttribute('Width','820')") -or
+    -not $premiumScript.Contains("$root.SetAttribute('Height','820')") -or
+    -not $premiumUx.Contains('dashboardModes.Columns = width < 740 ? 1 : 3;')) {
+    throw 'Square window sizing, brand-grid alignment or responsive dashboard columns are incomplete.'
+}
+[xml]$dashboardDocument = $dashboard
+$dashboardTitle = $dashboardDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Tổng quan bảo mật']")
+$dashboardHeroStatus = $dashboardDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ProtectionStatusText']")
+$dashboardScanNow = $dashboardDocument.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='DashboardScanStartButton']")
+if ($null -eq $dashboardTitle -or [double]$dashboardTitle.GetAttribute('FontSize') -lt 20 -or
+    $null -eq $dashboardHeroStatus -or [double]$dashboardHeroStatus.GetAttribute('FontSize') -lt 18 -or
+    $null -eq $dashboardScanNow -or [double]$dashboardScanNow.GetAttribute('MinHeight') -lt 44 -or
+    -not $dashboard.Contains('FontSize="10"') -or -not $dashboard.Contains('FontSize="11"')) {
+    throw 'Dashboard typography and primary scan action do not meet the minimum readability hierarchy.'
+}
 foreach ($required in @('DashboardScanQuickOption','DashboardScanFullOption','DashboardScanCustomOption',
     'DashboardScanStartButton','DashboardScanStopButton','DashboardProtectionMessage','DashboardSecuritySummaryText',
     'DashboardCurrentVersionText','DashboardUpdateSummaryText','DashboardElapsedText','QUÉT NGAY')) {
