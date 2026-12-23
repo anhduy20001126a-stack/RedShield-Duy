@@ -147,7 +147,7 @@ public partial class MainWindow
                 $"Tài liệu Office đã kiểm tra cấu trúc: {officeResult.Scanned:N0}.\n" +
                 $"Tài liệu có thành phần macro/ActiveX/OLE: {officeResult.Findings.Count:N0}.\n";
             if (officeResult.EnumerationLimitReached)
-                resultMessage += $"\\nLƯU Ý: Đã chạm giới hạn rà soát Office {officeResult.EnumerationLimit:N0} tài liệu. Kết quả Office chỉ bao gồm phần đã thu thập; các tài liệu ngoài giới hạn chưa được rà soát bởi Office Engine.";
+                resultMessage += $"\nLƯU Ý: Đã chạm giới hạn rà soát Office {officeResult.EnumerationLimit:N0} tài liệu. Kết quả Office chỉ bao gồm phần đã thu thập; các tài liệu ngoài giới hạn chưa được rà soát bởi Office Engine.";
 
             if (userAcceptedCleanup)
             {
