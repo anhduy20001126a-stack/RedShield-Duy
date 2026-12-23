@@ -92,14 +92,18 @@ public partial class MainWindow
             if (FindName("DashboardProgressText") is TextBlock dashboardProgress)
                 dashboardProgress.Text = message;
         });
+        Task<string>? defenderTask = null;
+        Task<KsvOfficeScanEnvelope>? officeTask = null;
 
         try
         {
             progress.Report("Đang khởi chạy Microsoft Defender Full Scan…");
 
-            var defenderTask = _ksvFullMachineScanService.RunDefenderFullScanAsync(progress, scanToken);
-            var officeTask = _ksvFullMachineScanService.ScanOfficeFilesAsync(progress, scanToken);
+            defenderTask = _ksvFullMachineScanService.RunDefenderFullScanAsync(progress, scanToken);
+            officeTask = _ksvFullMachineScanService.ScanOfficeFilesAsync(progress, scanToken);
             await Task.WhenAll(defenderTask, officeTask);
+            CancelScanButton.IsEnabled = false;
+            DashboardScanStopButton.IsEnabled = false;
 
             var defenderResult = await defenderTask;
             var officeResult = await officeTask;
@@ -188,15 +192,25 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (scanCancellation.IsCancellationRequested)
         {
-            const string summary = "Microsoft Defender đã xác nhận dừng Full Scan qua nhật ký Windows Defender (sự kiện 1002). Tiến trình rà soát Office cũng đã dừng.";
-            ScanStatus.Text = DashboardStatus.Text = "ĐÃ DỪNG QUÉT";
-            ScanTargetText.Text = "Lượt quét toàn bộ máy đã được dừng.";
+            var defenderCompletedBeforeStop = defenderTask is { Status: TaskStatus.RanToCompletion } &&
+                (await defenderTask).StartsWith("completed|", StringComparison.OrdinalIgnoreCase);
+            var summary = defenderCompletedBeforeStop
+                ? "Microsoft Defender đã hoàn tất Full Scan trước khi nhận yêu cầu dừng; tiến trình rà soát Office đã dừng theo yêu cầu."
+                : "Microsoft Defender đã xác nhận dừng Full Scan qua nhật ký Windows Defender (sự kiện 1002). Tiến trình rà soát Office cũng đã dừng.";
+            ScanStatus.Text = DashboardStatus.Text = defenderCompletedBeforeStop
+                ? "DEFENDER ĐÃ HOÀN TẤT · OFFICE ĐÃ DỪNG"
+                : "ĐÃ DỪNG QUÉT";
+            ScanTargetText.Text = summary;
             ScanProgressText.Text = summary;
             ScanResultSummaryText.Text = summary;
             ScanProgress.IsIndeterminate = false;
             ScanProgress.Value = 0;
-            ScanExitCodeText.Text = "Đã hủy theo yêu cầu";
-            ScanProtectionText.Text = "Defender xác nhận dừng · sự kiện 1002";
+            ScanExitCodeText.Text = defenderCompletedBeforeStop
+                ? "Defender hoàn tất trước khi dừng"
+                : "Đã hủy theo yêu cầu";
+            ScanProtectionText.Text = defenderCompletedBeforeStop
+                ? "Microsoft Defender · Full Scan hoàn tất"
+                : "Defender xác nhận dừng · sự kiện 1002";
             AddLog(summary);
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
