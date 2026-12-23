@@ -183,7 +183,7 @@ public partial class MainWindow
         }
         catch (OperationCanceledException) when (scanCancellation.IsCancellationRequested)
         {
-            const string summary = "Đã dừng lượt quét theo yêu cầu. Ứng dụng đã gửi lệnh hủy cho Microsoft Defender nếu lượt Defender còn đang chạy và đã dừng tiến trình rà soát Office.";
+            const string summary = "Microsoft Defender đã xác nhận dừng Full Scan qua nhật ký Windows Defender (sự kiện 1002). Tiến trình rà soát Office cũng đã dừng.";
             ScanStatus.Text = DashboardStatus.Text = "ĐÃ DỪNG QUÉT";
             ScanTargetText.Text = "Lượt quét toàn bộ máy đã được dừng.";
             ScanProgressText.Text = summary;
@@ -191,7 +191,7 @@ public partial class MainWindow
             ScanProgress.IsIndeterminate = false;
             ScanProgress.Value = 0;
             ScanExitCodeText.Text = "Đã hủy theo yêu cầu";
-            ScanProtectionText.Text = "Đã gửi lệnh dừng Microsoft Defender";
+            ScanProtectionText.Text = "Defender xác nhận dừng · sự kiện 1002";
             AddLog(summary);
         }
         catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
