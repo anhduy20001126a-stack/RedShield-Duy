@@ -119,8 +119,19 @@ public sealed class DefenderService
             RedirectStandardError = isElevated
         };
 
-        using var cancel = Process.Start(start)
-            ?? throw new InvalidOperationException("Windows không khởi chạy được lệnh dừng Microsoft Defender.");
+        Process cancelProcess;
+        try
+        {
+            cancelProcess = Process.Start(start)
+                ?? throw new InvalidOperationException("Windows không khởi chạy được lệnh dừng Microsoft Defender.");
+        }
+        catch (System.ComponentModel.Win32Exception ex) when (ex.NativeErrorCode == 1223)
+        {
+            throw new InvalidOperationException(
+                "Bạn đã từ chối quyền quản trị. Microsoft Defender chưa xác nhận dừng; hãy kiểm tra Windows Security.",
+                ex);
+        }
+        using var cancel = cancelProcess;
 
         Task<string>? stdout = isElevated ? cancel.StandardOutput.ReadToEndAsync() : null;
         Task<string>? stderr = isElevated ? cancel.StandardError.ReadToEndAsync() : null;
