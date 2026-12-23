@@ -78,7 +78,8 @@ public sealed class KsvFullMachineScanService
 
     public async Task<string> RunDefenderFullScanAsync(IProgress<string>? progress, CancellationToken cancellationToken)
     {
-        cancellationToken.ThrowIfCancellationRequested();
+        if (cancellationToken.IsCancellationRequested)
+            throw new InvalidOperationException("Yêu cầu dừng đến trước khi helper Defender được khởi chạy; chưa có lượt Defender nào bắt đầu.");
 
         var tempRoot = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "KhangSinhVirus");
         Directory.CreateDirectory(tempRoot);
@@ -207,7 +208,11 @@ finally {
 
         try
         {
-            await File.WriteAllTextAsync(scriptPath, script, cancellationToken);
+            // Finish writing the tiny helper atomically; check cancellation before launching it.
+            await File.WriteAllTextAsync(scriptPath, script, CancellationToken.None);
+            if (cancellationToken.IsCancellationRequested)
+                throw new InvalidOperationException("Yêu cầu dừng đến trước khi helper Defender được khởi chạy; chưa có lượt Defender nào bắt đầu.");
+
             var start = new ProcessStartInfo
             {
                 FileName = "powershell.exe",
