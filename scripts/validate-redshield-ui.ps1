@@ -208,9 +208,9 @@ if (-not $premiumScript.Contains('$Version = ''4.6.0''') -or
     -not $premiumScript.Contains('Window_SizeChanged')) {
     throw 'The 4.6.0 responsive square UI transformation is incomplete.'
 }
-if (-not $premiumScript.Contains("$sidebarHeaderColumns.ChildNodes[0].SetAttribute('Width','44')") -or
-    -not $premiumScript.Contains("$root.SetAttribute('Width','820')") -or
-    -not $premiumScript.Contains("$root.SetAttribute('Height','820')") -or
+if (-not $premiumScript.Contains('$sidebarHeaderColumns.ChildNodes[0].SetAttribute(''Width'',''44'')') -or
+    -not $premiumScript.Contains('$root.SetAttribute(''Width'',''820'')') -or
+    -not $premiumScript.Contains('$root.SetAttribute(''Height'',''820'')') -or
     -not $premiumUx.Contains('dashboardModes.Columns = width < 740 ? 1 : 3;')) {
     throw 'Square window sizing, brand-grid alignment or responsive dashboard columns are incomplete.'
 }
