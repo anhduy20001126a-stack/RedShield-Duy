@@ -34,6 +34,8 @@ public sealed class KsvOfficeScanEnvelope
 {
     public int Scanned { get; set; }
     public List<KsvOfficeFinding> Findings { get; set; } = new();
+    public bool EnumerationLimitReached { get; set; }
+    public int EnumerationLimit { get; set; }
 }
 
 public sealed class KsvOfficeCleanSummary
@@ -59,6 +61,9 @@ public sealed class KsvOfficeCleanEnvelope
 /// </summary>
 public sealed class KsvFullMachineScanService
 {
+    private const int MaxOfficeFilesPerRun = 250_000;
+    private sealed record OfficeEnumerationResult(List<string> Files, bool LimitReached);
+
     private static readonly HashSet<string> OfficeExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
         ".docm", ".dotm", ".docx", ".xlsx", ".xlsm", ".xltm",
@@ -271,12 +276,19 @@ finally {
     public async Task<KsvOfficeScanEnvelope> ScanOfficeFilesAsync(
         IProgress<string>? progress, CancellationToken cancellationToken)
     {
-        var files = await Task.Run(() => EnumerateOfficeFiles(progress, cancellationToken), cancellationToken);
-        progress?.Report($"Đã tìm thấy {files.Count:N0} tài liệu Office được hỗ trợ. Đang kiểm tra thành phần macro…");
-        if (files.Count == 0)
-            return new KsvOfficeScanEnvelope();
+        var enumeration = await Task.Run(
+            () => EnumerateOfficeFiles(progress, cancellationToken), cancellationToken);
+        var files = enumeration.Files;
+        progress?.Report(enumeration.LimitReached
+            ? $"Đã thu thập {files.Count:N0} tài liệu Office; chạm giới hạn an toàn {MaxOfficeFilesPerRun:N0}. Đang kiểm tra phạm vi đã thu thập…"
+            : $"Đã tìm thấy {files.Count:N0} tài liệu Office được hỗ trợ. Đang kiểm tra thành phần macro…");
 
-        return await RunOfficeEngineAsync<KsvOfficeScanEnvelope>("ksv-office-scan", files, cancellationToken);
+        var envelope = files.Count == 0
+            ? new KsvOfficeScanEnvelope()
+            : await RunOfficeEngineAsync<KsvOfficeScanEnvelope>("ksv-office-scan", files, cancellationToken);
+        envelope.EnumerationLimitReached = enumeration.LimitReached;
+        envelope.EnumerationLimit = MaxOfficeFilesPerRun;
+        return envelope;
     }
 
     public async Task<KsvOfficeCleanEnvelope> CreateVerifiedCleanCopiesAsync(
@@ -289,9 +301,10 @@ finally {
         return await RunOfficeEngineAsync<KsvOfficeCleanEnvelope>("ksv-office-clean", unique, cancellationToken);
     }
 
-    private static List<string> EnumerateOfficeFiles(IProgress<string>? progress, CancellationToken token)
+    private static OfficeEnumerationResult EnumerateOfficeFiles(IProgress<string>? progress, CancellationToken token)
     {
-        var result = new List<string>();
+        var result = new List<string>(capacity: 4096);
+        var limitReached = false;
         var drives = DriveInfo.GetDrives()
             .Where(d => d.IsReady && (d.DriveType == DriveType.Fixed || d.DriveType == DriveType.Removable))
             .ToList();
@@ -303,7 +316,7 @@ finally {
             var pending = new Stack<string>();
             pending.Push(drive.RootDirectory.FullName);
 
-            while (pending.Count > 0)
+            while (pending.Count > 0 && !limitReached)
             {
                 token.ThrowIfCancellationRequested();
                 var current = pending.Pop();
@@ -325,11 +338,20 @@ finally {
                             if (!info.Exists || info.Length <= 0 || info.Length > 250L * 1024 * 1024)
                                 continue;
 
+                            if (result.Count >= MaxOfficeFilesPerRun)
+                            {
+                                limitReached = true;
+                                break;
+                            }
+
                             result.Add(file);
                         }
                         catch (IOException) { }
                         catch (UnauthorizedAccessException) { }
                     }
+
+                    if (limitReached)
+                        break;
 
                     foreach (var directory in Directory.EnumerateDirectories(current))
                     {
@@ -349,9 +371,12 @@ finally {
                 catch (IOException) { }
                 catch (UnauthorizedAccessException) { }
             }
+
+            if (limitReached)
+                break;
         }
 
-        return result;
+        return new OfficeEnumerationResult(result, limitReached);
     }
 
     private static bool ShouldSkipDirectory(string path, string driveRoot)
