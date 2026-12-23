@@ -111,15 +111,18 @@ $sidebar = $appShell.SelectSingleNode("./*[local-name()='Border' and @Grid.Colum
 $sidebarGrid = $sidebar.SelectSingleNode("./*[local-name()='Grid']")
 if ($null -eq $sidebarGrid) { throw 'Sidebar content grid is missing.' }
 $sidebarGrid.SetAttribute('Margin','12,14,8,12')
-$sidebarColumns = $sidebarGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']")
-if ($null -ne $sidebarColumns -and $sidebarColumns.ChildNodes.Count -ge 2) {
-    $sidebarColumns.ChildNodes[0].SetAttribute('Width','44')
-}
 $sidebarLogo = $sidebarGrid.SelectSingleNode(".//*[local-name()='Border' and @Width='68' and @Height='32']")
-if ($null -ne $sidebarLogo) {
-    $sidebarLogo.SetAttribute('Width','38')
-    $sidebarLogo.SetAttribute('Height','36')
+if ($null -eq $sidebarLogo) { throw 'Sidebar D mark host is missing.' }
+$sidebarLogo.SetAttribute('Width','38')
+$sidebarLogo.SetAttribute('Height','36')
+
+# The logo and product name share a nested header Grid; adjust that Grid, not the outer sidebar layout.
+$sidebarHeaderGrid = $sidebarLogo.ParentNode
+$sidebarHeaderColumns = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']")
+if ($null -eq $sidebarHeaderColumns -or $sidebarHeaderColumns.ChildNodes.Count -lt 2) {
+    throw 'Sidebar logo/product-name column definitions are missing.'
 }
+$sidebarHeaderColumns.ChildNodes[0].SetAttribute('Width','44')
 foreach ($brandLabel in $sidebarGrid.SelectNodes(".//*[local-name()='TextBlock' and (@Text='KHÁNG SINH' or @Text='VIRUS')]")) {
     $brandLabel.SetAttribute('FontSize','9.5')
     $brandLabel.SetAttribute('FontWeight','SemiBold')
