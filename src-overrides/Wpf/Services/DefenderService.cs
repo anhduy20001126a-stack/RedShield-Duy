@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Security.Principal;
 
 namespace RedShield.Desktop.Services;
 
@@ -96,6 +97,60 @@ public sealed class DefenderService
         return new DefenderScanReport(false, results, DateTime.UtcNow - started);
     }
 
+    private static async Task RequestOfficialScanCancellationAsync(string exe)
+    {
+        bool isElevated;
+        using (var identity = WindowsIdentity.GetCurrent())
+        {
+            var principal = new WindowsPrincipal(identity);
+            isElevated = principal.IsInRole(WindowsBuiltInRole.Administrator);
+        }
+
+        var start = new ProcessStartInfo
+        {
+            FileName = exe,
+            Arguments = "-Scan -Cancel",
+            WorkingDirectory = Path.GetDirectoryName(exe) ?? AppContext.BaseDirectory,
+            UseShellExecute = !isElevated,
+            Verb = isElevated ? string.Empty : "runas",
+            CreateNoWindow = true,
+            WindowStyle = ProcessWindowStyle.Hidden,
+            RedirectStandardOutput = isElevated,
+            RedirectStandardError = isElevated
+        };
+
+        using var cancel = Process.Start(start)
+            ?? throw new InvalidOperationException("Windows không khởi chạy được lệnh dừng Microsoft Defender.");
+
+        Task<string>? stdout = isElevated ? cancel.StandardOutput.ReadToEndAsync() : null;
+        Task<string>? stderr = isElevated ? cancel.StandardError.ReadToEndAsync() : null;
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(30));
+        try
+        {
+            await cancel.WaitForExitAsync(timeout.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            try { if (!cancel.HasExited) cancel.Kill(entireProcessTree: true); }
+            catch (InvalidOperationException) { }
+            throw new TimeoutException("Microsoft Defender không phản hồi lệnh dừng trong 30 giây.");
+        }
+
+        var output = string.Empty;
+        if (stdout is not null && stderr is not null)
+            output = string.Join(Environment.NewLine,
+                new[] { await stdout, await stderr }.Where(x => !string.IsNullOrWhiteSpace(x)));
+
+        if (cancel.ExitCode != 0)
+        {
+            var detail = string.IsNullOrWhiteSpace(output)
+                ? "MpCmdRun trả mã " + cancel.ExitCode + "."
+                : output.Trim();
+            throw new InvalidOperationException(
+                "Microsoft Defender không chấp nhận yêu cầu dừng. " + detail);
+        }
+    }
+
     private static async Task<DefenderItemResult> RunOneAsync(
         string exe, string? target, string scanType, CancellationToken cancellationToken, bool disableRemediation = false)
     {
@@ -132,19 +187,46 @@ public sealed class DefenderService
         }
         catch (OperationCanceledException)
         {
+            if (scanType is "1" or "2")
+            {
+                // MpCmdRun documents -Scan -Cancel for active quick/full scans.
+                // Run elevated when the desktop process is not already elevated.
+                await RequestOfficialScanCancellationAsync(exe);
+
+                using var stopWait = new CancellationTokenSource(TimeSpan.FromSeconds(25));
+                try
+                {
+                    await process.WaitForExitAsync(stopWait.Token);
+                }
+                catch (OperationCanceledException)
+                {
+                    try { if (!process.HasExited) process.Kill(entireProcessTree: true); }
+                    catch (InvalidOperationException) { }
+                    catch (System.ComponentModel.Win32Exception) { }
+                    await process.WaitForExitAsync(CancellationToken.None);
+                }
+
+                try { await Task.WhenAll(stdoutTask, stderrTask); }
+                catch (IOException) { }
+                throw;
+            }
+
+            // Microsoft documents -Cancel for quick/full scans, not custom path scans.
+            // Stop the current client process, but never claim the Defender service confirmed a stop.
             try
             {
                 if (!process.HasExited) process.Kill(entireProcessTree: true);
             }
             catch (InvalidOperationException) { }
             catch (System.ComponentModel.Win32Exception) { }
-
             try { await process.WaitForExitAsync(CancellationToken.None); }
             catch (InvalidOperationException) { }
-
             try { await Task.WhenAll(stdoutTask, stderrTask); }
             catch (IOException) { }
-            throw;
+
+            throw new InvalidOperationException(
+                "Đã kết thúc tiến trình quét tệp do ứng dụng khởi chạy, nhưng Microsoft Defender không cung cấp xác nhận hủy cho custom scan qua MpCmdRun. Hãy mở Windows Security để xác nhận trạng thái quét.",
+                new OperationCanceledException(cancellationToken));
         }
 
         var stdout = await stdoutTask;
