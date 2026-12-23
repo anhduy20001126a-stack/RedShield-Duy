@@ -223,7 +223,6 @@ finally {
             using var process = Process.Start(start)
                 ?? throw new InvalidOperationException("Không thể khởi chạy Microsoft Defender Full Scan.");
 
-            var cancelSignalSent = false;
             while (!process.HasExited && !cancellationToken.IsCancellationRequested)
             {
                 progress?.Report("Microsoft Defender đang quét toàn bộ máy. Bấm DỪNG để hủy lượt quét.");
@@ -234,7 +233,6 @@ finally {
             if (cancellationToken.IsCancellationRequested && !process.HasExited)
             {
                 await File.WriteAllTextAsync(cancelPath, "cancel");
-                cancelSignalSent = true;
                 using var stopTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(45));
                 try
                 {
