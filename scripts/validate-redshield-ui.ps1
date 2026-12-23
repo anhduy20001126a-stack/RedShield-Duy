@@ -363,6 +363,12 @@ if (-not $ksvScanService.Contains('Id = 1002') -or
     -not $ksvScanUi.Contains('Defender xác nhận dừng · sự kiện 1002')) {
     throw 'Full-machine scan must only report stopped after Defender Event 1002 confirmation.'
 }
+if (-not $ksvScanService.Contains('MaxOfficeFilesPerRun = 250_000') -or
+    -not $ksvScanService.Contains('EnumerationLimitReached') -or
+    -not $ksvScanUi.Contains('officeResult.EnumerationLimitReached') -or
+    -not $ksvScanUi.Contains('kết quả Office chỉ là một phần')) {
+    throw 'Office crawler must be bounded and clearly disclose partial coverage when its limit is reached.'
+}
 if (-not $ksvShield.Contains('ScaleTransform') -or
     -not $ksvShield.Contains('RotateTransform') -or
     -not $ksvShield.Contains('DispatcherTimer') -or
