@@ -132,12 +132,12 @@ foreach ($brandLabel in $sidebarGrid.SelectNodes(".//*[local-name()='TextBlock' 
 $sidebarNav = $mainXml.SelectSingleNode("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']")
 foreach ($navButton in $sidebarNav.SelectNodes(".//*[local-name()='Button']")) {
     $navButton.SetAttribute('Padding','6,4')
-    $navButton.SetAttribute('MinHeight','37')
+    $navButton.SetAttribute('MinHeight','39')
     foreach ($navLabel in $navButton.SelectNodes(".//*[local-name()='TextBlock' and @Grid.Column='1']")) {
-        $navLabel.SetAttribute('FontSize','9')
+        $navLabel.SetAttribute('FontSize','10')
         $navLabel.SetAttribute('TextWrapping','NoWrap')
         $navLabel.SetAttribute('TextTrimming','None')
-        $navLabel.SetAttribute('MaxWidth','98')
+        $navLabel.SetAttribute('MaxWidth','110')
     }
 }
 
@@ -147,6 +147,23 @@ $headerTitle = $mainXml.SelectSingleNode("//*[local-name()='TextBlock' and @Text
 if ($null -eq $headerSection -or $null -eq $headerTitle) { throw 'Shared page header labels were not found.' }
 $headerSection.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','HeaderSectionLabel')
 $headerTitle.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','HeaderPageTitle')
+$headerGrid = $headerSection.ParentNode.ParentNode
+$headerGrid.SetAttribute('Margin','22,0,22,0')
+$headerLeftStack = $headerSection.ParentNode
+$headerSection.SetAttribute('FontSize','9')
+$headerSection.SetAttribute('TextWrapping','NoWrap')
+$headerTitle.SetAttribute('FontSize','16')
+$headerTitle.SetAttribute('TextWrapping','NoWrap')
+$headerTitle.SetAttribute('TextTrimming','None')
+$headerActions = $headerGrid.SelectSingleNode("./*[local-name()='StackPanel' and @*[local-name()='Grid.Column']='1']")
+if ($null -eq $headerActions) { throw 'Shared header action stack is missing.' }
+# The security and Help destinations already exist in the sidebar; remove duplicate top-row shortcuts
+# so the active page title has enough horizontal space at 820x820 and on smaller displays.
+foreach ($button in @($headerActions.SelectNodes("./*[local-name()='Button']"))) {
+    if ($button.GetAttribute('Click') -eq 'GoSecurity_Click' -or $button.GetAttribute('Tag') -eq 'Help') {
+        [void]$headerActions.RemoveChild($button)
+    }
+}
 $settingsPage = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='LicensePage']")
 if ($null -eq $settingsPage) { throw 'The existing update page is missing.' }
 $settingsPage.SetAttribute('Name','http://schemas.microsoft.com/winfx/2006/xaml','SettingsPage')
