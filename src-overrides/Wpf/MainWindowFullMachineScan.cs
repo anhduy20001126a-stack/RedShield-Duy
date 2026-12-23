@@ -55,7 +55,7 @@ public partial class MainWindow
             return;
 
         var confirmation = DuyMessageBox.Show(this,
-            "Lượt kiểm tra kết hợp sẽ chạy Microsoft Defender Full Scan và rà soát cấu trúc tài liệu Office trên các ổ đĩa cố định/di động. Thời gian thực hiện phụ thuộc dung lượng dữ liệu và tốc độ ổ đĩa.\n\nSau khi hoàn tất, ứng dụng sẽ liệt kê tài liệu có VBA/XLM/ActiveX/OLE và hỏi riêng trước khi tạo bản sạch. Chỉ tệp VBA có bản sạch được xác minh mới đủ điều kiện xóa bản gốc; các tệp không hỗ trợ hoặc có rủi ro mất tính năng sẽ được giữ lại.",
+            "Lượt kiểm tra kết hợp sẽ chạy Microsoft Defender Full Scan và rà soát tài liệu Office Open XML được hỗ trợ trên các ổ cố định/di động. Phần Office bỏ qua thư mục hệ điều hành, reparse point và tệp lớn hơn 250 MB; giới hạn 250.000 tài liệu mỗi lượt để bảo vệ tài nguyên. Nếu chạm giới hạn, ứng dụng sẽ ghi rõ kết quả Office chỉ là một phần.\n\nSau khi hoàn tất, ứng dụng liệt kê tài liệu có VBA/XLM/ActiveX/OLE và hỏi riêng trước khi tạo bản sạch. Chỉ tệp VBA có bản sạch được xác minh mới đủ điều kiện xóa bản gốc; các tệp không hỗ trợ hoặc có rủi ro mất tính năng sẽ được giữ lại.",
             "XÁC NHẬN QUÉT TOÀN BỘ MÁY",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
@@ -142,6 +142,8 @@ public partial class MainWindow
                 $"Sự kiện phát hiện mới ghi nhận trong nhật ký Defender: {threatCount:N0}.\n" +
                 $"Tài liệu Office đã kiểm tra cấu trúc: {officeResult.Scanned:N0}.\n" +
                 $"Tài liệu có thành phần macro/ActiveX/OLE: {officeResult.Findings.Count:N0}.\n";
+            if (officeResult.EnumerationLimitReached)
+                resultMessage += $"\\nLƯU Ý: Đã chạm giới hạn rà soát Office {officeResult.EnumerationLimit:N0} tài liệu. Kết quả Office chỉ bao gồm phần đã thu thập; các tài liệu ngoài giới hạn chưa được rà soát bởi Office Engine.";
 
             if (userAcceptedCleanup)
             {
@@ -160,9 +162,12 @@ public partial class MainWindow
                 resultMessage += "\nKhông phát hiện thành phần macro đã biết trong tài liệu Office Open XML được hỗ trợ.";
             }
 
+            var officeCoverageNote = officeResult.EnumerationLimitReached
+                ? $" Office Engine chỉ rà soát một phần do đạt giới hạn {officeResult.EnumerationLimit:N0} tài liệu."
+                : string.Empty;
             var shortSummary = threatCount > 0
-                ? $"Đã hoàn tất. Defender ghi nhận {threatCount:N0} sự kiện phát hiện mới; hãy xem Lịch sử bảo vệ."
-                : $"Đã hoàn tất. Đã kiểm tra {officeResult.Scanned:N0} tài liệu Office; số mục có thành phần cần xem xét: {officeResult.Findings.Count:N0}.";
+                ? $"Đã hoàn tất. Defender ghi nhận {threatCount:N0} sự kiện phát hiện mới; hãy xem Lịch sử bảo vệ.{officeCoverageNote}"
+                : $"Đã hoàn tất. Đã kiểm tra {officeResult.Scanned:N0} tài liệu Office; số mục có thành phần cần xem xét: {officeResult.Findings.Count:N0}.{officeCoverageNote}";
 
             ScanStatus.Text = DashboardStatus.Text = threatCount > 0
                 ? "HOÀN TẤT · CÓ SỰ KIỆN CẦN XEM"
