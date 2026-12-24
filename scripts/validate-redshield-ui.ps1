@@ -43,8 +43,8 @@ if ($brandGlyphs.Count -ne 2 -or $main.Contains('DUY-Wordmark.png') -or $null -e
 }
 $sidebarHeaderGrid = $sidebarLogo.ParentNode
 $sidebarLogoColumn = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition']")
-if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -ne '76') {
-    throw 'Sidebar D glyph column must preserve the 76px brand lockup with sufficient text space at 820px.'
+if ($null -eq $sidebarLogoColumn -or $sidebarLogoColumn.GetAttribute('Width') -ne '54') {
+    throw 'Sidebar D glyph column must leave sufficient width for the KHÁNG SINH VIRUS wordmark on compact windows.'
 }
 $navLabels = @($mainDocument.SelectNodes("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']//*[local-name()='TextBlock' and @*[local-name()='Grid.Column']='1']"))
 if ($navLabels.Count -lt 8 -or @($navLabels | Where-Object { $_.GetAttribute('FontSize') -ne '10' -or $_.GetAttribute('MaxWidth') -ne '110' -or $_.GetAttribute('TextTrimming') -ne 'None' }).Count -gt 0) {
