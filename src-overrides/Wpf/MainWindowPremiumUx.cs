@@ -15,6 +15,156 @@ public partial class MainWindow
 {
     private bool _syncingDashboardScanModes;
     private bool _premiumDashboardReady;
+    private bool _applyingResponsiveLayout;
+    private double _currentDensityScale = double.NaN;
+    private readonly Dictionary<FrameworkElement, ResponsiveElementMetrics> _responsiveMetrics = new();
+
+    private sealed record ResponsiveElementMetrics(
+        double? FontSize,
+        Thickness Margin,
+        double? Width,
+        double? Height,
+        double? MinWidth,
+        double? MinHeight,
+        double? MaxWidth,
+        double? MaxHeight,
+        Thickness? Padding,
+        CornerRadius? CornerRadius);
+
+    private static double? FiniteDimension(double value) =>
+        double.IsFinite(value) && value >= 0 ? value : null;
+
+    private static Thickness ScaleThickness(Thickness value, double scale) =>
+        new(value.Left * scale, value.Top * scale, value.Right * scale, value.Bottom * scale);
+
+    private static CornerRadius ScaleCornerRadius(CornerRadius value, double scale) =>
+        new(value.TopLeft * scale, value.TopRight * scale,
+            value.BottomRight * scale, value.BottomLeft * scale);
+
+    private static double ScaleReadableFont(double baseSize, double density)
+    {
+        // Compact captions stay legible, while headings and body copy reduce together.
+        var minimum = baseSize >= 16 ? 11.5 : baseSize >= 10 ? 7.8 : 7.1;
+        return Math.Max(minimum, baseSize * density);
+    }
+
+    private static ResponsiveElementMetrics CaptureResponsiveMetrics(FrameworkElement element)
+    {
+        double? fontSize = element switch
+        {
+            TextBlock text => FiniteDimension(text.FontSize),
+            Control control => FiniteDimension(control.FontSize),
+            _ => null
+        };
+        Thickness? padding = element switch
+        {
+            Control control => control.Padding,
+            Border border => border.Padding,
+            _ => null
+        };
+        CornerRadius? radius = element is Border borderElement ? borderElement.CornerRadius : null;
+
+        return new ResponsiveElementMetrics(
+            fontSize,
+            element.Margin,
+            FiniteDimension(element.Width),
+            FiniteDimension(element.Height),
+            FiniteDimension(element.MinWidth),
+            FiniteDimension(element.MinHeight),
+            FiniteDimension(element.MaxWidth),
+            FiniteDimension(element.MaxHeight),
+            padding,
+            radius);
+    }
+
+    private void ApplyResponsiveDensity(double width, double height)
+    {
+        // Use the short side, so a non-square resize never leaves the narrow dimension crowded.
+        var shortSide = Math.Min(width, height);
+        var density = Math.Clamp(shortSide / 820.0, 0.72, 1.08);
+        if (double.IsFinite(_currentDensityScale) && Math.Abs(density - _currentDensityScale) < 0.012)
+            return;
+
+        _applyingResponsiveLayout = true;
+        try
+        {
+            foreach (var element in EnumerateResponsiveElements(this))
+            {
+                if (ReferenceEquals(element, this) ||
+                    ReferenceEquals(element, AppShell) ||
+                    ReferenceEquals(element, PageHost))
+                    continue;
+
+                if (!_responsiveMetrics.TryGetValue(element, out var metrics))
+                {
+                    metrics = CaptureResponsiveMetrics(element);
+                    _responsiveMetrics.Add(element, metrics);
+                }
+
+                if (metrics.FontSize is double fontSize)
+                {
+                    var scaledFont = ScaleReadableFont(fontSize, density);
+                    if (element is TextBlock text) text.FontSize = scaledFont;
+                    else if (element is Control control) control.FontSize = scaledFont;
+                }
+
+                element.Margin = ScaleThickness(metrics.Margin, density);
+                if (metrics.Width is double elementWidth) element.Width = Math.Max(0, elementWidth * density);
+                if (metrics.Height is double elementHeight) element.Height = Math.Max(0, elementHeight * density);
+                if (metrics.MinWidth is double minWidth) element.MinWidth = minWidth * density;
+                if (metrics.MinHeight is double minHeight) element.MinHeight = minHeight * density;
+                if (metrics.MaxWidth is double maxWidth) element.MaxWidth = maxWidth * density;
+                if (metrics.MaxHeight is double maxHeight) element.MaxHeight = maxHeight * density;
+
+                if (metrics.Padding is Thickness padding)
+                {
+                    var scaledPadding = ScaleThickness(padding, density);
+                    if (element is Control control) control.Padding = scaledPadding;
+                    else if (element is Border border) border.Padding = scaledPadding;
+                }
+
+                if (metrics.CornerRadius is CornerRadius cornerRadius && element is Border card)
+                    card.CornerRadius = ScaleCornerRadius(cornerRadius, density);
+            }
+        }
+        finally
+        {
+            _applyingResponsiveLayout = false;
+        }
+
+        _currentDensityScale = density;
+    }
+
+    private static IEnumerable<FrameworkElement> EnumerateResponsiveElements(DependencyObject root)
+    {
+        var seen = new HashSet<DependencyObject>();
+        var pending = new Stack<DependencyObject>();
+        pending.Push(root);
+
+        while (pending.Count > 0)
+        {
+            var current = pending.Pop();
+            if (!seen.Add(current))
+                continue;
+
+            if (current is FrameworkElement element)
+                yield return element;
+
+            var visualChildren = 0;
+            try { visualChildren = VisualTreeHelper.GetChildrenCount(current); }
+            catch (InvalidOperationException) { }
+
+            if (visualChildren > 0)
+            {
+                for (var index = visualChildren - 1; index >= 0; index--)
+                    pending.Push(VisualTreeHelper.GetChild(current, index));
+                continue;
+            }
+
+            foreach (var child in LogicalTreeHelper.GetChildren(current).OfType<DependencyObject>())
+                pending.Push(child);
+        }
+    }
 
     private void DashboardScanMode_Changed(object sender, RoutedEventArgs e)
     {
@@ -163,21 +313,30 @@ public partial class MainWindow
 
     private void ApplyResponsiveLayout()
     {
-        if (AppShell is null || PageHost is null || AppShell.ColumnDefinitions.Count < 2)
+        if (_applyingResponsiveLayout || AppShell is null || PageHost is null ||
+            AppShell.ColumnDefinitions.Count < 2)
             return;
 
         var width = ActualWidth > 0 ? ActualWidth : Width;
-        var sidebarWidth = width < 760 ? 176 : width < 900 ? 194 : 216;
+        var height = ActualHeight > 0 ? ActualHeight : Height;
+        if (width <= 0 || height <= 0)
+            return;
+
+        ApplyResponsiveDensity(width, height);
+
+        var sidebarWidth = width < 700 ? 156 : width < 760 ? 172 : width < 900 ? 194 : 216;
         AppShell.ColumnDefinitions[0].Width = new GridLength(sidebarWidth);
-        PageHost.Margin = width < 760
-            ? new Thickness(12, 10, 12, 10)
-            : width < 900
-                ? new Thickness(16, 14, 16, 14)
-                : new Thickness(22, 18, 22, 18);
+        PageHost.Margin = width < 700
+            ? new Thickness(8, 7, 8, 7)
+            : width < 760
+                ? new Thickness(10, 8, 10, 8)
+                : width < 900
+                    ? new Thickness(14, 12, 14, 12)
+                    : new Thickness(20, 16, 20, 16);
 
         var securityCards = FindVisualChildren<UniformGrid>(SecurityPage).FirstOrDefault();
         if (securityCards is not null)
-            securityCards.Columns = width < 780 ? 2 : 3;
+            securityCards.Columns = width < 700 ? 1 : width < 900 ? 2 : 3;
 
         var dashboardModes = FindVisualChildren<UniformGrid>(DashboardPage).FirstOrDefault(
             grid => grid.Name == "DashboardScanModePanel");
@@ -205,5 +364,9 @@ public partial class MainWindow
             SetWindowLong(handle, GwlStyle, style & ~WsMaximizeBox);
     }
 
-    private void Window_SizeChanged(object sender, SizeChangedEventArgs e) => ApplyResponsiveLayout();
+    private void Window_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (e.WidthChanged || e.HeightChanged)
+            ApplyResponsiveLayout();
+    }
 }
