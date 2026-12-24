@@ -402,6 +402,44 @@ public partial class MainWindow
             grid => grid.Name == "DashboardScanModePanel");
         if (dashboardModes is not null)
             dashboardModes.Columns = width < 740 ? 1 : 3;
+
+        // The scan-detail workspace uses the full content width for its three modes.
+        // Stack the secondary panels on compact and square laptop windows instead of
+        // squeezing progress text into a narrow side column.
+        if (ScanModePanel is not null)
+            ScanModePanel.Columns = width < 760 ? 1 : 3;
+
+        var scanSecondary = FindVisualChildren<Grid>(ScanPage)
+            .FirstOrDefault(grid => grid.Name == "ScanSecondaryGrid");
+        var scanProgressCard = FindVisualChildren<Border>(ScanPage)
+            .FirstOrDefault(border => border.Name == "ScanProgressCard");
+        var scanResultCard = FindVisualChildren<Border>(ScanPage)
+            .FirstOrDefault(border => border.Name == "ScanResultCard");
+        if (scanSecondary is not null && scanSecondary.ColumnDefinitions.Count >= 2 &&
+            scanSecondary.RowDefinitions.Count >= 2 &&
+            scanProgressCard is not null && scanResultCard is not null)
+        {
+            var stackPanels = width < 1040;
+            scanSecondary.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
+            scanSecondary.ColumnDefinitions[1].Width = stackPanels
+                ? new GridLength(0)
+                : new GridLength(0.8, GridUnitType.Star);
+            scanSecondary.RowDefinitions[0].Height = GridLength.Auto;
+            scanSecondary.RowDefinitions[1].Height = stackPanels
+                ? GridLength.Auto
+                : new GridLength(0);
+
+            Grid.SetColumn(scanProgressCard, 0);
+            Grid.SetRow(scanProgressCard, 0);
+            Grid.SetColumn(scanResultCard, stackPanels ? 0 : 1);
+            Grid.SetRow(scanResultCard, stackPanels ? 1 : 0);
+            scanProgressCard.Margin = stackPanels
+                ? new Thickness(0, 0, 0, 10)
+                : new Thickness(0, 0, 6, 0);
+            scanResultCard.Margin = stackPanels
+                ? new Thickness(0)
+                : new Thickness(6, 0, 0, 0);
+        }
     }
 
     private const int GwlStyle = -16;
