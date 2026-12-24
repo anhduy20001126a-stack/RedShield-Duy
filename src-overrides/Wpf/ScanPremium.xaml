@@ -54,7 +54,8 @@
             <Button x:Name="ScanStartButton" Style="{StaticResource PrimaryButton}"
                     Click="StartSelectedScanMode_Click" MinWidth="138"
                     MinHeight="46" Padding="16,10"
-                    AutomationProperties.AutomationId="ScanStartButton">
+                    AutomationProperties.AutomationId="ScanStartButton"
+                    AutomationProperties.Name="QUÉT NGAY">
               <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
                 <TextBlock Text="⛨" FontSize="15" Margin="0,0,7,0"/>
                 <TextBlock Text="QUÉT NGAY" FontSize="11" FontWeight="ExtraBold"/>
