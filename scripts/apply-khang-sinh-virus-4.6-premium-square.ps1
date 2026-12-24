@@ -8,7 +8,8 @@ $installerPath = '.\Installer\RedShield.iss'
 $buildPath = '.\build.ps1'
 
 foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$buildPath,
-    '.\src-overrides\Wpf\MainWindowPremiumUx.cs','.\src-overrides\Wpf\DashboardPremium.xaml')) {
+    '.\src-overrides\Wpf\MainWindowPremiumUx.cs','.\src-overrides\Wpf\DashboardPremium.xaml',
+    '.\src-overrides\Wpf\ScanPremium.xaml')) {
     if (-not (Test-Path $path)) { throw "Missing 4.6.1 source asset: $path" }
 }
 Copy-Item '.\src-overrides\Wpf\MainWindowPremiumUx.cs' '.\Wpf\' -Force
@@ -72,6 +73,23 @@ if ($null -ne $card) {
         }
     }
 }
+
+# Keep scrollbars discreet: narrow track, muted idle thumb, brighter only on interaction.
+$scrollBarStyle = $appXml.SelectSingleNode("//*[local-name()='Style' and @TargetType='{x:Type ScrollBar}']")
+if ($null -eq $scrollBarStyle) { throw 'Shared ScrollBar style is missing.' }
+foreach ($setter in $scrollBarStyle.SelectNodes("./*[local-name()='Setter']")) {
+    switch ($setter.GetAttribute('Property')) {
+        'Background' { $setter.SetAttribute('Value','#0D1728') }
+        'Foreground' { $setter.SetAttribute('Value','#62577C') }
+        'BorderBrush' { $setter.SetAttribute('Value','#25334A') }
+    }
+}
+$verticalThumb = $scrollBarStyle.SelectSingleNode(".//*[local-name()='Thumb']")
+if ($null -ne $verticalThumb) { $verticalThumb.SetAttribute('Opacity','0.78') }
+foreach ($setter in $scrollBarStyle.SelectNodes(".//*[local-name()='Trigger' and @*[local-name()='Property']='Orientation' and @*[local-name()='Value']='Vertical']/*[local-name()='Setter']")) {
+    if ($setter.GetAttribute('Property') -eq 'Width') { $setter.SetAttribute('Value','5') }
+}
+
 $appXml.Save((Resolve-Path $appPath))
 
 # Install the new dashboard while retaining the real Defender, Office and Windows Security pages.
@@ -84,6 +102,14 @@ $dashboardDoc = [System.Xml.XmlDocument]::new()
 $dashboardDoc.Load((Resolve-Path '.\src-overrides\Wpf\DashboardPremium.xaml'))
 $newDashboard = $mainXml.ImportNode($dashboardDoc.DocumentElement,$true)
 [void]$oldDashboard.ParentNode.ReplaceChild($newDashboard,$oldDashboard)
+
+# Replace the cramped legacy scan workspace with a full-width, readable layout.
+$oldScanPage = $mainXml.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='ScanPage']")
+if ($null -eq $oldScanPage) { throw 'ScanPage was not found.' }
+$scanDoc = [System.Xml.XmlDocument]::new()
+$scanDoc.Load((Resolve-Path '.\src-overrides\Wpf\ScanPremium.xaml'))
+$newScanPage = $mainXml.ImportNode($scanDoc.DocumentElement,$true)
+[void]$oldScanPage.ParentNode.ReplaceChild($newScanPage,$oldScanPage)
 
 # Default window is near-square (820x820), but shrinks to fit the current Windows work area.
 $root = $mainXml.DocumentElement
