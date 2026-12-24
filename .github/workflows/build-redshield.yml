@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.6.0 · Office Repair Windows x64
+name: Build KHÁNG SINH VIRUS 4.6.1 · Office Repair Windows x64
 
 on:
   push:
@@ -1185,6 +1185,8 @@ jobs:
             public static extern bool GetWindowRect(IntPtr hWnd, out RECT rect);
             [DllImport("user32.dll", EntryPoint="GetWindowLongW", SetLastError=true)]
             public static extern int GetWindowLong(IntPtr hWnd, int index);
+            [DllImport("user32.dll", SetLastError=true)]
+            public static extern bool SetWindowPos(IntPtr hWnd, IntPtr insertAfter, int x, int y, int width, int height, uint flags);
           }
           '@
           $rect = New-Object RedShieldWindowProbe+RECT
@@ -1237,7 +1239,7 @@ jobs:
           if ($mainHandle -eq [IntPtr]::Zero) { throw 'UI automation app did not create a main window handle.' }
           $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
           $windowTitle = $uiRoot.Current.Name
-          if ($windowTitle -notlike '*KHÁNG SINH VIRUS 4.6.0*' -or $windowTitle -match 'RED SHIELD|RedShield') {
+          if ($windowTitle -notlike '*KHÁNG SINH VIRUS 4.6.1*' -or $windowTitle -match 'RED SHIELD|RedShield') {
             throw "Installed application title still carries the legacy brand: $windowTitle"
           }
           $windowBounds = $uiRoot.Current.BoundingRectangle
@@ -1246,9 +1248,65 @@ jobs:
           }
           $squareRatio = $windowBounds.Width / $windowBounds.Height
           if ([math]::Abs($squareRatio - 1.0) -gt 0.12) {
-            throw ("The 4.6.0 window should be near-square. Actual bounds: {0:N0} x {1:N0}, ratio {2:N2}." -f $windowBounds.Width,$windowBounds.Height,$squareRatio)
+            throw ("The 4.6.1 window should be near-square. Actual bounds: {0:N0} x {1:N0}, ratio {2:N2}." -f $windowBounds.Width,$windowBounds.Height,$squareRatio)
           }
           Write-Host ("Near-square application window passed: {0:N0} x {1:N0}." -f $windowBounds.Width,$windowBounds.Height)
+
+          # Resize a live window and verify that WPF scales typography, then restores it from cached baselines.
+          $statusCondition = [System.Windows.Automation.PropertyCondition]::new(
+            [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'ProtectionStatusText')
+          $statusAtDefault = $uiRoot.FindFirst($treeScope, $statusCondition)
+          if ($null -eq $statusAtDefault) { throw 'Dashboard protection status text is missing for responsive-density testing.' }
+          $textPattern = $statusAtDefault.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+          $defaultFontSize = $textPattern.DocumentRange.GetAttributeValue([System.Windows.Automation.TextPattern]::FontSizeAttribute)
+          if ($defaultFontSize -isnot [double]) {
+            throw "UI Automation could not read the dashboard heading font size at default density: $defaultFontSize"
+          }
+          if (-not [RedShieldWindowProbe]::SetWindowPos($mainHandle,[IntPtr]::Zero,$rect.Left,$rect.Top,690,690,0x0014)) {
+            throw 'Could not resize KHÁNG SINH VIRUS to 690x690 for compact-layout testing.'
+          }
+          Start-Sleep -Milliseconds 900
+          $smallUiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $smallBounds = $smallUiRoot.Current.BoundingRectangle
+          $smallRatio = $smallBounds.Width / $smallBounds.Height
+          if ([math]::Abs($smallRatio - 1.0) -gt 0.12 -or $smallBounds.Width -gt 710 -or $smallBounds.Height -gt 710) {
+            throw ("Compact resize did not preserve the near-square layout: {0:N0}x{1:N0}." -f $smallBounds.Width,$smallBounds.Height)
+          }
+          $smallStatus = $smallUiRoot.FindFirst($treeScope,$statusCondition)
+          if ($null -eq $smallStatus) { throw 'Dashboard status disappeared at compact window size.' }
+          $smallTextPattern = $smallStatus.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+          $smallFontSize = $smallTextPattern.DocumentRange.GetAttributeValue([System.Windows.Automation.TextPattern]::FontSizeAttribute)
+          if ($smallFontSize -isnot [double] -or $smallFontSize -ge ($defaultFontSize - 0.5)) {
+            throw "Typography did not shrink with the window. Default=$defaultFontSize, compact=$smallFontSize."
+          }
+          $smallShotRect = New-Object RedShieldWindowProbe+RECT
+          if ([RedShieldWindowProbe]::GetWindowRect($mainHandle,[ref]$smallShotRect)) {
+            try {
+              Add-Type -AssemblyName System.Drawing
+              $smallBitmap = [System.Drawing.Bitmap]::new($smallShotRect.Right-$smallShotRect.Left,$smallShotRect.Bottom-$smallShotRect.Top)
+              $smallGraphics = [System.Drawing.Graphics]::FromImage($smallBitmap)
+              try {
+                $smallGraphics.CopyFromScreen($smallShotRect.Left,$smallShotRect.Top,0,0,$smallBitmap.Size)
+                $smallBitmap.Save((Join-Path $dumpDir 'ksv-main-window-compact.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $smallGraphics.Dispose(); $smallBitmap.Dispose() }
+            } catch { Write-Warning "Compact screenshot unavailable: $($_.Exception.Message)" }
+          }
+          Write-Host ("Responsive typography passed: {0:N1}px at default, {1:N1}px at 690x690." -f $defaultFontSize,$smallFontSize)
+
+          # Restore the original size and verify typography returns to its original baseline.
+          if (-not [RedShieldWindowProbe]::SetWindowPos($mainHandle,[IntPtr]::Zero,$rect.Left,$rect.Top,[int]$windowBounds.Width,[int]$windowBounds.Height,0x0014)) {
+            throw 'Could not restore KHÁNG SINH VIRUS to its original window size.'
+          }
+          Start-Sleep -Milliseconds 700
+          $restoredRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $restoredStatus = $restoredRoot.FindFirst($treeScope,$statusCondition)
+          $restoredPattern = $restoredStatus.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
+          $restoredFontSize = $restoredPattern.DocumentRange.GetAttributeValue([System.Windows.Automation.TextPattern]::FontSizeAttribute)
+          if ($restoredFontSize -isnot [double] -or [math]::Abs($restoredFontSize - $defaultFontSize) -gt 0.6) {
+            throw "Typography did not restore from its original baseline. Default=$defaultFontSize, restored=$restoredFontSize."
+          }
+          $uiRoot = $restoredRoot
+          Write-Host 'Responsive density passed: 820px baseline -> 690px compact -> original baseline restored.'
           $findById = {
             param([string]$Id)
             $condition = [System.Windows.Automation.PropertyCondition]::new(
@@ -1347,7 +1405,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.6.0-Scrollable-Menu-UI-debug
+          name: KHANG-SINH-VIRUS-4.6.1-Scrollable-Menu-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1363,7 +1421,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.6.0'
+          $version = '4.6.1'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1438,7 +1496,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.6.0' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.6.1' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1453,7 +1511,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.6.0 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.6.1 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
