@@ -90,11 +90,44 @@ $scrollBarStyle = $appDocument.SelectSingleNode("//*[local-name()='Style' and @T
 if ($null -eq $scrollBarStyle -or
     -not $scrollBarStyle.OuterXml.Contains('ControlTemplate') -or
     -not $scrollBarStyle.OuterXml.Contains('PART_Track') -or
-    -not $scrollBarStyle.OuterXml.Contains('#8B5CF6') -or
-    -not $scrollBarStyle.OuterXml.Contains('#121F33') -or
-    -not $scrollBarStyle.OuterXml.Contains('Value="6"')) {
-    throw 'Scrollbars must use the slim 6-pixel dark-violet track and thumb template.'
+    -not $scrollBarStyle.OuterXml.Contains('#62577C') -or
+    -not $scrollBarStyle.OuterXml.Contains('#0D1728') -or
+    -not $scrollBarStyle.OuterXml.Contains('Value="5"')) {
+    throw 'Scrollbars must use the slim 5-pixel muted track and low-contrast idle thumb.'
 }
+$scanPage = $mainDocument.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='ScanPage']")
+$scanScroll = $mainDocument.SelectSingleNode("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='ScanContentScrollViewer']")
+$scanModes = $mainDocument.SelectSingleNode("//*[local-name()='UniformGrid' and @*[local-name()='Name']='ScanModePanel']")
+$scanSecondary = $mainDocument.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='ScanSecondaryGrid']")
+$scanProgressCard = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @*[local-name()='Name']='ScanProgressCard']")
+$scanResultCard = $mainDocument.SelectSingleNode("//*[local-name()='Border' and @*[local-name()='Name']='ScanResultCard']")
+$scanStatusText = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanTargetText']")
+if ($null -eq $scanPage -or $null -eq $scanScroll -or
+    $scanScroll.GetAttribute('VerticalScrollBarVisibility') -ne 'Auto' -or
+    $scanScroll.GetAttribute('HorizontalScrollBarVisibility') -ne 'Disabled' -or
+    $null -eq $scanModes -or $scanModes.GetAttribute('Columns') -ne '3' -or
+    $null -eq $scanSecondary -or
+    $null -eq $scanSecondary.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition'][2]") -or
+    $null -eq $scanProgressCard -or $null -eq $scanResultCard -or
+    $null -eq $scanStatusText -or $scanStatusText.InnerText -notmatch 'Sẵn sàng') {
+    throw 'The redesigned scan workspace must keep full-width scan modes, adaptive progress/results, and an honest idle state.'
+}
+foreach ($scanControl in @('ScanQuickOption','ScanFullOption','ScanCustomOption',
+    'ScanTargetPickerPanel','SelectedTargets','ScanModeHint','ScanElapsedText',
+    'ScanProgress','ScanProgressText','ScanResultSummaryText','ScanStartButton',
+    'CancelScanButton','ScanStatus','ScanScopeText','ScanExitCodeText','ScanProtectionText')) {
+    if ($null -eq $mainDocument.SelectSingleNode("//*[ @*[local-name()='Name']='$scanControl']")) {
+        throw "Redesigned scan workspace is missing existing control: $scanControl"
+    }
+}
+$scanOverlayPath = '.\\src-overrides\\Wpf\\ScanPremium.xaml'
+$scanTransform = Get-Content -Raw '.\\scripts\\apply-khang-sinh-virus-4.6-premium-square.ps1'
+if (-not (Test-Path $scanOverlayPath) -or
+    -not $scanTransform.Contains('ScanPremium.xaml') -or
+    -not $scanTransform.Contains('$oldScanPage.ParentNode.ReplaceChild($newScanPage,$oldScanPage)')) {
+    throw 'The full scan workspace overlay is not integrated into the transformation pipeline.'
+}
+
 $defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
 $elapsedLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @*[local-name()='Name']='ScanElapsedText']")
 if ($null -eq $defenderLabel -or $defenderLabel.GetAttribute('Foreground') -ne '#F5F8FF' -or
