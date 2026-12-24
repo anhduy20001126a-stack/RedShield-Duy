@@ -15,7 +15,7 @@
         </Grid.ColumnDefinitions>
         <StackPanel>
           <TextBlock Text="MICROSOFT DEFENDER" Style="{StaticResource Eyebrow}"/>
-          <TextBlock Text="Quét bảo vệ" FontSize="24" FontWeight="Bold"
+          <TextBlock Text="Quét và bảo vệ" FontSize="24" FontWeight="Bold"
                      Foreground="#F5F8FF" Margin="0,3,0,2"/>
           <TextBlock Text="Kiểm tra thiết bị bằng công cụ bảo mật có sẵn trong Windows."
                      FontSize="10" Foreground="#9BAEC8" TextWrapping="Wrap"/>
