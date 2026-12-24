@@ -1,4 +1,4 @@
-# KHÁNG SINH VIRUS 4.6.0 — Kiến trúc và phạm vi bảo mật
+# KHÁNG SINH VIRUS 4.6.1 — Kiến trúc và phạm vi bảo mật
 
 Tài liệu này mô tả cấu trúc kỹ thuật của nhánh nâng cấp Premium Dark gần vuông. Mục tiêu là phân biệt rõ giao diện, tích hợp Windows/Defender và phần rà soát tài liệu Office; ứng dụng không tự nhận có engine antivirus thời gian thực riêng.
 
@@ -23,7 +23,7 @@ Các vị trí mã nguồn quan trọng:
 
 Ghi chú bảo trì: workflow hiện tái tạo WPF source từ archive Base64 rồi áp dụng các script tuần tự. Vì vậy mọi thay đổi ở source overlay hoặc transformation phải được kiểm tra theo đúng thứ tự workflow; không nên chỉ sửa một file sinh ra sau build.
 
-## 2. Tổ chức giao diện 4.6.0
+## 2. Tổ chức giao diện 4.6.1
 
 - Cửa sổ mặc định 820 × 820 đơn vị WPF, thay đổi kích thước được và tự thu theo vùng làm việc Windows; kích thước tối thiểu giảm theo màn hình nhỏ.
 - Sidebar có 8 khu vực chính: Tổng quan, Quét bảo vệ, Bảo mật Windows, Công cụ bảo vệ, Sửa lỗi Office, Khu cách ly, Nhật ký hoạt động và Cài đặt. Trợ giúp vẫn là đích điều hướng bổ sung.
@@ -53,7 +53,13 @@ Office Engine bổ sung kiểm tra cấu trúc tài liệu, không thay thế en
 - Các tài liệu có VBA/XLM/ActiveX/Custom UI/chữ ký/OLE được liệt kê để người dùng xem. Không tự động sửa/xóa chỉ vì tìm thấy macro.
 - Việc tạo bản sạch cần xác nhận riêng; chỉ xóa bản gốc VBA khi bản sạch được mở lại và xác minh đạt điều kiện an toàn, dấu vân tay nguồn không đổi và không rơi vào trường hợp bị loại trừ. Tệp lỗi, XLM/OLE/định dạng không hỗ trợ hoặc không xác minh được phải được giữ lại.
 
-## 5. Kiểm thử và tiêu chí phát hành
+## 5. Responsive density và kiểm thử kích thước
+
+Giao diện không chỉ đổi số cột theo chiều rộng. `MainWindowPremiumUx.ApplyResponsiveDensity` lưu bộ metrics gốc cho từng `FrameworkElement` trong lần đầu và áp dụng một density dựa trên cạnh ngắn của cửa sổ (`clamp(shortSide / 820, 0.72, 1.08)`). Font, margin, padding, width/height khai báo tường minh, min/max size và corner radius được tính từ metrics gốc, không nhân dồn từ giá trị đã co. Khi người dùng kéo rộng lại, các thành phần được khôi phục đúng tỷ lệ ban đầu.
+
+UI Automation trên Windows đọc font size thật của `ProtectionStatusText`, resize cửa sổ từ khoảng 820×820 xuống 690×690, xác nhận font giảm; sau đó khôi phục kích thước và xác nhận font trở lại giá trị gốc. Test cũng chụp ảnh compact để rà soát bố cục sau resize.
+
+## 6. Kiểm thử và tiêu chí phát hành
 
 Workflow Windows cần qua các bước:
 
@@ -68,7 +74,7 @@ Workflow Windows cần qua các bước:
 
 Không xem một lượt compile thành công là đủ. Chỉ giao Setup khi test khởi động sau cài đặt và UI Automation cũng thành công.
 
-## 6. Những điều ứng dụng không tuyên bố
+## 7. Những điều ứng dụng không tuyên bố
 
 - Không có engine antivirus thời gian thực riêng do ứng dụng cung cấp.
 - Không thay thế Microsoft Defender hoặc Windows Security Center.
