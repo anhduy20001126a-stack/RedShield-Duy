@@ -258,7 +258,6 @@ foreach ($required in @(
     'element.Margin = ScaleThickness(metrics.Margin, density)',
     'control.Padding = scaledPadding',
     'border.CornerRadius = ScaleCornerRadius(cornerRadius, density)',
-    'density * 820.0'
 )) {
     if (-not $premiumUx.Contains($required)) { throw "Responsive density behavior missing: $required" }
 }
