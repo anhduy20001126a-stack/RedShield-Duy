@@ -1329,12 +1329,10 @@ jobs:
 
           $navScrollElement = & $findById 'NavScrollViewer'
           $navScrollPattern = $navScrollElement.GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
-          if (-not $navScrollPattern.Current.VerticallyScrollable) {
-            throw 'Sidebar navigation does not expose vertical scrolling when its items overflow.'
-          }
-
-          # Send an actual Windows mouse-wheel input over the sidebar instead of calling ScrollPattern.Scroll.
-          Add-Type @'
+          if ($navScrollPattern.Current.VerticallyScrollable) {
+            # When the menu overflows, test the real mouse wheel rather than only
+            # invoking the UI Automation ScrollPattern API.
+            Add-Type @'
           using System;
           using System.Runtime.InteropServices;
           public static class RedShieldWheelInput {
@@ -1347,23 +1345,35 @@ jobs:
             public static void WheelDown() => MouseEvent(0x0800, 0, 0, 0xFFFFFF88, UIntPtr.Zero);
           }
           '@
-          [RedShieldWheelInput]::SetForegroundWindow($mainHandle) | Out-Null
-          $navBounds = $navScrollElement.Current.BoundingRectangle
-          $wheelX = [int]($navBounds.Left + ($navBounds.Width * 0.35))
-          $wheelY = [int]($navBounds.Top + ($navBounds.Height * 0.55))
-          if (-not [RedShieldWheelInput]::SetCursorPos($wheelX,$wheelY)) {
-            throw 'Could not position the mouse over the sidebar menu for the wheel test.'
+            [RedShieldWheelInput]::SetForegroundWindow($mainHandle) | Out-Null
+            $navBounds = $navScrollElement.Current.BoundingRectangle
+            $wheelX = [int]($navBounds.Left + ($navBounds.Width * 0.35))
+            $wheelY = [int]($navBounds.Top + ($navBounds.Height * 0.55))
+            if (-not [RedShieldWheelInput]::SetCursorPos($wheelX,$wheelY)) {
+              throw 'Could not position the mouse over the sidebar menu for the wheel test.'
+            }
+            $initialNavScroll = $navScrollPattern.Current.VerticalScrollPercent
+            [RedShieldWheelInput]::WheelDown()
+            Start-Sleep -Milliseconds 450
+            $advancedNavScroll = $navScrollPattern.Current.VerticalScrollPercent
+            if ($advancedNavScroll -le $initialNavScroll) {
+              throw "Real mouse-wheel input did not scroll the overflowing sidebar. Offset stayed at $initialNavScroll%."
+            }
+            Write-Host ("Physical mouse-wheel scrolling passed: {0:N1}% -> {1:N1}%" -f $initialNavScroll,$advancedNavScroll)
+            $navScrollPattern.SetScrollPercent(-1.0,0.0)
+            Start-Sleep -Milliseconds 150
+          } else {
+            # At the 640x640 test window all current destinations may fit without
+            # scrolling. In that case, verify every destination is visible rather
+            # than failing a correct, non-overflowing ScrollViewer.
+            foreach ($navId in @('NavDashboard','NavScan','NavSecurity','NavAdvanced','NavOffice','NavQuarantine','NavActivity','NavSettings')) {
+              $navItem = & $findById $navId
+              if ($null -eq $navItem -or $navItem.Current.IsOffscreen) {
+                throw "Sidebar navigation item is missing or clipped while the menu reports no overflow: $navId"
+              }
+            }
+            Write-Host 'Sidebar layout passed: all eight destinations fit in the current viewport; no scroll is required.'
           }
-          $initialNavScroll = $navScrollPattern.Current.VerticalScrollPercent
-          [RedShieldWheelInput]::WheelDown()
-          Start-Sleep -Milliseconds 450
-          $advancedNavScroll = $navScrollPattern.Current.VerticalScrollPercent
-          if ($advancedNavScroll -le $initialNavScroll) {
-            throw "Real mouse-wheel input did not scroll the sidebar. Offset stayed at $initialNavScroll%."
-          }
-          Write-Host ("Physical mouse-wheel scrolling passed: {0:N1}% -> {1:N1}%" -f $initialNavScroll,$advancedNavScroll)
-          $navScrollPattern.SetScrollPercent(-1.0,0.0)
-          Start-Sleep -Milliseconds 150
 
           # Open the scan workspace and verify the new full-machine scan action is present.
           $scanNav = & $findById 'NavScan'
