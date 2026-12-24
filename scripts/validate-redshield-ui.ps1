@@ -120,8 +120,8 @@ foreach ($scanControl in @('ScanQuickOption','ScanFullOption','ScanCustomOption'
         throw "Redesigned scan workspace is missing existing control: $scanControl"
     }
 }
-$scanOverlayPath = '.\\src-overrides\\Wpf\\ScanPremium.xaml'
-$scanTransform = Get-Content -Raw '.\\scripts\\apply-khang-sinh-virus-4.6-premium-square.ps1'
+$scanOverlayPath = '.\src-overrides\Wpf\ScanPremium.xaml'
+$scanTransform = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.6-premium-square.ps1'
 if (-not (Test-Path $scanOverlayPath) -or
     -not $scanTransform.Contains('ScanPremium.xaml') -or
     -not $scanTransform.Contains('$oldScanPage.ParentNode.ReplaceChild($newScanPage,$oldScanPage)')) {
@@ -298,8 +298,11 @@ foreach ($required in @(
     if (-not $premiumUx.Contains($required)) { throw "Responsive density behavior missing: $required" }
 }
 if (-not $premiumUx.Contains('var sidebarWidth = width < 700 ? 156 : width < 760 ? 172 : width < 900 ? 194 : 216;') -or
-    -not $premiumUx.Contains('securityCards.Columns = width < 700 ? 1 : width < 900 ? 2 : 3;')) {
-    throw 'Compact windows must also rebalance the sidebar and card columns.'
+    -not $premiumUx.Contains('securityCards.Columns = width < 700 ? 1 : width < 900 ? 2 : 3;') -or
+    -not $premiumUx.Contains('ScanModePanel.Columns = width < 760 ? 1 : 3;') -or
+    -not $premiumUx.Contains('var stackPanels = width < 900;') -or
+    -not $premiumUx.Contains('Grid.SetRow(scanResultCard, stackPanels ? 1 : 0);')) {
+    throw 'Compact windows must rebalance scan mode cards and stack scan progress/results when space is limited.'
 }
 if (-not $main.Contains('Width="820"') -or -not $main.Contains('Height="820"') -or
     -not $main.Contains('ResizeMode="CanResize"') -or
