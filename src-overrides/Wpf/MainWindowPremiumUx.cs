@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Collections.Generic;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
@@ -337,6 +338,14 @@ public partial class MainWindow
         var securityCards = FindVisualChildren<UniformGrid>(SecurityPage).FirstOrDefault();
         if (securityCards is not null)
             securityCards.Columns = width < 700 ? 1 : width < 900 ? 2 : 3;
+        if (BottomNavigation is not null)
+        {
+            BottomNavigation.Margin = width < 700
+                ? new Thickness(7, 5, 7, 5)
+                : width < 760
+                    ? new Thickness(8, 6, 8, 6)
+                    : new Thickness(10, 7, 10, 7);
+        }
 
         var dashboardModes = FindVisualChildren<UniformGrid>(DashboardPage).FirstOrDefault(
             grid => grid.Name == "DashboardScanModePanel");
