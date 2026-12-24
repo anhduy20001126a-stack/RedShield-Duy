@@ -45,8 +45,14 @@ public partial class MainWindow
 
     private static double ScaleReadableFont(double baseSize, double density)
     {
-        // Compact captions stay legible, while headings and body copy reduce together.
-        var minimum = baseSize >= 16 ? 11.5 : baseSize >= 10 ? 7.8 : 7.1;
+        // Preserve a readable typographic floor on compact laptop windows.
+        // Density still scales headings and body copy, but small labels never collapse to 7px.
+        var minimum = baseSize >= 20 ? 15.0
+            : baseSize >= 16 ? 12.5
+            : baseSize >= 12 ? 10.2
+            : baseSize >= 10 ? 8.8
+            : baseSize >= 8 ? 8.0
+            : 7.6;
         return Math.Max(minimum, baseSize * density);
     }
 
