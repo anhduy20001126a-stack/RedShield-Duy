@@ -1252,32 +1252,35 @@ jobs:
           }
           Write-Host ("Near-square application window passed: {0:N0} x {1:N0}." -f $windowBounds.Width,$windowBounds.Height)
 
-          # Resize a live window and verify that WPF scales typography, then restores it from cached baselines.
+          # Resize a live window and verify compact density, visible text geometry and baseline restoration.
           $statusCondition = [System.Windows.Automation.PropertyCondition]::new(
             [System.Windows.Automation.AutomationElement]::AutomationIdProperty, 'ProtectionStatusText')
           $statusAtDefault = $uiRoot.FindFirst($treeScope, $statusCondition)
           if ($null -eq $statusAtDefault) { throw 'Dashboard protection status text is missing for responsive-density testing.' }
-          $textPattern = $statusAtDefault.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
-          $defaultFontSize = $textPattern.DocumentRange.GetAttributeValue([System.Windows.Automation.TextPattern]::FontSizeAttribute)
-          if ($defaultFontSize -isnot [double]) {
-            throw "UI Automation could not read the dashboard heading font size at default density: $defaultFontSize"
+          $defaultStatusHeight = $statusAtDefault.Current.BoundingRectangle.Height
+          $defaultDensityMatch = [regex]::Match($uiRoot.Current.HelpText, 'UI density: ([0-9.]+)')
+          if (-not $defaultDensityMatch.Success) {
+            throw "Application window does not expose the active responsive density. HelpText=$($uiRoot.Current.HelpText)"
           }
-          if (-not [RedShieldWindowProbe]::SetWindowPos($mainHandle,[IntPtr]::Zero,$rect.Left,$rect.Top,690,690,0x0014)) {
-            throw 'Could not resize KHÁNG SINH VIRUS to 690x690 for compact-layout testing.'
+          $defaultDensity = [double]::Parse($defaultDensityMatch.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
+          if (-not [RedShieldWindowProbe]::SetWindowPos($mainHandle,[IntPtr]::Zero,$rect.Left,$rect.Top,640,640,0x0014)) {
+            throw 'Could not resize KHÁNG SINH VIRUS to 640x640 for compact-layout testing.'
           }
           Start-Sleep -Milliseconds 900
           $smallUiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
           $smallBounds = $smallUiRoot.Current.BoundingRectangle
           $smallRatio = $smallBounds.Width / $smallBounds.Height
-          if ([math]::Abs($smallRatio - 1.0) -gt 0.12 -or $smallBounds.Width -gt 710 -or $smallBounds.Height -gt 710) {
+          if ([math]::Abs($smallRatio - 1.0) -gt 0.12 -or $smallBounds.Width -gt 660 -or $smallBounds.Height -gt 660) {
             throw ("Compact resize did not preserve the near-square layout: {0:N0}x{1:N0}." -f $smallBounds.Width,$smallBounds.Height)
           }
           $smallStatus = $smallUiRoot.FindFirst($treeScope,$statusCondition)
           if ($null -eq $smallStatus) { throw 'Dashboard status disappeared at compact window size.' }
-          $smallTextPattern = $smallStatus.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
-          $smallFontSize = $smallTextPattern.DocumentRange.GetAttributeValue([System.Windows.Automation.TextPattern]::FontSizeAttribute)
-          if ($smallFontSize -isnot [double] -or $smallFontSize -ge ($defaultFontSize - 0.5)) {
-            throw "Typography did not shrink with the window. Default=$defaultFontSize, compact=$smallFontSize."
+          $smallStatusHeight = $smallStatus.Current.BoundingRectangle.Height
+          $smallDensityMatch = [regex]::Match($smallUiRoot.Current.HelpText, 'UI density: ([0-9.]+)')
+          if (-not $smallDensityMatch.Success) { throw 'Compact window did not publish a responsive-density value.' }
+          $smallDensity = [double]::Parse($smallDensityMatch.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
+          if ($smallDensity -ge ($defaultDensity - 0.02) -or $smallStatusHeight -ge ($defaultStatusHeight - 0.5)) {
+            throw ("Compact text metrics did not shrink. Density {0:N2}->{1:N2}; text height {2:N1}->{3:N1}." -f $defaultDensity,$smallDensity,$defaultStatusHeight,$smallStatusHeight)
           }
           $smallShotRect = New-Object RedShieldWindowProbe+RECT
           if ([RedShieldWindowProbe]::GetWindowRect($mainHandle,[ref]$smallShotRect)) {
@@ -1291,22 +1294,26 @@ jobs:
               } finally { $smallGraphics.Dispose(); $smallBitmap.Dispose() }
             } catch { Write-Warning "Compact screenshot unavailable: $($_.Exception.Message)" }
           }
-          Write-Host ("Responsive typography passed: {0:N1}px at default, {1:N1}px at 690x690." -f $defaultFontSize,$smallFontSize)
+          Write-Host ("Responsive density passed: {0:N2}->{1:N2}; status text height {2:N1}->{3:N1} px." -f $defaultDensity,$smallDensity,$defaultStatusHeight,$smallStatusHeight)
 
-          # Restore the original size and verify typography returns to its original baseline.
+          # Restore the original size and verify that the window density returns to baseline.
           if (-not [RedShieldWindowProbe]::SetWindowPos($mainHandle,[IntPtr]::Zero,$rect.Left,$rect.Top,[int]$windowBounds.Width,[int]$windowBounds.Height,0x0014)) {
             throw 'Could not restore KHÁNG SINH VIRUS to its original window size.'
           }
           Start-Sleep -Milliseconds 700
           $restoredRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
+          $restoredDensityMatch = [regex]::Match($restoredRoot.Current.HelpText, 'UI density: ([0-9.]+)')
+          if (-not $restoredDensityMatch.Success) { throw 'Restored window did not publish a responsive-density value.' }
+          $restoredDensity = [double]::Parse($restoredDensityMatch.Groups[1].Value,[Globalization.CultureInfo]::InvariantCulture)
+          if ([math]::Abs($restoredDensity - $defaultDensity) -gt 0.02) {
+            throw ("Responsive density did not restore from its original baseline. Default={0:N2}, restored={1:N2}." -f $defaultDensity,$restoredDensity)
+          }
           $restoredStatus = $restoredRoot.FindFirst($treeScope,$statusCondition)
-          $restoredPattern = $restoredStatus.GetCurrentPattern([System.Windows.Automation.TextPattern]::Pattern)
-          $restoredFontSize = $restoredPattern.DocumentRange.GetAttributeValue([System.Windows.Automation.TextPattern]::FontSizeAttribute)
-          if ($restoredFontSize -isnot [double] -or [math]::Abs($restoredFontSize - $defaultFontSize) -gt 0.6) {
-            throw "Typography did not restore from its original baseline. Default=$defaultFontSize, restored=$restoredFontSize."
+          if ($null -eq $restoredStatus -or $restoredStatus.Current.BoundingRectangle.Height -lt ($defaultStatusHeight - 0.5)) {
+            throw 'Dashboard text geometry did not return to its original size after restoring the window.'
           }
           $uiRoot = $restoredRoot
-          Write-Host 'Responsive density passed: 820px baseline -> 690px compact -> original baseline restored.'
+          Write-Host 'Responsive density passed: initial size -> 640x640 compact -> original size restored.'
           $findById = {
             param([string]$Id)
             $condition = [System.Windows.Automation.PropertyCondition]::new(
