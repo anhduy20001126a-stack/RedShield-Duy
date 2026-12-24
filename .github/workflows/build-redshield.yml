@@ -1389,7 +1389,39 @@ jobs:
           if ($scanVerticalOffset -gt 1.0) {
             throw "Scan workspace did not return to the top after navigation. Scroll offset: $scanVerticalOffset%."
           }
+
+          # Capture the actual redesigned scan page for visual review, not just the overview.
+          $scanShotRect = New-Object RedShieldWindowProbe+RECT
+          if ([RedShieldWindowProbe]::GetWindowRect($mainHandle,[ref]$scanShotRect)) {
+            try {
+              Add-Type -AssemblyName System.Drawing
+              $scanBitmap = [System.Drawing.Bitmap]::new($scanShotRect.Right-$scanShotRect.Left,$scanShotRect.Bottom-$scanShotRect.Top)
+              $scanGraphics = [System.Drawing.Graphics]::FromImage($scanBitmap)
+              try {
+                $scanGraphics.CopyFromScreen($scanShotRect.Left,$scanShotRect.Top,0,0,$scanBitmap.Size)
+                $scanBitmap.Save((Join-Path $dumpDir 'ksv-scan-workspace.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $scanGraphics.Dispose(); $scanBitmap.Dispose() }
+            } catch { Write-Warning "Scan workspace screenshot unavailable: $($_.Exception.Message)" }
+          }
+
+          $quickMode = & $findById 'ScanQuickOption'
           $fullMachineMode = & $findById 'FullMachineScanButton'
+          $customMode = & $findById 'ScanCustomOption'
+          foreach ($mode in @($quickMode,$fullMachineMode,$customMode)) {
+            if ($null -eq $mode) { throw 'One of the three scan modes is missing from the scan workspace.' }
+            $minimumModeWidth = if ($windowBounds.Width -lt 760) { 260 } else { 160 }
+            if ($mode.Current.BoundingRectangle.Width -lt $minimumModeWidth) {
+              throw ("Scan mode card is too narrow for readable text: {0:N0}px, expected at least {1}px." -f $mode.Current.BoundingRectangle.Width,$minimumModeWidth)
+            }
+          }
+          $scanStart = & $findById 'ScanStartButton'
+          if ($null -eq $scanStart -or $scanStart.Current.Name -notlike '*QUÉT NGAY*') {
+            throw 'The redesigned scan page primary action is missing or has an unexpected label.'
+          }
+          $idleScanStatus = & $findById 'ScanTargetText'
+          if ($null -eq $idleScanStatus -or $idleScanStatus.Current.Name -match 'ĐANG KIỂM TRA') {
+            throw 'Idle scan page must not present itself as actively scanning.'
+          }
           if ($null -eq $fullMachineMode) {
             throw 'Integrated full-machine + Office scan mode is not visible in the scan workspace.'
           }
