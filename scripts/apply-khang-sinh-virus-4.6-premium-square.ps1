@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.6.0'
+$Version = '4.6.1'
 $mainPath = '.\Wpf\MainWindow.xaml'
 $codePath = '.\Wpf\MainWindow.xaml.cs'
 $appPath = '.\Wpf\App.xaml'
@@ -9,7 +9,7 @@ $buildPath = '.\build.ps1'
 
 foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$buildPath,
     '.\src-overrides\Wpf\MainWindowPremiumUx.cs','.\src-overrides\Wpf\DashboardPremium.xaml')) {
-    if (-not (Test-Path $path)) { throw "Missing 4.6.0 source asset: $path" }
+    if (-not (Test-Path $path)) { throw "Missing 4.6.1 source asset: $path" }
 }
 Copy-Item '.\src-overrides\Wpf\MainWindowPremiumUx.cs' '.\Wpf\' -Force
 
@@ -273,7 +273,7 @@ $code = $code.Replace($securityUnknown,$securityUnknown + [Environment]::NewLine
 $versionInit = '        CurrentVersionText.Text = "Phiên bản hiện tại: " + GetCurrentVersion();'
 if (-not $code.Contains($versionInit)) { throw 'Current version initialization was not found.' }
 $code = $code.Replace($versionInit,$versionInit + [Environment]::NewLine + '        SyncDashboardUpdateDisplay();')
-$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.0"')
+$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.1"')
 $code = $code.Replace('new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(13, 105, 117))',
     'new SolidColorBrush(enabled ? Color.FromRgb(52, 211, 153) : Color.FromRgb(245, 158, 11))')
 $code = $code.Replace('Color.FromRgb(55, 34, 80)','Color.FromRgb(28, 48, 73)')
@@ -294,7 +294,7 @@ $installer = Get-Content -Raw $installerPath
 $installer = $installer.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 $installer = [regex]::Replace($installer,'(?im)^AppVersion=.*$',"AppVersion=$Version")
 $installer = [regex]::Replace($installer,'(?im)^OutputBaseFilename=.*$',("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
-if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.6.0_Setup_x64')) { throw 'Inno Setup output filename is not 4.6.0.' }
+if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.6.1_Setup_x64')) { throw 'Inno Setup output filename is not 4.6.1.' }
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 $build = Get-Content -Raw $buildPath
 $build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
@@ -310,4 +310,4 @@ $shield = $shield.Replace('        IsActive = active;' + [Environment]::NewLine 
     '        UpdateTimer();')
 Set-Content -Path $shieldPath -Value $shield -Encoding utf8
 
-Write-Host 'KHÁNG SINH VIRUS 4.6.0 Premium Dark square UI transformation applied.'
+Write-Host 'KHÁNG SINH VIRUS 4.6.1 Premium Dark square UI transformation applied.'
