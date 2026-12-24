@@ -122,7 +122,7 @@ $sidebarHeaderColumns = $sidebarHeaderGrid.SelectSingleNode("./*[local-name()='G
 if ($null -eq $sidebarHeaderColumns -or $sidebarHeaderColumns.ChildNodes.Count -lt 2) {
     throw 'Sidebar logo/product-name column definitions are missing.'
 }
-$sidebarHeaderColumns.ChildNodes[0].SetAttribute('Width','76')
+$sidebarHeaderColumns.ChildNodes[0].SetAttribute('Width','54')
 foreach ($brandLabel in $sidebarGrid.SelectNodes(".//*[local-name()='TextBlock' and (@Text='KHÁNG SINH' or @Text='VIRUS')]")) {
     $brandLabel.SetAttribute('FontSize','9.5')
     $brandLabel.SetAttribute('FontWeight','SemiBold')
