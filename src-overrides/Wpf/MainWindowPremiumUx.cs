@@ -419,7 +419,7 @@ public partial class MainWindow
             scanSecondary.RowDefinitions.Count >= 2 &&
             scanProgressCard is not null && scanResultCard is not null)
         {
-            var stackPanels = width < 1040;
+            var stackPanels = width < 900;
             scanSecondary.ColumnDefinitions[0].Width = new GridLength(1, GridUnitType.Star);
             scanSecondary.ColumnDefinitions[1].Width = stackPanels
                 ? new GridLength(0)
