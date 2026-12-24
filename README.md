@@ -1,14 +1,14 @@
-# KHÁNG SINH VIRUS 4.6.0 — Premium Dark Windows Security
+# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security
 
 **Tác giả: Nguyễn Anh Duy**
 
-KHÁNG SINH VIRUS 4.6.0 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
+KHÁNG SINH VIRUS 4.6.1 tập trung vào hai nhóm công việc thực tế trên Windows: **quét mã độc bằng Microsoft Defender** và **kiểm tra/làm sạch macro trong tài liệu Microsoft Office được hỗ trợ**. Phần mềm miễn phí trọn đời; không cần mã kích hoạt, không có Device ID trả phí và không hết hạn.
 
 ## Kiến trúc và phạm vi kỹ thuật
 
 Xem [ARCHITECTURE_AND_SECURITY_SCOPE_VI.md](ARCHITECTURE_AND_SECURITY_SCOPE_VI.md) để biết cấu trúc WPF/.NET 10, C# Windows services, Go Office Engine, luồng Microsoft Defender, phạm vi tài liệu được hỗ trợ và giới hạn rà soát.
 
-## Điểm mới trong 4.6.0
+## Điểm mới trong 4.6.1
 
 - **Giao diện gần vuông, thích ứng:** mặc định 820 × 820 px; tự thu theo vùng làm việc Windows, có thể thay đổi kích thước và chuyển số cột theo chiều rộng thực tế.
 - **Dashboard bảo mật trực tiếp:** hiển thị trạng thái từ Microsoft Defender/Windows Firewall, ba chế độ quét, QUÉT NGAY, tiến trình, cảnh báo, cập nhật và hoạt động gần đây.
@@ -93,7 +93,7 @@ Việc phát hiện macro **không đồng nghĩa** tài liệu bị nhiễm vir
 
 ## Build và kiểm thử
 
-Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.6.0 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
+Push vào `main` hoặc chạy GitHub Actions → **Build KHÁNG SINH VIRUS 4.6.1 · Office Repair Windows x64**. Workflow dựng ứng dụng Windows x64, chạy UI validation, kiểm thử Go cho thao tác xóa an toàn, kiểm tra cài đặt/khởi động và kiểm thử tương thích Windows Server 2022/2025.
 
 Release bao gồm bộ cài, bản portable và checksum SHA-256. CI thành công không phải chứng nhận bảo mật độc lập. Bộ cài có thể hiện Unknown Publisher nếu repository chưa cấu hình chứng thư ký mã hợp lệ.
 
