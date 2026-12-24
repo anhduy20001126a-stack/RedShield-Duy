@@ -169,6 +169,9 @@ public partial class MainWindow
         }
 
         _currentDensityScale = density;
+        AutomationProperties.SetHelpText(this,
+            "UI density: " + density.ToString("0.00", System.Globalization.CultureInfo.InvariantCulture) +
+            "; typography, spacing and controls adapt to the short window side.");
     }
 
     private static IEnumerable<FrameworkElement> EnumerateResponsiveElements(DependencyObject root)
