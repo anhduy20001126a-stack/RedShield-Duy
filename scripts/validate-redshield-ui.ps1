@@ -222,7 +222,7 @@ if (-not $premiumScript.Contains('$Version = ''4.6.1''') -or
     -not $premiumScript.Contains('Window_SizeChanged')) {
     throw 'The 4.6.1 responsive square UI transformation is incomplete.'
 }
-if (-not $premiumScript.Contains('$sidebarHeaderColumns.ChildNodes[0].SetAttribute(''Width'',''76'')') -or
+if (-not $premiumScript.Contains('$sidebarHeaderColumns.ChildNodes[0].SetAttribute(''Width'',''54'')') -or
     -not $premiumScript.Contains('$root.SetAttribute(''Width'',''820'')') -or
     -not $premiumScript.Contains('$root.SetAttribute(''Height'',''820'')') -or
     -not $premiumUx.Contains('dashboardModes.Columns = width < 740 ? 1 : 3;')) {
