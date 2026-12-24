@@ -17,6 +17,7 @@ public partial class MainWindow
     private bool _syncingDashboardScanModes;
     private bool _premiumDashboardReady;
     private bool _applyingResponsiveLayout;
+    private bool _responsiveLoadedHandlerAttached;
     private double _currentDensityScale = double.NaN;
     private readonly Dictionary<FrameworkElement, ResponsiveElementMetrics> _responsiveMetrics = new();
 
@@ -49,7 +50,7 @@ public partial class MainWindow
         return Math.Max(minimum, baseSize * density);
     }
 
-    private static ResponsiveElementMetrics CaptureResponsiveMetrics(FrameworkElement element)
+    private ResponsiveElementMetrics CaptureResponsiveMetrics(FrameworkElement element)
     {
         double? fontSize = element switch
         {
@@ -57,6 +58,19 @@ public partial class MainWindow
             Control control => FiniteDimension(control.FontSize),
             _ => null
         };
+
+        // A template element created after the first resize may inherit an already-scaled
+        // parent font. Normalize inherited values back to the 820-DIP baseline before caching.
+        if (fontSize is double inheritedFont && double.IsFinite(_currentDensityScale) && _currentDensityScale > 0)
+        {
+            var fontProperty = element is TextBlock
+                ? TextBlock.FontSizeProperty
+                : element is Control ? Control.FontSizeProperty : null;
+            if (fontProperty is not null &&
+                DependencyPropertyHelper.GetValueSource(element, fontProperty).BaseValueSource == BaseValueSource.Inherited)
+                fontSize = inheritedFont / _currentDensityScale;
+        }
+
         Thickness? padding = element switch
         {
             Control control => control.Padding,
@@ -76,6 +90,50 @@ public partial class MainWindow
             FiniteDimension(element.MaxHeight),
             padding,
             radius);
+    }
+
+    private void ApplyResponsiveMetrics(FrameworkElement element, ResponsiveElementMetrics metrics, double density)
+    {
+        if (metrics.FontSize is double fontSize)
+        {
+            var scaledFont = ScaleReadableFont(fontSize, density);
+            if (element is TextBlock text) text.FontSize = scaledFont;
+            else if (element is Control control) control.FontSize = scaledFont;
+        }
+
+        element.Margin = ScaleThickness(metrics.Margin, density);
+        if (metrics.Width is double elementWidth) element.Width = Math.Max(0, elementWidth * density);
+        if (metrics.Height is double elementHeight) element.Height = Math.Max(0, elementHeight * density);
+        if (metrics.MinWidth is double minWidth) element.MinWidth = minWidth * density;
+        if (metrics.MinHeight is double minHeight) element.MinHeight = minHeight * density;
+        if (metrics.MaxWidth is double maxWidth) element.MaxWidth = maxWidth * density;
+        if (metrics.MaxHeight is double maxHeight) element.MaxHeight = maxHeight * density;
+
+        if (metrics.Padding is Thickness padding)
+        {
+            var scaledPadding = ScaleThickness(padding, density);
+            if (element is Control control) control.Padding = scaledPadding;
+            else if (element is Border border) border.Padding = scaledPadding;
+        }
+
+        if (metrics.CornerRadius is CornerRadius cornerRadius && element is Border card)
+            card.CornerRadius = ScaleCornerRadius(cornerRadius, density);
+    }
+
+    private void ResponsiveElement_Loaded(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not FrameworkElement element ||
+            ReferenceEquals(element, this) || ReferenceEquals(element, AppShell) ||
+            ReferenceEquals(element, PageHost) || !_responsiveLoadedHandlerAttached ||
+            !double.IsFinite(_currentDensityScale))
+            return;
+
+        if (_responsiveMetrics.ContainsKey(element))
+            return;
+
+        var metrics = CaptureResponsiveMetrics(element);
+        _responsiveMetrics.Add(element, metrics);
+        ApplyResponsiveMetrics(element, metrics, _currentDensityScale);
     }
 
     private void ApplyResponsiveDensity(double width, double height)
@@ -102,30 +160,7 @@ public partial class MainWindow
                     _responsiveMetrics.Add(element, metrics);
                 }
 
-                if (metrics.FontSize is double fontSize)
-                {
-                    var scaledFont = ScaleReadableFont(fontSize, density);
-                    if (element is TextBlock text) text.FontSize = scaledFont;
-                    else if (element is Control control) control.FontSize = scaledFont;
-                }
-
-                element.Margin = ScaleThickness(metrics.Margin, density);
-                if (metrics.Width is double elementWidth) element.Width = Math.Max(0, elementWidth * density);
-                if (metrics.Height is double elementHeight) element.Height = Math.Max(0, elementHeight * density);
-                if (metrics.MinWidth is double minWidth) element.MinWidth = minWidth * density;
-                if (metrics.MinHeight is double minHeight) element.MinHeight = minHeight * density;
-                if (metrics.MaxWidth is double maxWidth) element.MaxWidth = maxWidth * density;
-                if (metrics.MaxHeight is double maxHeight) element.MaxHeight = maxHeight * density;
-
-                if (metrics.Padding is Thickness padding)
-                {
-                    var scaledPadding = ScaleThickness(padding, density);
-                    if (element is Control control) control.Padding = scaledPadding;
-                    else if (element is Border border) border.Padding = scaledPadding;
-                }
-
-                if (metrics.CornerRadius is CornerRadius cornerRadius && element is Border card)
-                    card.CornerRadius = ScaleCornerRadius(cornerRadius, density);
+                ApplyResponsiveMetrics(element, metrics, density);
             }
         }
         finally
@@ -314,6 +349,13 @@ public partial class MainWindow
 
     private void ApplyResponsiveLayout()
     {
+        if (!_responsiveLoadedHandlerAttached)
+        {
+            AddHandler(FrameworkElement.LoadedEvent,
+                new RoutedEventHandler(ResponsiveElement_Loaded), true);
+            _responsiveLoadedHandlerAttached = true;
+        }
+
         if (_applyingResponsiveLayout || AppShell is null || PageHost is null ||
             AppShell.ColumnDefinitions.Count < 2)
             return;
