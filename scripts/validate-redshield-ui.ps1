@@ -109,7 +109,7 @@ if ($null -eq $scanPage -or $null -eq $scanScroll -or
     $null -eq $scanSecondary -or
     $null -eq $scanSecondary.SelectSingleNode("./*[local-name()='Grid.ColumnDefinitions']/*[local-name()='ColumnDefinition'][2]") -or
     $null -eq $scanProgressCard -or $null -eq $scanResultCard -or
-    $null -eq $scanStatusText -or $scanStatusText.InnerText -notmatch 'Sẵn sàng') {
+    $null -eq $scanStatusText -or $scanStatusText.GetAttribute('Text') -notmatch 'Sẵn sàng') {
     throw 'The redesigned scan workspace must keep full-width scan modes, adaptive progress/results, and an honest idle state.'
 }
 foreach ($scanControl in @('ScanQuickOption','ScanFullOption','ScanCustomOption',
