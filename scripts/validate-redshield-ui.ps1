@@ -257,7 +257,7 @@ foreach ($required in @(
     '_responsiveMetrics',
     'element.Margin = ScaleThickness(metrics.Margin, density)',
     'control.Padding = scaledPadding',
-    'border.CornerRadius = ScaleCornerRadius(cornerRadius, density)',
+    'card.CornerRadius = ScaleCornerRadius(cornerRadius, density)',
     'ResponsiveElement_Loaded',
     'DependencyPropertyHelper.GetValueSource',
     'inheritedFont / _currentDensityScale'
