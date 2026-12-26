@@ -101,6 +101,17 @@ public sealed class PdfConversionService
                 {
                     cancellationToken.ThrowIfCancellationRequested();
                     var page = document.GetPage(pageNumber);
+                    if (!double.IsFinite(page.Width) || !double.IsFinite(page.Height) ||
+                        page.Width <= 0 || page.Height <= 0 ||
+                        page.Width > 14400 || page.Height > 14400)
+                        throw new InvalidDataException($"Kích thước trang {pageNumber} không hợp lệ hoặc vượt giới hạn xử lý an toàn.");
+                    if (enableOcr)
+                    {
+                        var renderWidth = page.Width * 1.8;
+                        var renderHeight = page.Height * 1.8;
+                        if (renderWidth * renderHeight > 24_000_000)
+                            throw new InvalidDataException($"Trang {pageNumber} quá lớn để OCR an toàn. Hãy giảm kích thước hoặc độ phân giải PDF.");
+                    }
                     var pageData = ExtractTextPage(page, pageNumber);
                     if (pageData.Lines.Count == 0 && !string.IsNullOrWhiteSpace(page.Text))
                     {
@@ -293,8 +304,10 @@ public sealed class PdfConversionService
         var first = pages[0];
         var pageWidth = (uint)Math.Clamp(Math.Round(first.Width * 20), 7200, 31680);
         var pageHeight = (uint)Math.Clamp(Math.Round(first.Height * 20), 7200, 31680);
+        var pageSize = new W.PageSize { Width = pageWidth, Height = pageHeight };
+        if (pageWidth > pageHeight) pageSize.Orient = W.PageOrientationValues.Landscape;
         var section = new W.SectionProperties(
-            new W.PageSize { Width = pageWidth, Height = pageHeight },
+            pageSize,
             new W.PageMargin { Top = 720, Bottom = 720, Left = 720, Right = 720, Header = 360, Footer = 360 });
         body.Append(section);
         mainPart.Document = new W.Document(body);
@@ -429,7 +442,11 @@ public sealed class PdfConversionService
         var candidate = Path.Combine(folder, safeName + extension);
         var suffix = 1;
         while (File.Exists(candidate))
-            candidate = Path.Combine(folder, safeName + "-converted-" + suffix++.ToString(CultureInfo.InvariantCulture) + extension);
+        {
+            var suffixText = suffix.ToString(CultureInfo.InvariantCulture);
+            suffix++;
+            candidate = Path.Combine(folder, safeName + "-converted-" + suffixText + extension);
+        }
         return candidate;
     }
 
