@@ -169,12 +169,24 @@ $newPdfPage = $mainXml.ImportNode($pdfPageDoc.DocumentElement,$true)
 $pdfPageHost = $newScanPage.ParentNode
 [void]$pdfPageHost.AppendChild($newPdfPage)
 
-$navStack = $mainXml.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
-$navOffice = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='NavOffice']")
-$navQuarantine = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='NavQuarantine']")
-if ($null -eq $navStack -or $null -eq $navOffice -or $null -eq $navQuarantine) {
-    throw 'Cannot locate sidebar insertion points for PDF converter.'
+$navScroll = $mainXml.SelectSingleNode("//*[local-name()='ScrollViewer' and @*[local-name()='Name']='NavScrollViewer']")
+if ($null -eq $navScroll) { throw 'Cannot locate the existing sidebar navigation ScrollViewer.' }
+$navQuarantine = $navScroll.SelectSingleNode(".//*[local-name()='Button' and (@*[local-name()='Name']='NavQuarantine' or @Tag='Quarantine')]")
+if ($null -eq $navQuarantine) {
+    $navQuarantine = $navScroll.SelectSingleNode(".//*[local-name()='Button' and .//*[local-name()='TextBlock' and (contains(@Text,'cách ly') or contains(@Text,'Cách ly'))]]")
 }
+if ($null -eq $navQuarantine) {
+    $navDiagnostics = ($navScroll.SelectNodes(".//*[local-name()='Button']") | ForEach-Object {
+        $label = $_.SelectSingleNode(".//*[local-name()='TextBlock']")
+        if ($null -ne $label) { $label.GetAttribute('Text') } else { $_.OuterXml.Substring(0,[Math]::Min(120,$_.OuterXml.Length)) }
+    }) -join '; '
+    throw "Cannot identify the quarantine navigation button. Existing items: $navDiagnostics"
+}
+$navStack = $navQuarantine.ParentNode
+if ($navStack.LocalName -ne 'StackPanel') {
+    $navStack = $navQuarantine.SelectSingleNode("ancestor::*[local-name()='StackPanel'][1]")
+}
+if ($null -eq $navStack) { throw 'Cannot locate the sidebar button container from the quarantine navigation item.' }
 $navFragment = @'
 <Button xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
