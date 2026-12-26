@@ -13,7 +13,7 @@ foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$bu
     '.\src-overrides\Wpf\PdfConverterPremium.xaml',
     '.\src-overrides\Wpf\MainWindowPdfConverter.cs',
     '.\src-overrides\Wpf\Services\PdfConversionService.cs')) {
-    if (-not (Test-Path $path)) { throw "Missing 4.6.2 source asset: $path" }
+    if (-not (Test-Path $path)) { throw "Missing 4.6.3 source asset: $path" }
 }
 Copy-Item '.\src-overrides\Wpf\MainWindowPremiumUx.cs' '.\Wpf\' -Force
 Copy-Item '.\src-overrides\Wpf\MainWindowPdfConverter.cs' '.\Wpf\' -Force
@@ -383,7 +383,7 @@ $code = $code.Replace($securityUnknown,$securityUnknown + [Environment]::NewLine
 $versionInit = '        CurrentVersionText.Text = "Phiên bản hiện tại: " + GetCurrentVersion();'
 if (-not $code.Contains($versionInit)) { throw 'Current version initialization was not found.' }
 $code = $code.Replace($versionInit,$versionInit + [Environment]::NewLine + '        SyncDashboardUpdateDisplay();')
-$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.2"')
+$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.3"')
 $code = $code.Replace('new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(13, 105, 117))',
     'new SolidColorBrush(enabled ? Color.FromRgb(52, 211, 153) : Color.FromRgb(245, 158, 11))')
 $code = $code.Replace('Color.FromRgb(55, 34, 80)','Color.FromRgb(28, 48, 73)')
@@ -459,10 +459,14 @@ if (-not $build.Contains($publishAnchor)) {
     throw 'Cannot find the publish checkpoint for PDF converter smoke tests.'
 }
 $pdfSmokeStep = $publishAnchor + [Environment]::NewLine +
-    "Write-Host '[PDF] Kiểm tra tạo và mở lại DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
+    '$vcRedistPath = Join-Path $root ''Tools\vc_redist.x64.exe''' + [Environment]::NewLine +
+    'if (-not (Test-Path $vcRedistPath)) { throw "Missing signed Visual C++ runtime: $vcRedistPath" }' + [Environment]::NewLine +
+    '& $vcRedistPath /install /quiet /norestart' + [Environment]::NewLine +
+    'if ($LASTEXITCODE -notin @(0,3010)) { throw "Visual C++ runtime installation failed: $LASTEXITCODE" }' + [Environment]::NewLine +
+    "Write-Host '[PDF] Kiểm tra đọc PDF, OCR và tạo DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
     "& dotnet run --project (Join-Path $root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
-    'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX smoke test failed: $LASTEXITCODE" }'
-if (-not $build.Contains('PDF converter DOCX/XLSX smoke test failed')) {
+    'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX/OCR smoke test failed: $LASTEXITCODE" }'
+if (-not $build.Contains('PDF converter DOCX/XLSX/OCR smoke test failed')) {
     $build = $build.Replace($publishAnchor,$pdfSmokeStep)
 }
 Set-Content -Path $buildPath -Value $build -Encoding utf8
