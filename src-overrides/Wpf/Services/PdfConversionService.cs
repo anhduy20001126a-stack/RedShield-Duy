@@ -77,25 +77,24 @@ public sealed class PdfConversionService
             var warnings = new List<string>();
             var ocrPages = 0;
             var tessData = Path.Combine(AppContext.BaseDirectory, "tessdata");
-            Engine? engine = null;
+            if (enableOcr && ocrLanguage is not ("vie" or "eng"))
+                throw new ArgumentException("Ngôn ngữ OCR không được hỗ trợ.", nameof(ocrLanguage));
+            if (enableOcr)
+            {
+                var trainedData = Path.Combine(tessData, ocrLanguage + ".traineddata");
+                if (!File.Exists(trainedData))
+                    throw new FileNotFoundException(
+                        $"Thiếu dữ liệu OCR {ocrLanguage}. Hãy cài lại ứng dụng để khôi phục gói ngôn ngữ.", trainedData);
+            }
+            var selectedLanguage = ocrLanguage == "vie" ? Language.Vietnamese : Language.English;
+            using var engine = enableOcr
+                ? new Engine(tessData, selectedLanguage, EngineMode.LstmOnly)
+                : null;
 
             using (var document = PdfDocument.Open(source, SkiaRenderingParsingOptions.Instance))
             {
                 if (document.NumberOfPages < 1 || document.NumberOfPages > MaximumPages)
                     throw new InvalidDataException($"PDF có {document.NumberOfPages} trang; giới hạn hiện tại là {MaximumPages} trang.");
-
-                if (enableOcr)
-                {
-                    if (ocrLanguage is not ("vie" or "eng"))
-                        throw new ArgumentException("Ngôn ngữ OCR không được hỗ trợ.", nameof(ocrLanguage));
-                    var trainedData = Path.Combine(tessData, ocrLanguage + ".traineddata");
-                    if (!File.Exists(trainedData))
-                        throw new FileNotFoundException(
-                            $"Thiếu dữ liệu OCR {ocrLanguage}. Hãy cài lại ứng dụng để khôi phục gói ngôn ngữ.", trainedData);
-                    if (!Enum.TryParse<Language>(ocrLanguage == "vie" ? "Vietnamese" : "English", true, out var language))
-                        throw new InvalidOperationException("Bản OCR không chứa enum ngôn ngữ đã chọn.");
-                    engine = new Engine(tessData, language, EngineMode.Default);
-                }
 
                 document.AddSkiaPageFactory();
                 for (var pageNumber = 1; pageNumber <= document.NumberOfPages; pageNumber++)
@@ -137,8 +136,6 @@ public sealed class PdfConversionService
                     pages.Add(pageData);
                 }
             }
-            engine?.Dispose();
-
             cancellationToken.ThrowIfCancellationRequested();
             if (pages.All(p => p.Lines.Count == 0))
                 throw new InvalidDataException(
