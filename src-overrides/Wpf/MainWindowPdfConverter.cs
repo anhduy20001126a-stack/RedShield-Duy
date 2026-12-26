@@ -1,4 +1,5 @@
 using Microsoft.Win32;
+using RedShield.Desktop.Services;
 using System.Diagnostics;
 using System.IO;
 using System.Windows;
@@ -8,7 +9,7 @@ namespace RedShield.Desktop;
 
 public partial class MainWindow
 {
-    private readonly PdfConversionService _pdfConversionService = new(new Services.DefenderService());
+    private readonly PdfConversionService _pdfConversionService = new(new DefenderService());
     private CancellationTokenSource? _pdfConversionCancellation;
     private string? _pdfInputPath;
     private string? _pdfOutputDirectory;
