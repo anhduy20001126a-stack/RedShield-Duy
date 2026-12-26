@@ -430,6 +430,35 @@ public sealed class PdfConversionService
                 !string.Join(" ", pageData.Lines.Select(x => x.Text)).Contains("PDF converter self test", StringComparison.Ordinal))
                 throw new InvalidDataException("PdfPig did not extract the expected text from the generated PDF fixture.");
 
+            var tessData = Path.Combine(AppContext.BaseDirectory, "tessdata");
+            foreach (var language in new[] { "eng", "vie" })
+            {
+                var model = Path.Combine(tessData, language + ".traineddata");
+                if (!File.Exists(model) || new FileInfo(model).Length < 250_000)
+                    throw new FileNotFoundException("PDF converter smoke test is missing OCR model: " + language, model);
+            }
+
+            // Exercise the bundled Skia renderer and both offline Tesseract language models.
+            var imagePath = Path.Combine(folder, "ocr-fixture.png");
+            using (var renderDocument = PdfDocument.Open(pdfPath, SkiaRenderingParsingOptions.Instance))
+            {
+                renderDocument.AddSkiaPageFactory();
+                using var png = renderDocument.GetPageAsPng(1, 1.8, RGBColor.White);
+                using var imageStream = new FileStream(imagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
+                png.WriteTo(imageStream);
+            }
+            using (var englishEngine = new Engine(tessData, Language.English, EngineMode.LstmOnly))
+            using (var image = Image.LoadFromFile(imagePath))
+            using (var recognized = englishEngine.Process(image))
+            {
+                if (string.IsNullOrWhiteSpace(recognized.Text))
+                    throw new InvalidDataException("The English OCR smoke test returned no recognized text.");
+            }
+            using (var vietnameseEngine = new Engine(tessData, Language.Vietnamese, EngineMode.LstmOnly))
+            {
+                // Engine initialization verifies that the bundled Vietnamese model can be loaded.
+            }
+
             var pages = new List<ConvertedPage> { pageData };
             var word = Path.Combine(folder, "self-test.docx");
             var excel = Path.Combine(folder, "self-test.xlsx");
