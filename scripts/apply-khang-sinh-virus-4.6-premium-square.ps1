@@ -165,7 +165,8 @@ $newScanPage = $mainXml.ImportNode($scanDoc.DocumentElement,$true)
 $pdfPageDoc = [System.Xml.XmlDocument]::new()
 $pdfPageDoc.Load((Resolve-Path '.\src-overrides\Wpf\PdfConverterPremium.xaml'))
 $newPdfPage = $mainXml.ImportNode($pdfPageDoc.DocumentElement,$true)
-[void]$pageHost.AppendChild($newPdfPage)
+$pdfPageHost = $newScanPage.ParentNode
+[void]$pdfPageHost.AppendChild($newPdfPage)
 
 $navStack = $mainXml.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
 $navOffice = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='NavOffice']")
@@ -407,6 +408,28 @@ Set-Content -Path $installerPath -Value $installer -Encoding utf8
 $build = Get-Content -Raw $buildPath
 $build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 Set-Content -Path $buildPath -Value $build -Encoding utf8
+
+# Update the product guide with the offline PDF conversion scope and limitations.
+$readmePath = '.\README.md'
+if (Test-Path $readmePath) {
+    $readme = Get-Content -Raw $readmePath
+    $readme = $readme.Replace('# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security',
+        '# KHÁNG SINH VIRUS 4.6.3 — Premium Dark Windows Security')
+    $pdfSection = @'
+## Điểm mới trong 4.6.3 — Chuyển đổi PDF ngoại tuyến
+
+- **PDF sang Word / Excel:** dùng PdfPig để đọc lớp văn bản và tọa độ; tạo DOCX/XLSX thật bằng Open XML SDK, không chèn toàn bộ PDF thành ảnh.
+- **OCR cục bộ:** Tesseract 5 với dữ liệu tiếng Việt và tiếng Anh được đóng gói; không cần tải tài liệu lên mạng.
+- **Quét trước khi xử lý:** Microsoft Defender quét PDF ở chế độ -DisableRemediation; nếu quét không xác nhận thành công, ứng dụng không mở PDF để chuyển đổi.
+- **Giới hạn đầu vào:** tối đa 100 MB và 250 trang mỗi tài liệu; PDF gốc luôn được giữ nguyên.
+- **Giới hạn định dạng:** văn bản, dòng và khoảng cách được tái tạo; bảng Excel được suy ra theo khoảng cách tọa độ. Ảnh, biểu mẫu, chữ ký và bố cục phức tạp có thể không khớp hoàn toàn; OCR cần rà soát thủ công.
+
+'@
+    if (-not $readme.Contains('## Điểm mới trong 4.6.3')) {
+        $readme = $readme.Replace('## Điểm mới trong 4.6.1', $pdfSection + '## Điểm mới trong 4.6.1')
+    }
+    Set-Content -Path $readmePath -Value $readme -Encoding utf8
+}
 
 # Lower idle shield refresh rate; retain smooth 30fps motion during scans.
 $shieldPath = '.\Wpf\KsvShieldVisual.cs'
