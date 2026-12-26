@@ -228,7 +228,7 @@ public sealed class PdfConversionService
             .OrderByDescending(g => g.Top)
             .Select((g, index) =>
             {
-                var ordered = g.Words.OrderBy(w => w.BoundingBox.Left).ToList();
+                var ordered = g.Words.OrderBy(w => w.Left).ToList();
                 var cells = new List<string>();
                 var current = new StringBuilder();
                 var previousRight = double.NaN;
@@ -262,12 +262,12 @@ public sealed class PdfConversionService
         var tempImage = Path.Combine(Path.GetTempPath(), "ksv-pdf-ocr-" + Guid.NewGuid().ToString("N") + ".png");
         try
         {
-            using (var png = document.GetPageAsPng(pageNumber, 1.8, RGBColor.White))
+            using (var png = document.GetPageAsPng(pageNumber, 1.8f))
             using (var stream = new FileStream(tempImage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 png.WriteTo(stream);
 
             cancellationToken.ThrowIfCancellationRequested();
-            using var image = Pix.Image.LoadFromFile(tempImage);
+            using var image = Image.LoadFromFile(tempImage);
             using var result = engine.Process(image);
             return result.Text ?? string.Empty;
         }
@@ -443,7 +443,7 @@ public sealed class PdfConversionService
             using (var renderDocument = PdfDocument.Open(pdfPath, SkiaRenderingParsingOptions.Instance))
             {
                 renderDocument.AddSkiaPageFactory();
-                using var png = renderDocument.GetPageAsPng(1, 1.8, RGBColor.White);
+                using var png = renderDocument.GetPageAsPng(1, 1.8f);
                 using var imageStream = new FileStream(imagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None);
                 png.WriteTo(imageStream);
             }
