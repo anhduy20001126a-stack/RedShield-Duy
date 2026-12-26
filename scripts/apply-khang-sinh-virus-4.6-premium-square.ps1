@@ -32,8 +32,9 @@ if ($null -eq $packageGroup) {
 }
 $packageVersions = [ordered]@{
     'PdfPig'='0.1.16'
-    'PdfPig.Rendering.Skia'='0.1.16.7'
+    'PdfPig.Rendering.Skia'='0.1.16.8'
     'DocumentFormat.OpenXml'='3.5.1'
+    'SkiaSharp.NativeAssets.Win32'='3.119.4'
     'TesseractOCR'='5.5.11'
 }
 foreach ($packageName in $packageVersions.Keys) {
@@ -407,6 +408,13 @@ if (-not $installer.Contains("OutputBaseFilename=KhangSinhVirus_" + $Version + "
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 $build = Get-Content -Raw $buildPath
 $build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
+$publishAnchor = 'if ($LASTEXITCODE -ne 0) { throw "dotnet publish thất bại với mã $LASTEXITCODE" }'
+if (-not $build.Contains($publishAnchor)) { throw 'Cannot find the publish checkpoint for PDF converter smoke tests.' }
+$pdfSmokeStep = $publishAnchor + [Environment]::NewLine +
+    "Write-Host '[PDF] Kiểm tra tạo và mở lại DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
+    "& dotnet run --project (Join-Path $root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
+    'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX smoke test failed: $LASTEXITCODE" }'
+$build = $build.Replace($publishAnchor,$pdfSmokeStep)
 Set-Content -Path $buildPath -Value $build -Encoding utf8
 
 # Update the product guide with the offline PDF conversion scope and limitations.
