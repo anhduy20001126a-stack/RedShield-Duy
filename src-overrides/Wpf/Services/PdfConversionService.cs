@@ -401,38 +401,82 @@ public sealed class PdfConversionService
         }
     }
 
-    public static async Task RunExportSmokeTestAsync()
+    public static Task RunExportSmokeTestAsync()
     {
         var folder = Path.Combine(Path.GetTempPath(), "KsvPdfExportSelfTest-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(folder);
         try
         {
-            var pages = new List<ConvertedPage>
+            var pdfPath = Path.Combine(folder, "source.pdf");
+            File.WriteAllBytes(pdfPath, CreateMinimalPdfFixture());
+            ConvertedPage pageData;
+            using (var pdf = PdfDocument.Open(pdfPath, SkiaRenderingParsingOptions.Instance))
             {
-                new(1, 595, 842, new List<ConvertedLine>
+                if (pdf.NumberOfPages != 1)
+                    throw new InvalidDataException("PDF parser smoke fixture did not contain one page.");
+                var page = pdf.GetPage(1);
+                pageData = ExtractTextPage(page, 1);
+                if (pageData.Lines.Count == 0 && !string.IsNullOrWhiteSpace(page.Text))
                 {
-                    new(0, 36, "PDF converter self test", new List<string> { "PDF converter self test" }),
-                    new(1, 36, "Mã tài liệu    Ngày", new List<string> { "Mã tài liệu", "Ngày" }),
-                    new(2, 36, "KSV-001    26/12/2026", new List<string> { "KSV-001", "26/12/2026" })
-                }, false),
-                new(2, 595, 842, new List<ConvertedLine>
-                {
-                    new(0, 36, "Trang thứ hai", new List<string> { "Trang thứ hai" })
-                }, false)
-            };
+                    pageData = new ConvertedPage(1, page.Width, page.Height,
+                        page.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                            .Select((line, index) => new ConvertedLine(index, 36, line.Trim(),
+                                new List<string> { line.Trim() }))
+                            .Where(line => !string.IsNullOrWhiteSpace(line.Text)).ToList(), false);
+                }
+            }
 
+            if (pageData.Lines.Count == 0 ||
+                !string.Join(" ", pageData.Lines.Select(x => x.Text)).Contains("PDF converter self test", StringComparison.Ordinal))
+                throw new InvalidDataException("PdfPig did not extract the expected text from the generated PDF fixture.");
+
+            var pages = new List<ConvertedPage> { pageData };
             var word = Path.Combine(folder, "self-test.docx");
             var excel = Path.Combine(folder, "self-test.xlsx");
             WriteWord(word, pages);
             WriteExcel(excel, pages);
             ValidateOfficeFile(word, PdfOfficeOutputFormat.Word, pages.Count);
             ValidateOfficeFile(excel, PdfOfficeOutputFormat.Excel, pages.Count);
-            await Task.CompletedTask;
+            return Task.CompletedTask;
         }
         finally
         {
             try { Directory.Delete(folder, recursive: true); } catch { }
         }
+    }
+
+    private static byte[] CreateMinimalPdfFixture()
+    {
+        const string content = "BT /F1 12 Tf 50 790 Td (PDF converter self test) Tj ET";
+        var objects = new[]
+        {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>",
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+            $"<< /Length {Encoding.ASCII.GetByteCount(content)} >>\nstream\n{content}\nendstream"
+        };
+        using var buffer = new MemoryStream();
+        using var writer = new StreamWriter(buffer, Encoding.ASCII, 1024, leaveOpen: true);
+        writer.NewLine = "\n";
+        writer.Write("%PDF-1.4\n");
+        writer.Flush();
+        var offsets = new List<long> { 0 };
+        for (var i = 0; i < objects.Length; i++)
+        {
+            offsets.Add(buffer.Position);
+            writer.Write($"{i + 1} 0 obj\n{objects[i]}\nendobj\n");
+            writer.Flush();
+        }
+
+        var xrefOffset = buffer.Position;
+        writer.Write($"xref\n0 {objects.Length + 1}\n");
+        writer.Write("0000000000 65535 f \n");
+        foreach (var offset in offsets.Skip(1))
+            writer.Write(offset.ToString("D10", CultureInfo.InvariantCulture) + " 00000 n \n");
+        writer.Write($"trailer\n<< /Size {objects.Length + 1} /Root 1 0 R >>\nstartxref\n{xrefOffset}\n%%EOF\n");
+        writer.Flush();
+        return buffer.ToArray();
     }
 
     private static string GetUniqueOutputPath(string folder, string baseName, string extension)
