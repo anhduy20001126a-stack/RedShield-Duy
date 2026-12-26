@@ -1,4 +1,4 @@
-name: Build KHÁNG SINH VIRUS 4.6.2 · Office Repair Windows x64
+name: Build KHÁNG SINH VIRUS 4.6.3 · Office Repair Windows x64
 
 on:
   push:
@@ -1239,7 +1239,7 @@ jobs:
           if ($mainHandle -eq [IntPtr]::Zero) { throw 'UI automation app did not create a main window handle.' }
           $uiRoot = [System.Windows.Automation.AutomationElement]::FromHandle($mainHandle)
           $windowTitle = $uiRoot.Current.Name
-          if ($windowTitle -notlike '*KHÁNG SINH VIRUS 4.6.2*' -or $windowTitle -match 'RED SHIELD|RedShield') {
+          if ($windowTitle -notlike '*KHÁNG SINH VIRUS 4.6.3*' -or $windowTitle -match 'RED SHIELD|RedShield') {
             throw "Installed application title still carries the legacy brand: $windowTitle"
           }
           $windowBounds = $uiRoot.Current.BoundingRectangle
@@ -1248,7 +1248,7 @@ jobs:
           }
           $squareRatio = $windowBounds.Width / $windowBounds.Height
           if ([math]::Abs($squareRatio - 1.0) -gt 0.12) {
-            throw ("The 4.6.2 window should be near-square. Actual bounds: {0:N0} x {1:N0}, ratio {2:N2}." -f $windowBounds.Width,$windowBounds.Height,$squareRatio)
+            throw ("The 4.6.3 window should be near-square. Actual bounds: {0:N0} x {1:N0}, ratio {2:N2}." -f $windowBounds.Width,$windowBounds.Height,$squareRatio)
           }
           Write-Host ("Near-square application window passed: {0:N0} x {1:N0}." -f $windowBounds.Width,$windowBounds.Height)
 
@@ -1432,6 +1432,51 @@ jobs:
           foreach ($removedId in @('OpenAiDefenseInline','NavPcCenter','OpenPcCenterInline')) {
             if ($null -ne (& $findById $removedId)) { throw "Removed AI/PC control remains visible: $removedId" }
           }
+
+          # Verify the new offline PDF converter page, its controls and idle state after installation.
+          $pdfNav = & $findById 'NavPdfConverter'
+          if ($null -eq $pdfNav -or $pdfNav.Current.IsOffscreen) {
+            throw 'PDF Converter navigation item is missing or clipped.'
+          }
+          $pdfNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+          Start-Sleep -Seconds 2
+          foreach ($pdfControlId in @('PdfChooseFileButton','PdfSelectedFileText',
+              'PdfChooseOutputFolderButton','PdfEnableOcrCheck','PdfOcrLanguageCombo',
+              'PdfConvertWordButton','PdfConvertExcelButton','PdfConversionStatusText',
+              'PdfConversionOutputText')) {
+            $pdfControl = & $findById $pdfControlId
+            if ($null -eq $pdfControl) {
+              throw "PDF Converter page is missing UI Automation control: $pdfControlId"
+            }
+            if ($pdfControl.Current.IsOffscreen) {
+              throw "PDF Converter control is clipped or offscreen: $pdfControlId"
+            }
+          }
+          $pdfIdleStatus = & $findById 'PdfConversionStatusText'
+          if ($pdfIdleStatus.Current.Name -notmatch 'Sẵn sàng') {
+            throw "PDF Converter does not show its honest idle state: $($pdfIdleStatus.Current.Name)"
+          }
+          $pdfWordButton = & $findById 'PdfConvertWordButton'
+          $pdfExcelButton = & $findById 'PdfConvertExcelButton'
+          if ($pdfWordButton.Current.Name -notmatch 'Chuyển sang Word' -or
+              $pdfExcelButton.Current.Name -notmatch 'Chuyển sang Excel') {
+            throw 'PDF Converter Word/Excel actions have unexpected accessible labels.'
+          }
+
+          $pdfShotRect = New-Object RedShieldWindowProbe+RECT
+          if ([RedShieldWindowProbe]::GetWindowRect($mainHandle,[ref]$pdfShotRect)) {
+            try {
+              Add-Type -AssemblyName System.Drawing
+              $pdfBitmap = [System.Drawing.Bitmap]::new($pdfShotRect.Right-$pdfShotRect.Left,$pdfShotRect.Bottom-$pdfShotRect.Top)
+              $pdfGraphics = [System.Drawing.Graphics]::FromImage($pdfBitmap)
+              try {
+                $pdfGraphics.CopyFromScreen($pdfShotRect.Left,$pdfShotRect.Top,0,0,$pdfBitmap.Size)
+                $pdfBitmap.Save((Join-Path $dumpDir 'ksv-pdf-converter.png'),[System.Drawing.Imaging.ImageFormat]::Png)
+              } finally { $pdfGraphics.Dispose(); $pdfBitmap.Dispose() }
+            } catch { Write-Warning "PDF Converter screenshot unavailable: $($_.Exception.Message)" }
+          }
+          Write-Host 'PDF Converter UI Automation passed: offline selection, OCR options, DOCX/XLSX actions, status and output controls are present.'
+
           $officeNav = & $findById 'NavOffice'
           $officeInvoke = $officeNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
           $officeInvoke.Invoke()
@@ -1454,7 +1499,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: KHANG-SINH-VIRUS-4.6.2-Scrollable-Menu-UI-debug
+          name: KHANG-SINH-VIRUS-4.6.3-Scrollable-Menu-UI-debug
           path: |
             redshield-source.tar.gz
             Wpf/MainWindow.xaml.cs
@@ -1470,7 +1515,7 @@ jobs:
         shell: pwsh
         run: |
           $ErrorActionPreference = 'Stop'
-          $version = '4.6.2'
+          $version = '4.6.3'
           if ($env:GITHUB_REF -match '^refs/tags/v(\d+\.\d+\.\d+)$') { $version = $Matches[1] }
           $dist = Join-Path $PWD 'dist'
           $setup = Join-Path $dist ("KhangSinhVirus_" + $version + "_Setup_x64.exe")
@@ -1545,7 +1590,7 @@ jobs:
           RED_SHIELD_AUTHENTICODE_SIGNED: ${{ steps.authenticode.outputs.signed }}
         run: |
           $ErrorActionPreference = 'Stop'
-          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.6.2' } else { $env:GITHUB_REF_NAME }
+          $tag = if ($env:GITHUB_REF -eq 'refs/heads/main') { 'v4.6.3' } else { $env:GITHUB_REF_NAME }
           gh release view $tag *> $null
           if ($LASTEXITCODE -eq 0) { Write-Host "Release $tag already exists; skipping duplicate publishing."; exit 0 }
           $setup = Get-ChildItem -Path '.\dist' -Filter 'KhangSinhVirus_*_Setup_x64.exe' -File | Select-Object -First 1
@@ -1560,7 +1605,7 @@ jobs:
             'CẢNH BÁO CHỮ KÝ: BẢN PHÁT HÀNH CHƯA ĐƯỢC KÝ SỐ AUTHENTICODE. Windows có thể hiển thị Unknown Publisher khi cài đặt. Tên nhà phát hành chưa được CA xác thực. Chỉ tải từ trang GitHub chính thức và kiểm tra SHA-256.'
           }
           $releaseNotes = @(
-            'KHÁNG SINH VIRUS 4.6.2 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
+            'KHÁNG SINH VIRUS 4.6.3 Free Edition: miễn phí trọn đời, không cần mã kích hoạt và không giới hạn 90 ngày. Tự kiểm tra GitHub Releases khi khởi động, thông báo khi có bản mới, hiển thị ghi chú, tải bộ cài và xác minh SHA-256 trước khi yêu cầu người dùng xác nhận cài đặt. Phát hành kèm tên gói tương thích để người dùng 4.4.x cũng có thể cập nhật.'
             ''
             $signatureNote
             ''
