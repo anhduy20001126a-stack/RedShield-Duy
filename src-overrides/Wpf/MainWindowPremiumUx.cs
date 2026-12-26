@@ -308,6 +308,7 @@ public partial class MainWindow
             "Security" => ("WINDOWS SECURITY CENTER", "Bảo mật Windows"),
             "Advanced" => ("BỘ CÔNG CỤ", "Công cụ bảo vệ"),
             "Office" => ("OFFICE DOCUMENT SECURITY", "Sửa lỗi Office"),
+            "PdfConverter" => ("PDF DOCUMENT SECURITY", "Chuyển đổi PDF"),
             "Quarantine" => ("QUẢN LÝ TỆP", "Khu cách ly"),
             "Activity" => ("NHẬT KÝ HỆ THỐNG", "Nhật ký hoạt động"),
             "Settings" => ("THIẾT LẬP ỨNG DỤNG", "Cài đặt"),
