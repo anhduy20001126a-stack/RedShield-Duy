@@ -1,0 +1,446 @@
+using System.Diagnostics;
+using System.Globalization;
+using System.Text;
+using DocumentFormat.OpenXml;
+using DocumentFormat.OpenXml.Packaging;
+using PdfDocument = UglyToad.PdfPig.PdfDocument;
+using PdfPage = UglyToad.PdfPig.Content.Page;
+using PdfWord = UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor.Word;
+using UglyToad.PdfPig.Graphics.Colors;
+using UglyToad.PdfPig.Rendering.Skia;
+using TesseractOCR;
+using TesseractOCR.Enums;
+using TesseractOCR.Pix;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+using S = DocumentFormat.OpenXml.Spreadsheet;
+
+namespace RedShield.Desktop.Services;
+
+public enum PdfOfficeOutputFormat { Word, Excel }
+
+public sealed record PdfConversionProgress(string Message, int Percent);
+
+public sealed record PdfConversionResult(
+    string OutputPath,
+    int PageCount,
+    int OcrPageCount,
+    IReadOnlyList<string> Warnings);
+
+/// <summary>
+/// Offline PDF-to-Office conversion. Microsoft Defender scans the source with
+/// remediation disabled before PdfPig or OCR opens it. PDF scripts/macros are never executed.
+/// </summary>
+public sealed class PdfConversionService
+{
+    public const long MaximumInputBytes = 100L * 1024 * 1024;
+    public const int MaximumPages = 250;
+    private readonly DefenderService _defender;
+
+    public PdfConversionService(DefenderService defender) =>
+        _defender = defender ?? throw new ArgumentNullException(nameof(defender));
+
+    public async Task<PdfConversionResult> ConvertAsync(
+        string inputPath,
+        string outputDirectory,
+        PdfOfficeOutputFormat format,
+        bool enableOcr,
+        string ocrLanguage,
+        IProgress<PdfConversionProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        var source = ValidateInput(inputPath);
+        Directory.CreateDirectory(outputDirectory);
+        var destinationFolder = Path.GetFullPath(outputDirectory);
+        var scanned = await _defender.RunCustomScanAsync(
+            new[] { source }, null, cancellationToken, disableRemediation: true);
+        if (scanned.Items.Count == 0 || scanned.Items.Any(item => item.ExitCode != 0))
+        {
+            var detail = string.Join(Environment.NewLine,
+                scanned.Items.Select(x => $"{x.Target}: mã {x.ExitCode} {x.Output}".Trim()));
+            throw new InvalidOperationException(
+                "Microsoft Defender không xác nhận PDF an toàn ở chế độ quét không remediation. " +
+                "Không mở hoặc chuyển đổi tài liệu. Hãy kiểm tra Windows Security." +
+                (string.IsNullOrWhiteSpace(detail) ? "" : Environment.NewLine + detail));
+        }
+
+        cancellationToken.ThrowIfCancellationRequested();
+        var extension = format == PdfOfficeOutputFormat.Word ? ".docx" : ".xlsx";
+        var outputPath = GetUniqueOutputPath(destinationFolder,
+            Path.GetFileNameWithoutExtension(source), extension);
+        var temporaryPath = Path.Combine(destinationFolder,
+            "." + Path.GetFileName(outputPath) + "." + Guid.NewGuid().ToString("N") + ".tmp");
+
+        try
+        {
+            progress?.Report(new PdfConversionProgress("Đang phân tích cấu trúc PDF…", 3));
+            var pages = new List<ConvertedPage>();
+            var warnings = new List<string>();
+            var ocrPages = 0;
+            var tessData = Path.Combine(AppContext.BaseDirectory, "tessdata");
+            Engine? engine = null;
+
+            using (var document = PdfDocument.Open(source, SkiaRenderingParsingOptions.Instance))
+            {
+                if (document.NumberOfPages < 1 || document.NumberOfPages > MaximumPages)
+                    throw new InvalidDataException($"PDF có {document.NumberOfPages} trang; giới hạn hiện tại là {MaximumPages} trang.");
+
+                if (enableOcr)
+                {
+                    if (ocrLanguage is not ("vie" or "eng"))
+                        throw new ArgumentException("Ngôn ngữ OCR không được hỗ trợ.", nameof(ocrLanguage));
+                    var trainedData = Path.Combine(tessData, ocrLanguage + ".traineddata");
+                    if (!File.Exists(trainedData))
+                        throw new FileNotFoundException(
+                            $"Thiếu dữ liệu OCR {ocrLanguage}. Hãy cài lại ứng dụng để khôi phục gói ngôn ngữ.", trainedData);
+                    if (!Enum.TryParse<Language>(ocrLanguage == "vie" ? "Vietnamese" : "English", true, out var language))
+                        throw new InvalidOperationException("Bản OCR không chứa enum ngôn ngữ đã chọn.");
+                    engine = new Engine(tessData, language, EngineMode.Default);
+                }
+
+                document.AddSkiaPageFactory();
+                for (var pageNumber = 1; pageNumber <= document.NumberOfPages; pageNumber++)
+                {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    var page = document.GetPage(pageNumber);
+                    var pageData = ExtractTextPage(page, pageNumber);
+                    if (pageData.Lines.Count == 0 && enableOcr && engine is not null)
+                    {
+                        progress?.Report(new PdfConversionProgress(
+                            $"Trang {pageNumber}/{document.NumberOfPages}: đang nhận dạng OCR…",
+                            Math.Min(85, 5 + pageNumber * 80 / document.NumberOfPages)));
+                        var recognized = RecognizePage(document, pageNumber, engine, cancellationToken);
+                        pageData = new ConvertedPage(pageNumber, page.Width, page.Height,
+                            recognized.Split(new[] { "\r\n", "\n" }, StringSplitOptions.RemoveEmptyEntries)
+                                .Select((line, index) => new ConvertedLine(index, 36, line.Trim(),
+                                    new List<string> { line.Trim() }))
+                                .Where(line => !string.IsNullOrWhiteSpace(line.Text)).ToList(),
+                            true);
+                        if (pageData.Lines.Count > 0) ocrPages++;
+                    }
+                    else
+                    {
+                        progress?.Report(new PdfConversionProgress(
+                            $"Đã đọc trang {pageNumber}/{document.NumberOfPages}.",
+                            Math.Min(85, 5 + pageNumber * 80 / document.NumberOfPages)));
+                    }
+
+                    if (pageData.Lines.Count == 0)
+                        warnings.Add($"Trang {pageNumber} không có lớp văn bản hoặc OCR không nhận dạng được nội dung.");
+                    pages.Add(pageData);
+                }
+            }
+            engine?.Dispose();
+
+            cancellationToken.ThrowIfCancellationRequested();
+            if (pages.All(p => p.Lines.Count == 0))
+                throw new InvalidDataException(
+                    enableOcr
+                        ? "Không trích xuất được văn bản. PDF có thể bị lỗi, mã hóa hoặc bản scan có chất lượng quá thấp."
+                        : "PDF không có lớp văn bản. Hãy bật OCR để xử lý PDF scan.");
+
+            if (ocrPages > 0)
+                warnings.Add($"{ocrPages} trang được nhận dạng bằng OCR; cần rà soát lại số liệu, dấu tiếng Việt và bảng biểu.");
+            warnings.Add("Ảnh, chữ ký, biểu mẫu tương tác, liên kết và bố cục đồ họa phức tạp không được tái tạo đầy đủ.");
+            warnings.Add("Bảng Excel được suy ra từ khoảng cách giữa các từ; hãy đối chiếu với PDF gốc trước khi sử dụng.");
+
+            progress?.Report(new PdfConversionProgress(
+                format == PdfOfficeOutputFormat.Word ? "Đang tạo tài liệu Word…" : "Đang tạo bảng tính Excel…", 90));
+            if (format == PdfOfficeOutputFormat.Word)
+                WriteWord(temporaryPath, pages);
+            else
+                WriteExcel(temporaryPath, pages);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            ValidateOfficeFile(temporaryPath, format, pages.Count);
+            File.Move(temporaryPath, outputPath, overwrite: false);
+            progress?.Report(new PdfConversionProgress("Đã tạo và kiểm tra tệp đầu ra.", 100));
+
+            return new PdfConversionResult(outputPath, pages.Count, ocrPages, warnings);
+        }
+        catch
+        {
+            TryDelete(temporaryPath);
+            throw;
+        }
+        finally
+        {
+            TryDelete(temporaryPath);
+        }
+    }
+
+    private static string ValidateInput(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path))
+            throw new ArgumentException("Chưa chọn PDF.", nameof(path));
+        var fullPath = Path.GetFullPath(path);
+        var info = new FileInfo(fullPath);
+        if (!info.Exists) throw new FileNotFoundException("Không tìm thấy PDF.", fullPath);
+        if (info.Length < 8 || info.Length > MaximumInputBytes)
+            throw new InvalidDataException("PDF phải có dung lượng từ 8 byte đến 100 MB.");
+        using var stream = new FileStream(fullPath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        Span<byte> signature = stackalloc byte[5];
+        if (stream.Read(signature) != signature.Length ||
+            !signature.SequenceEqual("%PDF-"u8))
+            throw new InvalidDataException("Tệp đã chọn không có chữ ký PDF hợp lệ.");
+        return fullPath;
+    }
+
+    private static ConvertedPage ExtractTextPage(PdfPage page, int pageNumber)
+    {
+        var words = page.GetWords()
+            .Where(w => !string.IsNullOrWhiteSpace(w.Text))
+            .OrderByDescending(w => w.BoundingBox.Top)
+            .ThenBy(w => w.BoundingBox.Left)
+            .ToList();
+
+        var groups = new List<LineGroup>();
+        foreach (var word in words)
+        {
+            var top = word.BoundingBox.Top;
+            var group = groups.LastOrDefault(g => Math.Abs(g.Top - top) <= 3.2);
+            if (group is null)
+            {
+                group = new LineGroup(top);
+                groups.Add(group);
+            }
+            group.Words.Add(word);
+        }
+
+        var lines = groups
+            .OrderByDescending(g => g.Top)
+            .Select((g, index) =>
+            {
+                var ordered = g.Words.OrderBy(w => w.BoundingBox.Left).ToList();
+                var cells = new List<string>();
+                var current = new StringBuilder();
+                var previousRight = double.NaN;
+                foreach (var word in ordered)
+                {
+                    var left = word.BoundingBox.Left;
+                    if (current.Length > 0 && left - previousRight > 24)
+                    {
+                        cells.Add(current.ToString().Trim());
+                        current.Clear();
+                    }
+                    if (current.Length > 0) current.Append(' ');
+                    current.Append(word.Text);
+                    previousRight = word.BoundingBox.Right;
+                }
+                if (current.Length > 0) cells.Add(current.ToString().Trim());
+                var text = string.Join("    ", cells);
+                var leftEdge = ordered.Count == 0 ? 36 : ordered[0].BoundingBox.Left;
+                return new ConvertedLine(index, leftEdge, text, cells);
+            })
+            .Where(l => !string.IsNullOrWhiteSpace(l.Text))
+            .ToList();
+
+        return new ConvertedPage(pageNumber, page.Width, page.Height, lines, false);
+    }
+
+    private static string RecognizePage(
+        PdfDocument document, int pageNumber, Engine engine, CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var tempImage = Path.Combine(Path.GetTempPath(), "ksv-pdf-ocr-" + Guid.NewGuid().ToString("N") + ".png");
+        try
+        {
+            using (var png = document.GetPageAsPng(pageNumber, 1.8, RGBColor.White))
+            using (var stream = new FileStream(tempImage, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                png.WriteTo(stream);
+
+            cancellationToken.ThrowIfCancellationRequested();
+            using var image = Pix.Image.LoadFromFile(tempImage);
+            using var result = engine.Process(image);
+            return result.Text ?? string.Empty;
+        }
+        finally { TryDelete(tempImage); }
+    }
+
+    private static void WriteWord(string path, IReadOnlyList<ConvertedPage> pages)
+    {
+        using var document = WordprocessingDocument.Create(path, WordprocessingDocumentType.Document);
+        var mainPart = document.AddMainDocumentPart();
+        var body = new W.Body();
+
+        foreach (var page in pages)
+        {
+            foreach (var line in page.Lines)
+            {
+                var runProperties = new W.RunProperties(
+                    new W.RunFonts { Ascii = "Aptos", HighAnsi = "Aptos", EastAsia = "Aptos" },
+                    new W.FontSize { Val = "22" });
+                var run = new W.Run(runProperties, new W.Text(line.Text)
+                    { Space = SpaceProcessingModeValues.Preserve });
+                var indent = Math.Max(0, Math.Min(7200, (int)Math.Round((line.Left - 36) * 20)));
+                var paragraph = new W.Paragraph(
+                    new W.ParagraphProperties(
+                        new W.SpacingBetweenLines { After = "60", Line = "250", LineRule = W.LineSpacingRuleValues.Auto },
+                        new W.Indentation { Left = indent.ToString(CultureInfo.InvariantCulture) }),
+                    run);
+                body.Append(paragraph);
+            }
+            if (page.Number != pages[^1].Number)
+                body.Append(new W.Paragraph(new W.Run(new W.Break { Type = W.BreakValues.Page })));
+        }
+
+        var first = pages[0];
+        var pageWidth = (uint)Math.Clamp(Math.Round(first.Width * 20), 7200, 31680);
+        var pageHeight = (uint)Math.Clamp(Math.Round(first.Height * 20), 7200, 31680);
+        var section = new W.SectionProperties(
+            new W.PageSize { Width = pageWidth, Height = pageHeight },
+            new W.PageMargin { Top = 720, Bottom = 720, Left = 720, Right = 720, Header = 360, Footer = 360 });
+        body.Append(section);
+        mainPart.Document = new W.Document(body);
+        mainPart.Document.Save();
+    }
+
+    private static void WriteExcel(string path, IReadOnlyList<ConvertedPage> pages)
+    {
+        using var document = SpreadsheetDocument.Create(path, SpreadsheetDocumentType.Workbook);
+        var workbookPart = document.AddWorkbookPart();
+        workbookPart.Workbook = new S.Workbook();
+        var sheets = workbookPart.Workbook.AppendChild(new S.Sheets());
+
+        uint sheetId = 1;
+        foreach (var page in pages)
+        {
+            var worksheetPart = workbookPart.AddNewPart<WorksheetPart>();
+            var sheetData = new S.SheetData();
+            var maxColumns = Math.Clamp(page.Lines.Select(l => l.Cells.Count).DefaultIfEmpty(1).Max(), 1, 64);
+            var columns = new S.Columns(
+                new S.Column { Min = 1, Max = (uint)maxColumns, Width = 24, CustomWidth = true });
+            worksheetPart.Worksheet = new S.Worksheet(columns, sheetData);
+
+            uint rowIndex = 1;
+            foreach (var line in page.Lines)
+            {
+                var row = new S.Row { RowIndex = rowIndex };
+                var cells = line.Cells.Count == 0 ? new[] { line.Text } : line.Cells.ToArray();
+                for (var i = 0; i < cells.Length && i < 64; i++)
+                {
+                    var text = cells[i] ?? string.Empty;
+                    row.Append(new S.Cell
+                    {
+                        CellReference = ColumnName(i + 1) + rowIndex.ToString(CultureInfo.InvariantCulture),
+                        DataType = S.CellValues.InlineString,
+                        InlineString = new S.InlineString(
+                            new S.Text(text) { Space = SpaceProcessingModeValues.Preserve })
+                    });
+                }
+                sheetData.Append(row);
+                rowIndex++;
+            }
+
+            var sheetName = "Trang " + page.Number.ToString(CultureInfo.InvariantCulture);
+            sheets.Append(new S.Sheet
+            {
+                Id = workbookPart.GetIdOfPart(worksheetPart),
+                SheetId = sheetId++,
+                Name = sheetName
+            });
+        }
+
+        workbookPart.Workbook.Save();
+    }
+
+    private static string ColumnName(int column)
+    {
+        var result = string.Empty;
+        while (column > 0)
+        {
+            column--;
+            result = (char)('A' + column % 26) + result;
+            column /= 26;
+        }
+        return result;
+    }
+
+    private static void ValidateOfficeFile(string path, PdfOfficeOutputFormat format, int expectedPages)
+    {
+        var info = new FileInfo(path);
+        if (!info.Exists || info.Length < 200)
+            throw new InvalidDataException("Tệp Office được tạo không đầy đủ.");
+
+        if (format == PdfOfficeOutputFormat.Word)
+        {
+            using var doc = WordprocessingDocument.Open(path, false);
+            var body = doc.MainDocumentPart?.Document?.Body
+                ?? throw new InvalidDataException("Tệp Word thiếu phần nội dung chính.");
+            if (string.IsNullOrWhiteSpace(body.InnerText))
+                throw new InvalidDataException("Tệp Word không chứa văn bản trích xuất.");
+        }
+        else
+        {
+            using var doc = SpreadsheetDocument.Open(path, false);
+            var sheets = doc.WorkbookPart?.Workbook?.Sheets?.Elements<S.Sheet>().ToList()
+                ?? throw new InvalidDataException("Tệp Excel thiếu danh sách trang tính.");
+            if (sheets.Count != expectedPages || sheets.Count == 0)
+                throw new InvalidDataException("Số trang tính trong tệp Excel không khớp số trang PDF.");
+            if (!doc.WorkbookPart!.WorksheetParts.Any(p => p.Worksheet.GetFirstChild<S.SheetData>()?.Elements<S.Row>().Any() == true))
+                throw new InvalidDataException("Tệp Excel không chứa hàng dữ liệu.");
+        }
+    }
+
+    public static async Task RunExportSmokeTestAsync()
+    {
+        var folder = Path.Combine(Path.GetTempPath(), "KsvPdfExportSelfTest-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            var pages = new List<ConvertedPage>
+            {
+                new(1, 595, 842, new List<ConvertedLine>
+                {
+                    new(0, 36, "PDF converter self test", new List<string> { "PDF converter self test" }),
+                    new(1, 36, "Mã tài liệu    Ngày", new List<string> { "Mã tài liệu", "Ngày" }),
+                    new(2, 36, "KSV-001    26/12/2026", new List<string> { "KSV-001", "26/12/2026" })
+                }, false),
+                new(2, 595, 842, new List<ConvertedLine>
+                {
+                    new(0, 36, "Trang thứ hai", new List<string> { "Trang thứ hai" })
+                }, false)
+            };
+
+            var word = Path.Combine(folder, "self-test.docx");
+            var excel = Path.Combine(folder, "self-test.xlsx");
+            WriteWord(word, pages);
+            WriteExcel(excel, pages);
+            ValidateOfficeFile(word, PdfOfficeOutputFormat.Word, pages.Count);
+            ValidateOfficeFile(excel, PdfOfficeOutputFormat.Excel, pages.Count);
+            await Task.CompletedTask;
+        }
+        finally
+        {
+            try { Directory.Delete(folder, recursive: true); } catch { }
+        }
+    }
+
+    private static string GetUniqueOutputPath(string folder, string baseName, string extension)
+    {
+        var safeName = string.Join("_", baseName.Split(Path.GetInvalidFileNameChars(), StringSplitOptions.RemoveEmptyEntries));
+        if (string.IsNullOrWhiteSpace(safeName)) safeName = "PDF";
+        var candidate = Path.Combine(folder, safeName + extension);
+        var suffix = 1;
+        while (File.Exists(candidate))
+            candidate = Path.Combine(folder, safeName + "-converted-" + suffix++.ToString(CultureInfo.InvariantCulture) + extension);
+        return candidate;
+    }
+
+    private static void TryDelete(string path)
+    {
+        try { if (File.Exists(path)) File.Delete(path); }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
+
+    private sealed record ConvertedPage(
+        int Number, double Width, double Height, IReadOnlyList<ConvertedLine> Lines, bool UsedOcr);
+
+    private sealed record ConvertedLine(int Index, double Left, string Text, IReadOnlyList<string> Cells);
+
+    private sealed class LineGroup(double top)
+    {
+        public double Top { get; } = top;
+        public List<PdfWord> Words { get; } = new();
+    }
+}
