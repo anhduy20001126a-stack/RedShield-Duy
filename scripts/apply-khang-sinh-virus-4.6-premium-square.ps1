@@ -476,7 +476,7 @@ $pdfSmokeStep = $publishAnchor + [Environment]::NewLine +
     '& $vcRedistPath /install /quiet /norestart' + [Environment]::NewLine +
     'if ($LASTEXITCODE -notin @(0,3010)) { throw "Visual C++ runtime installation failed: $LASTEXITCODE" }' + [Environment]::NewLine +
     "Write-Host '[PDF] Kiểm tra đọc PDF, OCR và tạo DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
-    "& dotnet run --project (Join-Path $root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
+    "& dotnet run --project (Join-Path `$root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
     'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX/OCR smoke test failed: $LASTEXITCODE" }'
 if (-not $build.Contains('PDF converter DOCX/XLSX/OCR smoke test failed')) {
     $build = $build.Replace($publishAnchor,$pdfSmokeStep)
