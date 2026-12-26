@@ -8,6 +8,7 @@ using PdfPage = UglyToad.PdfPig.Content.Page;
 using PdfWord = UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor.Word;
 using UglyToad.PdfPig.Graphics.Colors;
 using UglyToad.PdfPig.Rendering.Skia;
+using UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor;
 using TesseractOCR;
 using TesseractOCR.Enums;
 using TesseractOCR.Pix;
@@ -103,6 +104,14 @@ public sealed class PdfConversionService
                     cancellationToken.ThrowIfCancellationRequested();
                     var page = document.GetPage(pageNumber);
                     var pageData = ExtractTextPage(page, pageNumber);
+                    if (pageData.Lines.Count == 0 && !string.IsNullOrWhiteSpace(page.Text))
+                    {
+                        pageData = new ConvertedPage(pageNumber, page.Width, page.Height,
+                            page.Text.Split('\n', StringSplitOptions.RemoveEmptyEntries)
+                                .Select((line, index) => new ConvertedLine(index, 36, line.Trim(),
+                                    new List<string> { line.Trim() }))
+                                .Where(line => !string.IsNullOrWhiteSpace(line.Text)).ToList(), false);
+                    }
                     if (pageData.Lines.Count == 0 && enableOcr && engine is not null)
                     {
                         progress?.Report(new PdfConversionProgress(
