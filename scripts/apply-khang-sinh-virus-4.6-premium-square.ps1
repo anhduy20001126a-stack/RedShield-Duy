@@ -403,56 +403,17 @@ Set-Content -Path $codePath -Value $code -Encoding utf8
 $installer = Get-Content -Raw $installerPath
 $installer = $installer.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 $installer = [regex]::Replace($installer,'(?im)^AppVersion=.*$',"AppVersion=$Version")
-$installer = [regex]::Replace($installer,'(?im)^OutputBaseFilename=.*
-$build = Get-Content -Raw $buildPath
-$build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
-$publishAnchor = 'if ($LASTEXITCODE -ne 0) { throw "dotnet publish thất bại với mã $LASTEXITCODE" }'
-if (-not $build.Contains($publishAnchor)) { throw 'Cannot find the publish checkpoint for PDF converter smoke tests.' }
-$pdfSmokeStep = $publishAnchor + [Environment]::NewLine +
-    "Write-Host '[PDF] Kiểm tra tạo và mở lại DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
-    "& dotnet run --project (Join-Path $root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
-    'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX smoke test failed: $LASTEXITCODE" }'
-$build = $build.Replace($publishAnchor,$pdfSmokeStep)
-Set-Content -Path $buildPath -Value $build -Encoding utf8
 
-# Update the product guide with the offline PDF conversion scope and limitations.
-$readmePath = '.\README.md'
-if (Test-Path $readmePath) {
-    $readme = Get-Content -Raw $readmePath
-    $readme = $readme.Replace('# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security',
-        '# KHÁNG SINH VIRUS 4.6.3 — Premium Dark Windows Security')
-    $pdfSection = @'
-## Điểm mới trong 4.6.3 — Chuyển đổi PDF ngoại tuyến
-
-- **PDF sang Word / Excel:** dùng PdfPig để đọc lớp văn bản và tọa độ; tạo DOCX/XLSX thật bằng Open XML SDK, không chèn toàn bộ PDF thành ảnh.
-- **OCR cục bộ:** Tesseract 5 với dữ liệu tiếng Việt và tiếng Anh được đóng gói; không cần tải tài liệu lên mạng.
-- **Quét trước khi xử lý:** Microsoft Defender quét PDF ở chế độ -DisableRemediation; nếu quét không xác nhận thành công, ứng dụng không mở PDF để chuyển đổi.
-- **Giới hạn đầu vào:** tối đa 100 MB và 250 trang mỗi tài liệu; PDF gốc luôn được giữ nguyên.
-- **Giới hạn định dạng:** văn bản, dòng và khoảng cách được tái tạo; bảng Excel được suy ra theo khoảng cách tọa độ. Ảnh, biểu mẫu, chữ ký và bố cục phức tạp có thể không khớp hoàn toàn; OCR cần rà soát thủ công.
-
-'@
-    if (-not $readme.Contains('## Điểm mới trong 4.6.3')) {
-        $readme = $readme.Replace('## Điểm mới trong 4.6.1', $pdfSection + '## Điểm mới trong 4.6.1')
-    }
-    Set-Content -Path $readmePath -Value $readme -Encoding utf8
+$installer = [regex]::Replace(
+    $installer,
+    '(?im)^OutputBaseFilename=.*$',
+    ("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
+if (-not $installer.Contains("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64")) {
+    throw 'Inno Setup output filename is not 4.6.3.'
 }
 
-# Lower idle shield refresh rate; retain smooth 30fps motion during scans.
-$shieldPath = '.\Wpf\KsvShieldVisual.cs'
-$shield = Get-Content -Raw $shieldPath
-$shield = $shield.Replace('Interval = TimeSpan.FromMilliseconds(32)','Interval = TimeSpan.FromMilliseconds(80)')
-$shield = $shield.Replace('        IsActive = active;' + [Environment]::NewLine + '        UpdateTimer();',
-    '        IsActive = active;' + [Environment]::NewLine +
-    '        _timer.Interval = TimeSpan.FromMilliseconds(active ? 33 : 80);' + [Environment]::NewLine +
-    '        UpdateTimer();')
-Set-Content -Path $shieldPath -Value $shield -Encoding utf8
-
-Write-Host 'KHÁNG SINH VIRUS 4.6.3 Premium Dark + offline PDF conversion transformation applied.'
-,("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
-if (-not $installer.Contains("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64")) { throw 'Inno Setup output filename is not 4.6.3.' }
-
-# Bundle the official Microsoft Visual C++ 2026 x64 runtime required by the
-# Tesseract OCR native binaries. Verify the Authenticode signer before packaging.
+# Bundle the official Microsoft Visual C++ 2026 x64 runtime required by TesseractOCR.
+# The downloaded executable is accepted only after Microsoft Authenticode verification.
 $vcRedistPath = Join-Path $PWD 'Tools\vc_redist.x64.exe'
 New-Item -ItemType Directory -Force -Path (Split-Path $vcRedistPath) | Out-Null
 if (-not (Test-Path $vcRedistPath) -or (Get-Item $vcRedistPath).Length -lt 1000000) {
@@ -460,11 +421,10 @@ if (-not (Test-Path $vcRedistPath) -or (Get-Item $vcRedistPath).Length -lt 10000
 }
 $vcSignature = Get-AuthenticodeSignature -FilePath $vcRedistPath
 if ($vcSignature.Status -ne 'Valid' -or $vcSignature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
-    throw 'The downloaded Visual C++ runtime does not have a valid Microsoft Authenticode signature.'
+    throw 'The Visual C++ runtime does not have a valid Microsoft Authenticode signature.'
 }
 
-# Install the signed runtime silently if it is not present. The OCR remains optional;
-# text-layer PDF conversion still works when OCR is not selected.
+# Run the VC++ runtime before the desktop application, and only when it is absent.
 $vcCode = @'
 function IsVC18RuntimeInstalled: Boolean;
 var
@@ -478,52 +438,65 @@ if (-not $installer.Contains('function IsVC18RuntimeInstalled: Boolean;')) {
 }
 $vcFileLine = 'Source: "..\Tools\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall'
 if (-not $installer.Contains($vcFileLine)) {
-    $installer = $installer.Replace('Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs',
-        'Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs' + [Environment]::NewLine + $vcFileLine)
+    $installer = $installer.Replace(
+        'Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs',
+        'Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs' +
+            [Environment]::NewLine + $vcFileLine)
 }
 $vcRunLine = 'Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Cài thư viện OCR Microsoft Visual C++..."; Flags: runhidden waituntilterminated; Check: not IsVC18RuntimeInstalled'
 if (-not $installer.Contains($vcRunLine)) {
-    $installer = $installer.Replace('Filename: "{app}\{#AppExeName}"; Description:', $vcRunLine + [Environment]::NewLine + 'Filename: "{app}\{#AppExeName}"; Description:')
+    $installer = $installer.Replace(
+        'Filename: "{app}\{#AppExeName}"; Description:',
+        $vcRunLine + [Environment]::NewLine + 'Filename: "{app}\{#AppExeName}"; Description:')
 }
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
+
+# Run a package-level DOCX/XLSX smoke test immediately after the WPF publish succeeds.
 $build = Get-Content -Raw $buildPath
 $build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 $publishAnchor = 'if ($LASTEXITCODE -ne 0) { throw "dotnet publish thất bại với mã $LASTEXITCODE" }'
-if (-not $build.Contains($publishAnchor)) { throw 'Cannot find the publish checkpoint for PDF converter smoke tests.' }
+if (-not $build.Contains($publishAnchor)) {
+    throw 'Cannot find the publish checkpoint for PDF converter smoke tests.'
+}
 $pdfSmokeStep = $publishAnchor + [Environment]::NewLine +
     "Write-Host '[PDF] Kiểm tra tạo và mở lại DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
     "& dotnet run --project (Join-Path $root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
     'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX smoke test failed: $LASTEXITCODE" }'
-$build = $build.Replace($publishAnchor,$pdfSmokeStep)
+if (-not $build.Contains('PDF converter DOCX/XLSX smoke test failed')) {
+    $build = $build.Replace($publishAnchor,$pdfSmokeStep)
+}
 Set-Content -Path $buildPath -Value $build -Encoding utf8
 
-# Update the product guide with the offline PDF conversion scope and limitations.
+# Record the real feature scope and the limits of format reconstruction.
 $readmePath = '.\README.md'
 if (Test-Path $readmePath) {
     $readme = Get-Content -Raw $readmePath
-    $readme = $readme.Replace('# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security',
+    $readme = $readme.Replace(
+        '# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security',
         '# KHÁNG SINH VIRUS 4.6.3 — Premium Dark Windows Security')
     $pdfSection = @'
 ## Điểm mới trong 4.6.3 — Chuyển đổi PDF ngoại tuyến
 
-- **PDF sang Word / Excel:** dùng PdfPig để đọc lớp văn bản và tọa độ; tạo DOCX/XLSX thật bằng Open XML SDK, không chèn toàn bộ PDF thành ảnh.
-- **OCR cục bộ:** Tesseract 5 với dữ liệu tiếng Việt và tiếng Anh được đóng gói; không cần tải tài liệu lên mạng.
-- **Quét trước khi xử lý:** Microsoft Defender quét PDF ở chế độ -DisableRemediation; nếu quét không xác nhận thành công, ứng dụng không mở PDF để chuyển đổi.
-- **Giới hạn đầu vào:** tối đa 100 MB và 250 trang mỗi tài liệu; PDF gốc luôn được giữ nguyên.
-- **Giới hạn định dạng:** văn bản, dòng và khoảng cách được tái tạo; bảng Excel được suy ra theo khoảng cách tọa độ. Ảnh, biểu mẫu, chữ ký và bố cục phức tạp có thể không khớp hoàn toàn; OCR cần rà soát thủ công.
+- **PDF sang Word / Excel:** PdfPig đọc lớp văn bản và tọa độ; Open XML SDK tạo DOCX/XLSX thực có thể chỉnh sửa, không chèn toàn bộ PDF thành ảnh.
+- **OCR cục bộ:** Tesseract 5 với dữ liệu tiếng Việt và tiếng Anh được đóng gói; không tải tài liệu lên dịch vụ trực tuyến.
+- **Quét trước khi xử lý:** Microsoft Defender quét PDF ở chế độ không remediation; nếu Defender không xác nhận thành công, ứng dụng không mở PDF để chuyển đổi.
+- **Giới hạn đầu vào:** tối đa 100 MB và 250 trang; PDF gốc luôn được giữ nguyên.
+- **Giới hạn định dạng:** văn bản, dòng, ngắt trang và khoảng cách được tái tạo gần đúng; bảng Excel suy ra từ tọa độ. Ảnh, chữ ký, biểu mẫu và bố cục phức tạp có thể không khớp hoàn toàn; OCR cần rà soát thủ công.
+- **OCR runtime:** bộ cài cài Microsoft Visual C++ x64 đã xác minh chữ ký khi máy chưa có runtime cần thiết.
 
 '@
     if (-not $readme.Contains('## Điểm mới trong 4.6.3')) {
-        $readme = $readme.Replace('## Điểm mới trong 4.6.1', $pdfSection + '## Điểm mới trong 4.6.1')
+        $readme = $readme.Replace('## Điểm mới trong 4.6.1',$pdfSection + '## Điểm mới trong 4.6.1')
     }
     Set-Content -Path $readmePath -Value $readme -Encoding utf8
 }
 
-# Lower idle shield refresh rate; retain smooth 30fps motion during scans.
+# Lower idle shield refresh rate; retain smooth motion during scans.
 $shieldPath = '.\Wpf\KsvShieldVisual.cs'
 $shield = Get-Content -Raw $shieldPath
 $shield = $shield.Replace('Interval = TimeSpan.FromMilliseconds(32)','Interval = TimeSpan.FromMilliseconds(80)')
-$shield = $shield.Replace('        IsActive = active;' + [Environment]::NewLine + '        UpdateTimer();',
+$shield = $shield.Replace(
+    '        IsActive = active;' + [Environment]::NewLine + '        UpdateTimer();',
     '        IsActive = active;' + [Environment]::NewLine +
     '        _timer.Interval = TimeSpan.FromMilliseconds(active ? 33 : 80);' + [Environment]::NewLine +
     '        UpdateTimer();')
