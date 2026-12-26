@@ -5,7 +5,6 @@ using DocumentFormat.OpenXml;
 using DocumentFormat.OpenXml.Packaging;
 using PdfDocument = UglyToad.PdfPig.PdfDocument;
 using PdfPage = UglyToad.PdfPig.Content.Page;
-using PdfWord = UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor.Word;
 using UglyToad.PdfPig.Graphics.Colors;
 using UglyToad.PdfPig.Rendering.Skia;
 using UglyToad.PdfPig.DocumentLayoutAnalysis.WordExtractor;
@@ -198,14 +197,16 @@ public sealed class PdfConversionService
     {
         var words = page.GetWords()
             .Where(w => !string.IsNullOrWhiteSpace(w.Text))
-            .OrderByDescending(w => w.BoundingBox.Top)
-            .ThenBy(w => w.BoundingBox.Left)
+            .Select(w => new WordPosition(w.Text, w.BoundingBox.Left,
+                w.BoundingBox.Right, w.BoundingBox.Top))
+            .OrderByDescending(w => w.Top)
+            .ThenBy(w => w.Left)
             .ToList();
 
         var groups = new List<LineGroup>();
         foreach (var word in words)
         {
-            var top = word.BoundingBox.Top;
+            var top = word.Top;
             var group = groups.LastOrDefault(g => Math.Abs(g.Top - top) <= 3.2);
             if (group is null)
             {
@@ -225,7 +226,7 @@ public sealed class PdfConversionService
                 var previousRight = double.NaN;
                 foreach (var word in ordered)
                 {
-                    var left = word.BoundingBox.Left;
+                    var left = word.Left;
                     if (current.Length > 0 && left - previousRight > 24)
                     {
                         cells.Add(current.ToString().Trim());
@@ -233,11 +234,11 @@ public sealed class PdfConversionService
                     }
                     if (current.Length > 0) current.Append(' ');
                     current.Append(word.Text);
-                    previousRight = word.BoundingBox.Right;
+                    previousRight = word.Right;
                 }
                 if (current.Length > 0) cells.Add(current.ToString().Trim());
                 var text = string.Join("    ", cells);
-                var leftEdge = ordered.Count == 0 ? 36 : ordered[0].BoundingBox.Left;
+                var leftEdge = ordered.Count == 0 ? 36 : ordered[0].Left;
                 return new ConvertedLine(index, leftEdge, text, cells);
             })
             .Where(l => !string.IsNullOrWhiteSpace(l.Text))
@@ -442,6 +443,8 @@ public sealed class PdfConversionService
         catch (UnauthorizedAccessException) { }
     }
 
+    private sealed record WordPosition(string Text, double Left, double Right, double Top);
+
     private sealed record ConvertedPage(
         int Number, double Width, double Height, IReadOnlyList<ConvertedLine> Lines, bool UsedOcr);
 
@@ -450,6 +453,6 @@ public sealed class PdfConversionService
     private sealed class LineGroup(double top)
     {
         public double Top { get; } = top;
-        public List<PdfWord> Words { get; } = new();
+        public List<WordPosition> Words { get; } = new();
     }
 }
