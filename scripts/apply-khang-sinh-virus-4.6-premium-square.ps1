@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.6.2'
+$Version = '4.6.3'
 $mainPath = '.\Wpf\MainWindow.xaml'
 $codePath = '.\Wpf\MainWindow.xaml.cs'
 $appPath = '.\Wpf\App.xaml'
@@ -9,17 +9,67 @@ $buildPath = '.\build.ps1'
 
 foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$buildPath,
     '.\src-overrides\Wpf\MainWindowPremiumUx.cs','.\src-overrides\Wpf\DashboardPremium.xaml',
-    '.\src-overrides\Wpf\ScanPremium.xaml')) {
+    '.\src-overrides\Wpf\ScanPremium.xaml',
+    '.\src-overrides\Wpf\PdfConverterPremium.xaml',
+    '.\src-overrides\Wpf\MainWindowPdfConverter.cs',
+    '.\src-overrides\Wpf\Services\PdfConversionService.cs')) {
     if (-not (Test-Path $path)) { throw "Missing 4.6.2 source asset: $path" }
 }
 Copy-Item '.\src-overrides\Wpf\MainWindowPremiumUx.cs' '.\Wpf\' -Force
+Copy-Item '.\src-overrides\Wpf\MainWindowPdfConverter.cs' '.\Wpf\' -Force
+Copy-Item '.\src-overrides\Wpf\Services\PdfConversionService.cs' '.\Wpf\Services\' -Force
 
 # Assembly/product version.
 [xml]$projectXml = Get-Content -Raw $projectPath
 foreach ($tag in @('Version','AssemblyVersion','FileVersion','InformationalVersion')) {
     foreach ($node in $projectXml.SelectNodes('/Project/PropertyGroup/' + $tag)) { $node.InnerText = $Version }
 }
+# PDF conversion dependencies are pinned to stable versions; OCR models are bundled for offline use.
+$packageGroup = $projectXml.SelectSingleNode('/Project/ItemGroup[PackageReference]')
+if ($null -eq $packageGroup) {
+    $packageGroup = $projectXml.CreateElement('ItemGroup')
+    [void]$projectXml.DocumentElement.AppendChild($packageGroup)
+}
+$packageVersions = [ordered]@{
+    'PdfPig'='0.1.16'
+    'PdfPig.Rendering.Skia'='0.1.16.7'
+    'DocumentFormat.OpenXml'='3.5.1'
+    'TesseractOCR'='5.5.11'
+}
+foreach ($packageName in $packageVersions.Keys) {
+    $reference = $projectXml.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$packageName']")
+    if ($null -eq $reference) {
+        $reference = $projectXml.CreateElement('PackageReference')
+        $reference.SetAttribute('Include',$packageName)
+        $reference.SetAttribute('Version',$packageVersions[$packageName])
+        [void]$packageGroup.AppendChild($reference)
+    }
+}
+$contentNode = $projectXml.SelectSingleNode("/Project/ItemGroup/Content[@Include='tessdata\*.traineddata']")
+if ($null -eq $contentNode) {
+    $contentNode = $projectXml.CreateElement('Content')
+    $contentNode.SetAttribute('Include','tessdata\*.traineddata')
+    $contentNode.SetAttribute('CopyToOutputDirectory','PreserveNewest')
+    $contentNode.SetAttribute('CopyToPublishDirectory','PreserveNewest')
+    [void]$packageGroup.AppendChild($contentNode)
+}
 $projectXml.Save((Resolve-Path $projectPath))
+
+# Bundle official Tesseract fast models so OCR never needs a runtime network download.
+$ocrDataPath = Join-Path $PWD 'Wpf\tessdata'
+New-Item -ItemType Directory -Force -Path $ocrDataPath | Out-Null
+$ocrBaseUri = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0'
+foreach ($language in @('vie','eng')) {
+    $modelPath = Join-Path $ocrDataPath ($language + '.traineddata')
+    if (-not (Test-Path $modelPath) -or (Get-Item $modelPath).Length -lt 250000) {
+        Invoke-WebRequest -Uri ($ocrBaseUri + '/' + $language + '.traineddata') -OutFile $modelPath
+    }
+    $modelInfo = Get-Item $modelPath
+    if ($modelInfo.Length -lt 250000 -or $modelInfo.Length -gt 25000000) {
+        throw "Tesseract model $language has an unexpected size: $($modelInfo.Length) bytes."
+    }
+    Write-Host ("Bundled OCR model {0}: {1:N1} MB" -f $language,($modelInfo.Length / 1MB))
+}
 
 # Shared Premium Dark design tokens: navy surfaces, violet actions, teal security accents.
 $palette = [ordered]@{
@@ -110,6 +160,34 @@ $scanDoc = [System.Xml.XmlDocument]::new()
 $scanDoc.Load((Resolve-Path '.\src-overrides\Wpf\ScanPremium.xaml'))
 $newScanPage = $mainXml.ImportNode($scanDoc.DocumentElement,$true)
 [void]$oldScanPage.ParentNode.ReplaceChild($newScanPage,$oldScanPage)
+
+# Add the secure offline PDF converter as a first-class product page.
+$pdfPageDoc = [System.Xml.XmlDocument]::new()
+$pdfPageDoc.Load((Resolve-Path '.\src-overrides\Wpf\PdfConverterPremium.xaml'))
+$newPdfPage = $mainXml.ImportNode($pdfPageDoc.DocumentElement,$true)
+[void]$pageHost.AppendChild($newPdfPage)
+
+$navStack = $mainXml.SelectSingleNode("//*[local-name()='StackPanel' and @*[local-name()='Name']='NavItems']")
+$navOffice = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='NavOffice']")
+$navQuarantine = $mainXml.SelectSingleNode("//*[local-name()='Button' and @*[local-name()='Name']='NavQuarantine']")
+if ($null -eq $navStack -or $null -eq $navOffice -or $null -eq $navQuarantine) {
+    throw 'Cannot locate sidebar insertion points for PDF converter.'
+}
+$navFragment = @'
+<Button xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Name="NavPdfConverter" Style="{StaticResource NavButton}"
+        Tag="PdfConverter" Click="Nav_Click"
+        AutomationProperties.AutomationId="NavPdfConverter">
+  <StackPanel Orientation="Horizontal">
+    <TextBlock Text="⇧" FontSize="17" Width="28"/>
+    <TextBlock Text="Chuyển đổi PDF" VerticalAlignment="Center"/>
+  </StackPanel>
+</Button>
+'@
+$navFragmentDoc = [System.Xml.XmlDocument]::new()
+$navFragmentDoc.LoadXml($navFragment)
+[void]$navStack.InsertBefore($mainXml.ImportNode($navFragmentDoc.DocumentElement,$true),$navQuarantine)
 
 # Default window is near-square (820x820), but shrinks to fit the current Windows work area.
 $root = $mainXml.DocumentElement
@@ -231,6 +309,10 @@ $code = $code.Replace('LicensePage','SettingsPage')
 $code = $code.Replace('"License" => SettingsPage','"Settings" => SettingsPage')
 $code = $code.Replace('page == "License"','page == "Settings"')
 $code = $code.Replace('ShowPage("License")','ShowPage("Settings")')
+$showPageRoute = '        _currentPage = page;'
+if (-not $code.Contains($showPageRoute)) { throw 'ShowPage route anchor is missing.' }
+$code = $code.Replace($showPageRoute,$showPageRoute + [Environment]::NewLine +
+    '        PdfConverterPage.Visibility = page == "PdfConverter" ? Visibility.Visible : Visibility.Collapsed;')
 $dashboardCtorPattern = '(?m)(AddLog\("Engine quét mã độc: Microsoft Defender; kiểm tra cấu trúc Office: RedShield\.OfficeEngine\."\);\s*)ShowPage\("Scan"\);'
 $dashboardCtorReplacement = '$1_premiumDashboardReady = true;' + [Environment]::NewLine +
     '        ShowPage("Dashboard");' + [Environment]::NewLine +
@@ -320,7 +402,7 @@ $installer = Get-Content -Raw $installerPath
 $installer = $installer.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 $installer = [regex]::Replace($installer,'(?im)^AppVersion=.*$',"AppVersion=$Version")
 $installer = [regex]::Replace($installer,'(?im)^OutputBaseFilename=.*$',("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
-if (-not $installer.Contains('OutputBaseFilename=KhangSinhVirus_4.6.2_Setup_x64')) { throw 'Inno Setup output filename is not 4.6.2.' }
+if (-not $installer.Contains("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64")) { throw 'Inno Setup output filename is not 4.6.3.' }
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 $build = Get-Content -Raw $buildPath
 $build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
@@ -336,4 +418,4 @@ $shield = $shield.Replace('        IsActive = active;' + [Environment]::NewLine 
     '        UpdateTimer();')
 Set-Content -Path $shieldPath -Value $shield -Encoding utf8
 
-Write-Host 'KHÁNG SINH VIRUS 4.6.2 Premium Dark square UI transformation applied.'
+Write-Host 'KHÁNG SINH VIRUS 4.6.3 Premium Dark + offline PDF conversion transformation applied.'
