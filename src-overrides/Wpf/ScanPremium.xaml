@@ -1,0 +1,295 @@
+<Grid xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      x:Name="ScanPage" Visibility="Collapsed">
+  <ScrollViewer x:Name="ScanContentScrollViewer"
+                AutomationProperties.AutomationId="ScanContentScrollViewer"
+                VerticalScrollBarVisibility="Auto"
+                HorizontalScrollBarVisibility="Disabled"
+                PanningMode="VerticalOnly"
+                CanContentScroll="False">
+    <StackPanel>
+      <Grid Margin="0,0,0,12">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <StackPanel>
+          <TextBlock Text="MICROSOFT DEFENDER" Style="{StaticResource Eyebrow}"/>
+          <TextBlock Text="Quét và bảo vệ" FontSize="24" FontWeight="Bold"
+                     Foreground="#F5F8FF" Margin="0,3,0,2"/>
+          <TextBlock Text="Kiểm tra thiết bị bằng công cụ bảo mật có sẵn trong Windows."
+                     FontSize="10" Foreground="#9BAEC8" TextWrapping="Wrap"/>
+        </StackPanel>
+        <Border Grid.Column="1" Background="#102B31" BorderBrush="#245A59"
+                BorderThickness="1" CornerRadius="9" Padding="10,6"
+                VerticalAlignment="Center" Margin="8,0,0,0">
+          <StackPanel Orientation="Horizontal">
+            <Ellipse Width="7" Height="7" Fill="#41D6C7"
+                     Margin="0,0,7,0" VerticalAlignment="Center"/>
+            <TextBlock Text="DEFENDER ENGINE" FontSize="8" FontWeight="Bold"
+                       Foreground="#9DE9DF" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Border Style="{StaticResource Card}" Background="#101D32"
+              BorderBrush="#304461" Padding="17,15" Margin="0,0,0,12">
+        <Grid MinHeight="104">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel VerticalAlignment="Center" Margin="0,0,14,0">
+            <TextBlock Text="TRUNG TÂM BẢO VỆ THIẾT BỊ"
+                       FontSize="8" FontWeight="Bold" Foreground="#9BAEC8"/>
+            <TextBlock Text="Kiểm tra an toàn. Yên tâm sử dụng."
+                       FontSize="21" FontWeight="Bold" Foreground="#F5F8FF"
+                       TextWrapping="Wrap" Margin="0,5,0,4"/>
+            <TextBlock Text="Chọn phạm vi phù hợp. Microsoft Defender sẽ thực hiện tác vụ quét theo chính sách Windows."
+                       FontSize="9" Foreground="#C2D0E2"
+                       TextWrapping="Wrap" MaxWidth="470"/>
+          </StackPanel>
+          <StackPanel Grid.Column="1" VerticalAlignment="Center"
+                      HorizontalAlignment="Right" MinWidth="138">
+            <Button x:Name="ScanStartButton" Style="{StaticResource PrimaryButton}"
+                    Click="StartSelectedScanMode_Click" MinWidth="138"
+                    MinHeight="46" Padding="16,10"
+                    AutomationProperties.AutomationId="ScanStartButton"
+                    AutomationProperties.Name="QUÉT NGAY">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                <TextBlock Text="⛨" FontSize="15" Margin="0,0,7,0"/>
+                <TextBlock Text="QUÉT NGAY" FontSize="11" FontWeight="ExtraBold"/>
+              </StackPanel>
+            </Button>
+            <Button x:Name="CancelScanButton" Style="{StaticResource SecondaryButton}"
+                    Click="CancelScan_Click" MinWidth="138" MinHeight="46"
+                    Padding="14,10" Margin="0,5,0,0"
+                    IsEnabled="False" Visibility="Collapsed"
+                    AutomationProperties.AutomationId="CancelScanButton"
+                    AutomationProperties.Name="Dừng quét">
+              <TextBlock Text="DỪNG QUÉT" FontSize="10" FontWeight="Bold"/>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <Border Style="{StaticResource Card}" Margin="0,0,0,12">
+        <StackPanel>
+          <Grid Margin="0,0,0,10">
+            <Grid.ColumnDefinitions>
+              <ColumnDefinition Width="*"/>
+              <ColumnDefinition Width="Auto"/>
+            </Grid.ColumnDefinitions>
+            <StackPanel>
+              <TextBlock Text="PHẠM VI QUÉT" FontSize="11"
+                         FontWeight="Bold" Foreground="#E6EEF9"/>
+              <TextBlock Text="Chọn một chế độ trước khi bắt đầu."
+                         FontSize="9" Foreground="#9BAEC8" Margin="0,3,0,0"/>
+            </StackPanel>
+            <TextBlock Grid.Column="1" Text="03 CHẾ ĐỘ" FontSize="8"
+                       FontWeight="Bold" Foreground="#9BAEC8"
+                       VerticalAlignment="Center"/>
+          </Grid>
+
+          <UniformGrid x:Name="ScanModePanel" Columns="3">
+            <RadioButton x:Name="ScanQuickOption" GroupName="ScanMode"
+                         IsChecked="True" Style="{StaticResource ScanModeRadio}"
+                         Checked="ScanMode_Changed" MinHeight="88"
+                         Padding="12,11" Margin="4,0"
+                         AutomationProperties.AutomationId="ScanQuickOption">
+              <StackPanel>
+                <TextBlock Text="Quét nhanh" FontSize="11" FontWeight="Bold"
+                           Foreground="#F5F8FF" TextWrapping="Wrap"/>
+                <TextBlock Text="Kiểm tra các khu vực Windows thường gặp."
+                           FontSize="9" Foreground="#AFC0D5"
+                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="ScanFullOption" GroupName="ScanMode"
+                         Style="{StaticResource ScanModeRadio}"
+                         Checked="ScanMode_Changed" MinHeight="88"
+                         Padding="12,11" Margin="4,0"
+                         AutomationProperties.AutomationId="FullMachineScanButton"
+                         AutomationProperties.Name="Quét toàn bộ máy và tài liệu Office">
+              <StackPanel>
+                <TextBlock Text="Toàn bộ máy + Office" FontSize="11"
+                           FontWeight="Bold" Foreground="#F5F8FF"
+                           TextWrapping="Wrap"/>
+                <TextBlock Text="Defender Full Scan và rà soát cấu trúc tài liệu Office được hỗ trợ."
+                           FontSize="9" Foreground="#AFC0D5"
+                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+              </StackPanel>
+            </RadioButton>
+            <RadioButton x:Name="ScanCustomOption" GroupName="ScanMode"
+                         Style="{StaticResource ScanModeRadio}"
+                         Checked="ScanMode_Changed" MinHeight="88"
+                         Padding="12,11" Margin="4,0"
+                         AutomationProperties.AutomationId="ScanCustomOption">
+              <StackPanel>
+                <TextBlock Text="Tùy chọn" FontSize="11" FontWeight="Bold"
+                           Foreground="#F5F8FF" TextWrapping="Wrap"/>
+                <TextBlock Text="Chọn các tệp hoặc thư mục cần kiểm tra."
+                           FontSize="9" Foreground="#AFC0D5"
+                           TextWrapping="Wrap" Margin="0,5,0,0"/>
+              </StackPanel>
+            </RadioButton>
+          </UniformGrid>
+
+          <Border x:Name="ScanTargetPickerPanel" Visibility="Collapsed"
+                  Background="#121F33" BorderBrush="#293A55"
+                  BorderThickness="1" CornerRadius="10"
+                  Padding="11" Margin="0,10,0,0">
+            <StackPanel>
+              <Grid Margin="0,0,0,6">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="VỊ TRÍ ĐÃ CHỌN" FontSize="8"
+                           FontWeight="Bold" Foreground="#9BAEC8"/>
+                <TextBlock Grid.Column="1" Text="Tệp / thư mục"
+                           FontSize="8" Foreground="#B8C8DC"/>
+              </Grid>
+              <ListBox x:Name="SelectedTargets" Height="58"
+                       BorderBrush="#293A55" Background="#121F33"
+                       FontSize="9"
+                       ScrollViewer.VerticalScrollBarVisibility="Auto"
+                       ScrollViewer.HorizontalScrollBarVisibility="Disabled"/>
+              <WrapPanel Margin="0,8,0,0">
+                <Button Style="{StaticResource SecondaryButton}"
+                        Click="SelectFolder_Click" Margin="0,0,6,0"
+                        Padding="10,5" MinHeight="30">Chọn thư mục</Button>
+                <Button Style="{StaticResource SecondaryButton}"
+                        Click="SelectFiles_Click" Margin="0,0,6,0"
+                        Padding="10,5" MinHeight="30">Chọn tệp</Button>
+                <Button Style="{StaticResource SecondaryButton}"
+                        Click="ClearTargets_Click" Padding="10,5"
+                        MinHeight="30">Xóa danh sách</Button>
+              </WrapPanel>
+            </StackPanel>
+          </Border>
+
+          <Border Background="#16263D" CornerRadius="9"
+                  Padding="10,8" Margin="0,10,0,0">
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="18"/>
+                <ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock Text="i" FontSize="12" FontWeight="Bold"
+                         Foreground="#41D6C7"/>
+              <TextBlock x:Name="ScanModeHint" Grid.Column="1"
+                         Text="Quét nhanh giúp kiểm tra các khu vực Windows thường gặp. Có thể chuyển sang Toàn bộ máy khi cần kiểm tra sâu hơn."
+                         FontSize="9" Foreground="#C2D0E2"
+                         TextWrapping="Wrap"/>
+            </Grid>
+          </Border>
+        </StackPanel>
+      </Border>
+
+      <Grid x:Name="ScanSecondaryGrid" Margin="0,0,0,10">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="1.2*"/>
+          <ColumnDefinition Width="0.8*"/>
+        </Grid.ColumnDefinitions>
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Border x:Name="ScanProgressCard" Grid.Column="0" Grid.Row="0"
+                Style="{StaticResource Card}" Margin="0,0,6,0">
+          <StackPanel>
+            <Grid Margin="0,0,0,9">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="TIẾN TRÌNH QUÉT" FontSize="11"
+                           FontWeight="Bold" Foreground="#E6EEF9"/>
+                <TextBlock Text="Theo dõi tác vụ đang thực hiện."
+                           FontSize="9" Foreground="#9BAEC8"
+                           Margin="0,3,0,0"/>
+              </StackPanel>
+              <TextBlock x:Name="ScanElapsedText" Grid.Column="1"
+                         Text="00:00:00" FontSize="10" FontWeight="Bold"
+                         Foreground="#C4B5FD" VerticalAlignment="Center"/>
+            </Grid>
+            <Border Background="#16263D" CornerRadius="9"
+                    Padding="11" Margin="0,0,0,8">
+              <StackPanel>
+                <TextBlock Text="TRẠNG THÁI TÁC VỤ" FontSize="8"
+                           FontWeight="Bold" Foreground="#9BAEC8"/>
+                <TextBlock x:Name="ScanTargetText"
+                           Text="Sẵn sàng. Chọn phạm vi quét rồi nhấn QUÉT NGAY."
+                           FontSize="10" FontWeight="SemiBold"
+                           Foreground="#F5F8FF" TextWrapping="Wrap"
+                           MinHeight="28" Margin="0,5,0,5"/>
+                <ProgressBar x:Name="ScanProgress" Height="8"
+                             Minimum="0" Maximum="100" Value="0"
+                             IsIndeterminate="False"
+                             Foreground="#8B5CF6" Background="#293A55"
+                             BorderThickness="0" Margin="0,3,0,6"/>
+                <TextBlock x:Name="ScanProgressText"
+                           Text="Chưa có lần quét nào."
+                           FontSize="9" Foreground="#AFC0D5"
+                           TextWrapping="Wrap"/>
+              </StackPanel>
+            </Border>
+            <TextBlock Text="TIẾN ĐỘ ĐƯỢC CẬP NHẬT TỪ TÁC VỤ THỰC TẾ"
+                       FontSize="8" FontWeight="Bold"
+                       Foreground="#91A6C2" TextWrapping="Wrap"/>
+          </StackPanel>
+        </Border>
+
+        <Border x:Name="ScanResultCard" Grid.Column="1" Grid.Row="0"
+                Style="{StaticResource Card}" Margin="6,0,0,0">
+          <StackPanel>
+            <TextBlock Text="KẾT QUẢ GẦN NHẤT" FontSize="10"
+                       FontWeight="Bold" Foreground="#E6EEF9"/>
+            <TextBlock x:Name="ScanResultSummaryText"
+                       Text="Kết quả chi tiết được lưu trong mục Nhật ký hoạt động."
+                       FontSize="9" Foreground="#B8C8DC"
+                       TextWrapping="Wrap" MinHeight="44"
+                       Margin="0,8,0,10"/>
+            <Border Background="#16263D" CornerRadius="9"
+                    Padding="10,8">
+              <StackPanel>
+                <TextBlock Text="LƯU Ý BẢO VỆ" FontSize="8"
+                           FontWeight="Bold" Foreground="#C4B5FD"/>
+                <TextBlock Text="Việc phát hiện và xử lý do Microsoft Defender thực hiện theo chính sách Windows."
+                           FontSize="9" Foreground="#C2D0E2"
+                           TextWrapping="Wrap" Margin="0,4,0,0"/>
+              </StackPanel>
+            </Border>
+          </StackPanel>
+        </Border>
+      </Grid>
+
+      <Grid Margin="0,0,0,2">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+        <TextBlock Text="Kết quả chi tiết được lưu trong Nhật ký hoạt động."
+                   FontSize="8" Foreground="#91A6C2"
+                   TextWrapping="Wrap" VerticalAlignment="Center"/>
+        <WrapPanel Grid.Column="1">
+          <Button Style="{StaticResource HeaderLinkButton}"
+                  Tag="Help" Click="BottomNav_Click"
+                  Padding="7,4">Hướng dẫn ›</Button>
+          <Button Style="{StaticResource HeaderLinkButton}"
+                  Click="GoSecurity_Click" Padding="7,4">Bảo mật Windows ›</Button>
+        </WrapPanel>
+      </Grid>
+
+      <StackPanel Visibility="Collapsed">
+        <TextBlock x:Name="ScanStatus" Text="Sẵn sàng"/>
+        <TextBlock x:Name="ScanScopeText" Text="Chưa chạy"/>
+        <TextBlock x:Name="ScanExitCodeText" Text="—"/>
+        <TextBlock x:Name="ScanProtectionText" Text="Theo Microsoft Defender"/>
+      </StackPanel>
+    </StackPanel>
+  </ScrollViewer>
+</Grid>
