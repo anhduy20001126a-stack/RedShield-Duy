@@ -87,7 +87,7 @@ public partial class MainWindow
             PdfOpenOutputButton.IsEnabled = false;
             PdfConversionProgress.Value = 0;
             PdfConversionOutputText.Text = "Sẵn sàng tạo DOCX hoặc XLSX.";
-            SetPdfStatus("Đã chọn PDF. Tài liệu sẽ được quét bằng Microsoft Defender trước khi đọc.", true);
+            SetPdfStatus("Đã chọn PDF. Defender sẽ quét tệp trước khi trích xuất nội dung và bố cục.", true);
             AddLog("Đã chọn PDF để chuyển đổi: " + Path.GetFileName(fullPath));
         }
         catch (Exception ex)
@@ -129,8 +129,6 @@ public partial class MainWindow
         PdfConversionOutputText.Text = "Đang chuẩn bị…";
         try
         {
-            var selectedLanguage = PdfOcrLanguageCombo.SelectedItem is ComboBoxItem item
-                ? item.Tag?.ToString() ?? "vie" : "vie";
             var progress = new Progress<Services.PdfConversionProgress>(update =>
             {
                 PdfConversionStatusText.Text = update.Message;
@@ -139,9 +137,7 @@ public partial class MainWindow
             });
 
             var result = await _pdfConversionService.ConvertAsync(
-                _pdfInputPath, outputFolder, format,
-                PdfEnableOcrCheck.IsChecked == true, selectedLanguage,
-                progress, token);
+                _pdfInputPath, outputFolder, format, progress, token);
 
             _pdfLastOutputPath = result.OutputPath;
             PdfOpenOutputButton.IsEnabled = true;
@@ -150,8 +146,7 @@ public partial class MainWindow
                 ? "Không có cảnh báo."
                 : "Lưu ý:" + Environment.NewLine + "• " + string.Join(Environment.NewLine + "• ", result.Warnings);
             var summary = $"Đã tạo: {Path.GetFileName(result.OutputPath)}\n" +
-                          $"Số trang: {result.PageCount}\n" +
-                          $"Trang OCR: {result.OcrPageCount}\n\n{warnings}";
+                          $"Số trang: {result.PageCount}\n\n{warnings}";
             SetPdfStatus("Chuyển đổi hoàn tất và tệp Office đã được mở kiểm tra cấu trúc.", true);
             AddLog($"PDF → {(format == Services.PdfOfficeOutputFormat.Word ? "Word" : "Excel")}: {result.OutputPath}");
             MessageBox.Show(this, summary, "Chuyển đổi hoàn tất",
@@ -213,8 +208,6 @@ public partial class MainWindow
         PdfChooseOutputFolderButton.IsEnabled = !busy;
         PdfConvertWordButton.IsEnabled = !busy;
         PdfConvertExcelButton.IsEnabled = !busy;
-        PdfEnableOcrCheck.IsEnabled = !busy;
-        PdfOcrLanguageCombo.IsEnabled = !busy;
         PdfCancelButton.Visibility = busy ? Visibility.Visible : Visibility.Collapsed;
         PdfCancelButton.IsEnabled = busy;
     }
