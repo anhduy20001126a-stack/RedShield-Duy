@@ -24,7 +24,7 @@ Copy-Item '.\src-overrides\Wpf\Services\PdfConversionService.cs' '.\Wpf\Services
 foreach ($tag in @('Version','AssemblyVersion','FileVersion','InformationalVersion')) {
     foreach ($node in $projectXml.SelectNodes('/Project/PropertyGroup/' + $tag)) { $node.InnerText = $Version }
 }
-# PDF conversion dependencies are pinned to stable versions; OCR models are bundled for offline use.
+# Lightweight PDF conversion dependencies: extract PDF glyphs and write Office Open XML.
 $packageGroup = $projectXml.SelectSingleNode('/Project/ItemGroup[PackageReference]')
 if ($null -eq $packageGroup) {
     $packageGroup = $projectXml.CreateElement('ItemGroup')
@@ -32,10 +32,8 @@ if ($null -eq $packageGroup) {
 }
 $packageVersions = [ordered]@{
     'PdfPig'='0.1.16'
-    'PdfPig.Rendering.Skia'='0.1.16.8'
     'DocumentFormat.OpenXml'='3.5.1'
     'SkiaSharp.NativeAssets.Win32'='3.119.4'
-    'TesseractOCR'='5.5.11'
 }
 foreach ($packageName in $packageVersions.Keys) {
     $reference = $projectXml.SelectSingleNode("/Project/ItemGroup/PackageReference[@Include='$packageName']")
@@ -46,31 +44,7 @@ foreach ($packageName in $packageVersions.Keys) {
         [void]$packageGroup.AppendChild($reference)
     }
 }
-$contentNode = $projectXml.SelectSingleNode("/Project/ItemGroup/Content[@Include='tessdata\*.traineddata']")
-if ($null -eq $contentNode) {
-    $contentNode = $projectXml.CreateElement('Content')
-    $contentNode.SetAttribute('Include','tessdata\*.traineddata')
-    $contentNode.SetAttribute('CopyToOutputDirectory','PreserveNewest')
-    $contentNode.SetAttribute('CopyToPublishDirectory','PreserveNewest')
-    [void]$packageGroup.AppendChild($contentNode)
-}
 $projectXml.Save((Resolve-Path $projectPath))
-
-# Bundle official Tesseract fast models so OCR never needs a runtime network download.
-$ocrDataPath = Join-Path $PWD 'Wpf\tessdata'
-New-Item -ItemType Directory -Force -Path $ocrDataPath | Out-Null
-$ocrBaseUri = 'https://raw.githubusercontent.com/tesseract-ocr/tessdata_fast/4.1.0'
-foreach ($language in @('vie','eng')) {
-    $modelPath = Join-Path $ocrDataPath ($language + '.traineddata')
-    if (-not (Test-Path $modelPath) -or (Get-Item $modelPath).Length -lt 250000) {
-        Invoke-WebRequest -Uri ($ocrBaseUri + '/' + $language + '.traineddata') -OutFile $modelPath
-    }
-    $modelInfo = Get-Item $modelPath
-    if ($modelInfo.Length -lt 250000 -or $modelInfo.Length -gt 25000000) {
-        throw "Tesseract model $language has an unexpected size: $($modelInfo.Length) bytes."
-    }
-    Write-Host ("Bundled OCR model {0}: {1:N1} MB" -f $language,($modelInfo.Length / 1MB))
-}
 
 # Shared Premium Dark design tokens: navy surfaces, violet actions, teal security accents.
 $palette = [ordered]@{
@@ -424,46 +398,10 @@ if (-not $installer.Contains("OutputBaseFilename=KhangSinhVirus_" + $Version + "
     throw 'Inno Setup output filename is not 4.6.3.'
 }
 
-# Bundle the official Microsoft Visual C++ 2026 x64 runtime required by TesseractOCR.
-# The downloaded executable is accepted only after Microsoft Authenticode verification.
-$vcRedistPath = Join-Path $PWD 'Tools\vc_redist.x64.exe'
-New-Item -ItemType Directory -Force -Path (Split-Path $vcRedistPath) | Out-Null
-if (-not (Test-Path $vcRedistPath) -or (Get-Item $vcRedistPath).Length -lt 1000000) {
-    Invoke-WebRequest -Uri 'https://aka.ms/vs/18/release/vc_redist.x64.exe' -OutFile $vcRedistPath
-}
-$vcSignature = Get-AuthenticodeSignature -FilePath $vcRedistPath
-if ($vcSignature.Status -ne 'Valid' -or $vcSignature.SignerCertificate.Subject -notmatch 'Microsoft Corporation') {
-    throw 'The Visual C++ runtime does not have a valid Microsoft Authenticode signature.'
-}
-
-# Run the VC++ runtime before the desktop application, and only when it is absent.
-$vcCode = @'
-function IsVC18RuntimeInstalled: Boolean;
-var
-  Installed: Cardinal;
-begin
-  Result := RegQueryDWordValue(HKLM64, 'SOFTWARE\Microsoft\VisualStudio\18.0\VC\Runtimes\x64', 'Installed', Installed) and (Installed = 1);
-end;
-'@
-if (-not $installer.Contains('function IsVC18RuntimeInstalled: Boolean;')) {
-    $installer += [Environment]::NewLine + '[Code]' + [Environment]::NewLine + $vcCode + [Environment]::NewLine
-}
-$vcFileLine = 'Source: "..\Tools\vc_redist.x64.exe"; DestDir: "{tmp}"; Flags: deleteafterinstall'
-if (-not $installer.Contains($vcFileLine)) {
-    $installer = $installer.Replace(
-        'Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs',
-        'Source: "{#PublishDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs' +
-            [Environment]::NewLine + $vcFileLine)
-}
-$vcRunLine = 'Filename: "{tmp}\vc_redist.x64.exe"; Parameters: "/install /quiet /norestart"; StatusMsg: "Cài thư viện OCR Microsoft Visual C++..."; Flags: runhidden waituntilterminated; Check: not IsVC18RuntimeInstalled'
-if (-not $installer.Contains($vcRunLine)) {
-    $installer = $installer.Replace(
-        'Filename: "{app}\{#AppExeName}"; Description:',
-        $vcRunLine + [Environment]::NewLine + 'Filename: "{app}\{#AppExeName}"; Description:')
-}
+# Lightweight PDF conversion uses no private OCR runtime prerequisite.
 Set-Content -Path $installerPath -Value $installer -Encoding utf8
 
-# Run a package-level DOCX/XLSX smoke test immediately after the WPF publish succeeds.
+# Run a real PDF layout/table smoke test after WPF publish.
 $build = Get-Content -Raw $buildPath
 $build = $build.Replace('4.5.2',$Version).Replace('4.5.1',$Version)
 $publishAnchor = 'if ($LASTEXITCODE -ne 0) { throw "dotnet publish thất bại với mã $LASTEXITCODE" }'
@@ -471,14 +409,14 @@ if (-not $build.Contains($publishAnchor)) {
     throw 'Cannot find the publish checkpoint for PDF converter smoke tests.'
 }
 $pdfSmokeStep = $publishAnchor + [Environment]::NewLine +
-    '$vcRedistPath = Join-Path $root ''Tools\vc_redist.x64.exe''' + [Environment]::NewLine +
-    'if (-not (Test-Path $vcRedistPath)) { throw "Missing signed Visual C++ runtime: $vcRedistPath" }' + [Environment]::NewLine +
-    '& $vcRedistPath /install /quiet /norestart' + [Environment]::NewLine +
-    'if ($LASTEXITCODE -notin @(0,3010)) { throw "Visual C++ runtime installation failed: $LASTEXITCODE" }' + [Environment]::NewLine +
-    "Write-Host '[PDF] Kiểm tra đọc PDF, OCR và tạo DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
+    '$publishDir = Join-Path $root ''Wpf\bin\Release\net10.0-windows\win-x64\publish''' + [Environment]::NewLine +
+    '$pdbFiles = @(Get-ChildItem -Path $publishDir -Filter ''*.pdb'' -File -Recurse)' + [Environment]::NewLine +
+    'if ($pdbFiles.Count -gt 0) { $pdbFiles | Remove-Item -Force }' + [Environment]::NewLine +
+    'Write-Host ("Removed {0} debug-symbol files from the distributable." -f $pdbFiles.Count)' + [Environment]::NewLine +
+    "Write-Host '[PDF] Kiểm tra bố cục PDF, cột và tạo DOCX/XLSX...' -ForegroundColor Cyan" + [Environment]::NewLine +
     "& dotnet run --project (Join-Path `$root 'tests\PdfConverter.SmokeTests\PdfConverter.SmokeTests.csproj') -c Release" + [Environment]::NewLine +
-    'if ($LASTEXITCODE -ne 0) { throw "PDF converter DOCX/XLSX/OCR smoke test failed: $LASTEXITCODE" }'
-if (-not $build.Contains('PDF converter DOCX/XLSX/OCR smoke test failed')) {
+    'if ($LASTEXITCODE -ne 0) { throw "PDF layout and DOCX/XLSX smoke test failed: $LASTEXITCODE" }'
+if (-not $build.Contains('PDF layout and DOCX/XLSX smoke test failed')) {
     $build = $build.Replace($publishAnchor,$pdfSmokeStep)
 }
 Set-Content -Path $buildPath -Value $build -Encoding utf8
@@ -491,14 +429,14 @@ if (Test-Path $readmePath) {
         '# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security',
         '# KHÁNG SINH VIRUS 4.6.3 — Premium Dark Windows Security')
     $pdfSection = @'
-## Điểm mới trong 4.6.3 — Chuyển đổi PDF ngoại tuyến
+## Điểm mới trong 4.6.3 — Chuyển đổi PDF gọn nhẹ
 
-- **PDF sang Word / Excel:** PdfPig đọc lớp văn bản và tọa độ; Open XML SDK tạo DOCX/XLSX thực có thể chỉnh sửa, không chèn toàn bộ PDF thành ảnh.
-- **OCR cục bộ:** Tesseract 5 với dữ liệu tiếng Việt và tiếng Anh được đóng gói; không tải tài liệu lên dịch vụ trực tuyến.
-- **Quét trước khi xử lý:** Microsoft Defender quét PDF ở chế độ không remediation; nếu Defender không xác nhận thành công, ứng dụng không mở PDF để chuyển đổi.
+- **PDF sang Word / Excel:** PdfPig đọc tọa độ từng ký tự và kiểu font; Open XML SDK tạo DOCX/XLSX thực có thể chỉnh sửa.
+- **Bố cục Word:** tái dựng dòng, cỡ chữ tương đối, font gần tương đương, thụt lề, khoảng cách và ngắt trang.
+- **Bố cục Excel:** gom các cụm văn bản theo vị trí ngang lặp lại để suy ra cột; phù hợp nhất với PDF có bảng rõ hàng/cột.
+- **Không kèm OCR hoặc native rendering riêng:** bộ cài gọn hơn; PDF scan/chỉ có ảnh cần OCR riêng trước khi chuyển đổi.
 - **Giới hạn đầu vào:** tối đa 100 MB và 250 trang; PDF gốc luôn được giữ nguyên.
-- **Giới hạn định dạng:** văn bản, dòng, ngắt trang và khoảng cách được tái tạo gần đúng; bảng Excel suy ra từ tọa độ. Ảnh, chữ ký, biểu mẫu và bố cục phức tạp có thể không khớp hoàn toàn; OCR cần rà soát thủ công.
-- **OCR runtime:** bộ cài cài Microsoft Visual C++ x64 đã xác minh chữ ký khi máy chưa có runtime cần thiết.
+- **Giới hạn định dạng:** ảnh, logo, chữ ký, biểu đồ, ô gộp và đường viền bảng phức tạp chưa được tái tạo; cần đối chiếu kết quả với tài liệu gốc.
 
 '@
     if (-not $readme.Contains('## Điểm mới trong 4.6.3')) {
@@ -518,4 +456,4 @@ $shield = $shield.Replace(
     '        UpdateTimer();')
 Set-Content -Path $shieldPath -Value $shield -Encoding utf8
 
-Write-Host 'KHÁNG SINH VIRUS 4.6.3 Premium Dark + offline PDF conversion transformation applied.'
+Write-Host 'KHÁNG SINH VIRUS 4.6.3 Premium Dark + lightweight layout-aware PDF conversion transformation applied.'
