@@ -293,18 +293,7 @@ public sealed class PdfConversionService
                 var next = index + 1 < page.Lines.Count ? page.Lines[index + 1] : null;
                 var lineGap = next is null ? line.FontSize * 1.2 : line.Baseline - next.Baseline;
                 var afterPoints = Math.Clamp(lineGap - line.FontSize * 1.05, 0, 120);
-                var paragraphProperties = new W.ParagraphProperties(
-                    new W.SpacingBetweenLines
-                    {
-                        After = PointsToTwips(afterPoints),
-                        Line = PointsToTwips(line.FontSize * 1.05),
-                        LineRule = W.LineSpacingRuleValues.Exact
-                    },
-                    new W.Indentation
-                    {
-                        Left = PointsToTwips(Math.Max(0, line.Left - 36))
-                    });
-
+                var paragraphProperties = new W.ParagraphProperties();
                 if (line.Segments.Count > 1)
                 {
                     var tabs = new W.Tabs();
@@ -315,6 +304,16 @@ public sealed class PdfConversionService
                     }
                     paragraphProperties.Append(tabs);
                 }
+                paragraphProperties.Append(new W.SpacingBetweenLines
+                {
+                    After = PointsToTwips(afterPoints),
+                    Line = PointsToTwips(line.FontSize * 1.05),
+                    LineRule = W.LineSpacingRuleValues.Exact
+                });
+                paragraphProperties.Append(new W.Indentation
+                {
+                    Left = PointsToTwips(Math.Max(0, line.Left - 36))
+                });
 
                 var paragraph = new W.Paragraph(paragraphProperties);
                 for (var segmentIndex = 0; segmentIndex < line.Segments.Count; segmentIndex++)
