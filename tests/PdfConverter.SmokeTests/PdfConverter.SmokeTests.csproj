@@ -8,8 +8,5 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Wpf\RedShield.Desktop.csproj" />
-    <Content Include="..\..\Wpf\tessdata\*.traineddata"
-             Link="tessdata\%(Filename)%(Extension)"
-             CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>
