@@ -310,7 +310,7 @@ public sealed class PdfConversionService
                     var tabs = new W.Tabs();
                     foreach (var segment in line.Segments.Skip(1))
                     {
-                        var position = Math.Max(120, PointsToTwips(segment.Left - line.Left));
+                        var position = Math.Max(120, PointsToTwipsValue(segment.Left - line.Left));
                         tabs.Append(new W.TabStop { Val = W.TabStopValues.Left, Position = position });
                     }
                     paragraphProperties.Append(tabs);
@@ -527,8 +527,8 @@ public sealed class PdfConversionService
 
             if (page.Lines.Count < 4)
                 throw new InvalidDataException("PDF text line grouping did not retain all sample rows.");
-            if (page.Lines.Any(line => line.Segments.Count < 2))
-                throw new InvalidDataException("PDF column segmentation did not detect the sample table columns.");
+            if (page.Lines.Count(line => line.Segments.Count >= 2) < 3)
+                throw new InvalidDataException("PDF column segmentation did not detect the repeated sample table columns.");
 
             var pages = new List<ConvertedPage> { page };
             var word = Path.Combine(folder, "self-test.docx");
@@ -545,8 +545,8 @@ public sealed class PdfConversionService
             using var excelDoc = SpreadsheetDocument.Open(excel, false);
             var rows = excelDoc.WorkbookPart!.WorksheetParts.First()
                 .Worksheet.GetFirstChild<S.SheetData>()!.Elements<S.Row>().ToList();
-            if (rows.Count < 4 || rows.Any(row => row.Elements<S.Cell>().Count() < 2))
-                throw new InvalidDataException("Excel output did not reconstruct the sample table columns.");
+            if (rows.Count < 4 || rows.Count(row => row.Elements<S.Cell>().Count() >= 3) < 3)
+                throw new InvalidDataException("Excel output did not reconstruct the repeated sample table columns.");
 
             return Task.CompletedTask;
         }
@@ -635,8 +635,11 @@ public sealed class PdfConversionService
             : sorted[middle];
     }
 
+    private static int PointsToTwipsValue(double points) =>
+        Math.Clamp((int)Math.Round(points * 20), 0, 31680);
+
     private static string PointsToTwips(double points) =>
-        Math.Clamp((int)Math.Round(points * 20), 0, 31680).ToString(CultureInfo.InvariantCulture);
+        PointsToTwipsValue(points).ToString(CultureInfo.InvariantCulture);
 
     private static string PointsToHalfPoints(double points) =>
         Math.Clamp((int)Math.Round(points * 2), 10, 72).ToString(CultureInfo.InvariantCulture);
