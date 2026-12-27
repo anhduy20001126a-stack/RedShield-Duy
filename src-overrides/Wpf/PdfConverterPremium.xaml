@@ -145,9 +145,10 @@
         <StackPanel>
           <TextBlock Text="TÀI LIỆU ĐƯỢC HỖ TRỢ" FontSize="8"
                      FontWeight="Bold" Foreground="#C4B5FD"/>
-          <TextBlock Text="Bản chuyển đổi gọn xử lý PDF có lớp văn bản. PDF scan hoặc chỉ chứa ảnh cần nhận dạng OCR riêng trước khi chuyển đổi; ứng dụng sẽ báo rõ khi không có văn bản để trích xuất."
+          <TextBlock Text="Bản chuyển đổi gọn xử lý PDF có lớp văn bản. PDF scan hoặc chỉ chứa ảnh cần OCR riêng trước khi chuyển đổi; ứng dụng sẽ báo rõ khi không có văn bản để trích xuất."
                      FontSize="8" Foreground="#C2D0E2"
-                     TextWrapping="Wrap" Margin="0,4,0,0"/>
+                     TextWrapping="Wrap" Margin="0,4,0,0"
+                     AutomationProperties.AutomationId="PdfTextLayerSupportNotice"/>
         </StackPanel>
       </Border>
 
