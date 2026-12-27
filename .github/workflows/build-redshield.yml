@@ -1441,7 +1441,7 @@ jobs:
           $pdfNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
           Start-Sleep -Seconds 2
           foreach ($pdfControlId in @('PdfChooseFileButton','PdfSelectedFileText',
-              'PdfChooseOutputFolderButton','PdfEnableOcrCheck','PdfOcrLanguageCombo',
+              'PdfChooseOutputFolderButton','PdfTextLayerSupportNotice',
               'PdfConvertWordButton','PdfConvertExcelButton','PdfConversionStatusText',
               'PdfConversionOutputText')) {
             $pdfControl = & $findById $pdfControlId
@@ -1475,7 +1475,7 @@ jobs:
               } finally { $pdfGraphics.Dispose(); $pdfBitmap.Dispose() }
             } catch { Write-Warning "PDF Converter screenshot unavailable: $($_.Exception.Message)" }
           }
-          Write-Host 'PDF Converter UI Automation passed: offline selection, OCR options, DOCX/XLSX actions, status and output controls are present.'
+          Write-Host 'PDF Converter UI Automation passed: PDF text-layer notice, file/folder selection, DOCX/XLSX actions, status and output controls are present.'
 
           $officeNav = & $findById 'NavOffice'
           $officeInvoke = $officeNav.GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern)
