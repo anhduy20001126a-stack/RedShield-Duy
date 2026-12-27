@@ -1,5 +1,5 @@
 $ErrorActionPreference = 'Stop'
-$Version = '4.6.3'
+$Version = '4.6.4'
 $mainPath = '.\Wpf\MainWindow.xaml'
 $codePath = '.\Wpf\MainWindow.xaml.cs'
 $appPath = '.\Wpf\App.xaml'
@@ -13,7 +13,7 @@ foreach ($path in @($mainPath,$codePath,$appPath,$projectPath,$installerPath,$bu
     '.\src-overrides\Wpf\PdfConverterPremium.xaml',
     '.\src-overrides\Wpf\MainWindowPdfConverter.cs',
     '.\src-overrides\Wpf\Services\PdfConversionService.cs')) {
-    if (-not (Test-Path $path)) { throw "Missing 4.6.3 source asset: $path" }
+    if (-not (Test-Path $path)) { throw "Missing 4.6.4 source asset: $path" }
 }
 Copy-Item '.\src-overrides\Wpf\MainWindowPremiumUx.cs' '.\Wpf\' -Force
 Copy-Item '.\src-overrides\Wpf\MainWindowPdfConverter.cs' '.\Wpf\' -Force
@@ -369,7 +369,7 @@ $code = $code.Replace($securityUnknown,$securityUnknown + [Environment]::NewLine
 $versionInit = '        CurrentVersionText.Text = "Phiên bản hiện tại: " + GetCurrentVersion();'
 if (-not $code.Contains($versionInit)) { throw 'Current version initialization was not found.' }
 $code = $code.Replace($versionInit,$versionInit + [Environment]::NewLine + '        SyncDashboardUpdateDisplay();')
-$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.3"')
+$code = $code.Replace('return version is null ? "4.0.0"', 'return version is null ? "4.6.4"')
 $code = $code.Replace('new SolidColorBrush(enabled ? Color.FromRgb(22, 134, 91) : Color.FromRgb(13, 105, 117))',
     'new SolidColorBrush(enabled ? Color.FromRgb(52, 211, 153) : Color.FromRgb(245, 158, 11))')
 $code = $code.Replace('Color.FromRgb(55, 34, 80)','Color.FromRgb(28, 48, 73)')
@@ -395,7 +395,7 @@ $installer = [regex]::Replace(
     '(?im)^OutputBaseFilename=.*$',
     ("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64"))
 if (-not $installer.Contains("OutputBaseFilename=KhangSinhVirus_" + $Version + "_Setup_x64")) {
-    throw 'Inno Setup output filename is not 4.6.3.'
+    throw 'Inno Setup output filename is not 4.6.4.'
 }
 
 # Lightweight PDF conversion uses no private OCR runtime prerequisite.
@@ -427,9 +427,9 @@ if (Test-Path $readmePath) {
     $readme = Get-Content -Raw $readmePath
     $readme = $readme.Replace(
         '# KHÁNG SINH VIRUS 4.6.1 — Premium Dark Windows Security',
-        '# KHÁNG SINH VIRUS 4.6.3 — Premium Dark Windows Security')
+        '# KHÁNG SINH VIRUS 4.6.4 — Premium Dark Windows Security')
     $pdfSection = @'
-## Điểm mới trong 4.6.3 — Chuyển đổi PDF gọn nhẹ
+## Điểm mới trong 4.6.4 — Chuyển đổi PDF gọn nhẹ
 
 - **PDF sang Word / Excel:** PdfPig đọc tọa độ từng ký tự và kiểu font; Open XML SDK tạo DOCX/XLSX thực có thể chỉnh sửa.
 - **Bố cục Word:** tái dựng dòng, cỡ chữ tương đối, font gần tương đương, thụt lề, khoảng cách và ngắt trang.
@@ -439,7 +439,7 @@ if (Test-Path $readmePath) {
 - **Giới hạn định dạng:** ảnh, logo, chữ ký, biểu đồ, ô gộp và đường viền bảng phức tạp chưa được tái tạo; cần đối chiếu kết quả với tài liệu gốc.
 
 '@
-    if (-not $readme.Contains('## Điểm mới trong 4.6.3')) {
+    if (-not $readme.Contains('## Điểm mới trong 4.6.4')) {
         $readme = $readme.Replace('## Điểm mới trong 4.6.1',$pdfSection + '## Điểm mới trong 4.6.1')
     }
     Set-Content -Path $readmePath -Value $readme -Encoding utf8
@@ -456,4 +456,4 @@ $shield = $shield.Replace(
     '        UpdateTimer();')
 Set-Content -Path $shieldPath -Value $shield -Encoding utf8
 
-Write-Host 'KHÁNG SINH VIRUS 4.6.3 Premium Dark + lightweight layout-aware PDF conversion transformation applied.'
+Write-Host 'KHÁNG SINH VIRUS 4.6.4 Premium Dark + lightweight layout-aware PDF conversion transformation applied.'
