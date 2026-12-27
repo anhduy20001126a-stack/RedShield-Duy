@@ -138,7 +138,7 @@ if ($null -eq $pdfNav -or $pdfNav.GetAttribute('Tag') -ne 'PdfConverter' -or
     throw 'PDF Converter navigation or page is missing from the desktop application.'
 }
 foreach ($pdfControl in @('PdfChooseFileButton','PdfSelectedFileText','PdfChooseOutputFolderButton',
-    'PdfEnableOcrCheck','PdfOcrLanguageCombo','PdfConvertWordButton','PdfConvertExcelButton',
+    'PdfConvertWordButton','PdfConvertExcelButton',
     'PdfCancelButton','PdfConversionStatusText','PdfConversionOutputText','PdfOpenOutputButton')) {
     if ($null -eq $pdfConverterPage -or -not $pdfConverterPage.Contains($pdfControl)) {
         throw "PDF converter page is missing required control: $pdfControl"
@@ -164,13 +164,20 @@ if (-not (Test-Path $testProject) -or
     -not $buildScript.Contains('PdfConverter.SmokeTests')) {
     throw 'The PDF converter DOCX/XLSX export smoke test must run during the Windows build.'
 }
-foreach ($package in @('PdfPig','PdfPig.Rendering.Skia','DocumentFormat.OpenXml','SkiaSharp.NativeAssets.Win32','TesseractOCR')) {
+foreach ($package in @('PdfPig','DocumentFormat.OpenXml')) {
     if (-not $projectText.Contains($package)) { throw "PDF converter dependency missing from WPF project: $package" }
 }
-if (-not $installer.Contains('vc_redist.x64.exe') -or
-    -not $installer.Contains('IsVC18RuntimeInstalled') -or
-    -not $scanTransform.Contains('Get-AuthenticodeSignature -FilePath $vcRedistPath')) {
-    throw 'The signed Visual C++ runtime prerequisite for the offline OCR engine is not integrated.'
+foreach ($unneededPackage in @('TesseractOCR','PdfPig.Rendering.Skia')) {
+    if ($projectText.Contains($unneededPackage)) { throw "Lightweight PDF converter must not bundle heavy optional dependency: $unneededPackage" }
+}
+if ($pdfConverterService.Contains('TesseractOCR') -or $pdfConverterService.Contains('GetPageAsPng(') -or
+    $pdfConverterService.Contains('OCR') -and -not $pdfConverterService.Contains('cần OCR riêng')) {
+    throw 'Lightweight PDF conversion must not ship bundled OCR or a native page renderer.'
+}
+if (-not $buildScript.Contains('Remove-Item -Force') -or
+    -not $buildScript.Contains('''*.pdb''') -or
+    -not $premiumScript.Contains('Removed {0} debug-symbol files')) {
+    throw 'Development PDB files must be excluded from the installed and portable release packages.'
 }
 
 $defenderLabel = $mainDocument.SelectSingleNode("//*[local-name()='TextBlock' and @Text='Microsoft Defender']")
