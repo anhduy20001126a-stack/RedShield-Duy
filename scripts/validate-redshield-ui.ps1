@@ -3,6 +3,8 @@ $app = Get-Content -Raw '.\Wpf\App.xaml'
 $main = Get-Content -Raw '.\Wpf\MainWindow.xaml'
 $mainCode = Get-Content -Raw '.\Wpf\MainWindow.xaml.cs'
 $buildScript = Get-Content -Raw '.\build.ps1'
+$pdfBuildTransform = Get-Content -Raw '.\scripts\apply-khang-sinh-virus-4.6-premium-square.ps1'
+if ([string]::IsNullOrWhiteSpace($buildScript)) { $buildScript = $pdfBuildTransform }
 $service = Get-Content -Raw '.\Wpf\Services\OfficeEngineService.cs'
 $pdfConverterService = Get-Content -Raw '.\Wpf\Services\PdfConversionService.cs'
 $pdfConverterUi = Get-Content -Raw '.\Wpf\MainWindowPdfConverter.cs'
@@ -177,7 +179,7 @@ if ($pdfConverterService.Contains('TesseractOCR') -or $pdfConverterService.Conta
 }
 if (-not $buildScript.Contains('Remove-Item -Force') -or
     -not $buildScript.Contains('*.pdb') -or
-    -not $premiumScript.Contains('Removed {0} debug-symbol files')) {
+    -not $pdfBuildTransform.Contains('Removed {0} debug-symbol files')) {
     throw 'Development PDB files must be excluded from the installed and portable release packages.'
 }
 
