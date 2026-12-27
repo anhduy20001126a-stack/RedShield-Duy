@@ -329,10 +329,10 @@ public sealed class PdfConversionService
                                 Ascii = run.FontFamily,
                                 HighAnsi = run.FontFamily,
                                 EastAsia = run.FontFamily
-                            },
-                            new W.FontSize { Val = PointsToHalfPoints(run.FontSize) });
+                            });
                         if (run.Bold) runProperties.Append(new W.Bold());
                         if (run.Italic) runProperties.Append(new W.Italic());
+                        runProperties.Append(new W.FontSize { Val = PointsToHalfPoints(run.FontSize) });
                         paragraph.Append(new W.Run(runProperties,
                             new W.Text(run.Text) { Space = SpaceProcessingModeValues.Preserve }));
                     }
