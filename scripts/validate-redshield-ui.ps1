@@ -137,7 +137,7 @@ if ($null -eq $pdfNav -or $pdfNav.GetAttribute('Tag') -ne 'PdfConverter' -or
     $null -eq $mainDocument.SelectSingleNode("//*[local-name()='Grid' and @*[local-name()='Name']='PdfConverterPage']")) {
     throw 'PDF Converter navigation or page is missing from the desktop application.'
 }
-foreach ($pdfControl in @('PdfChooseFileButton','PdfSelectedFileText','PdfChooseOutputFolderButton',
+foreach ($pdfControl in @('PdfChooseFileButton','PdfSelectedFileText','PdfChooseOutputFolderButton','PdfTextLayerSupportNotice',
     'PdfConvertWordButton','PdfConvertExcelButton',
     'PdfCancelButton','PdfConversionStatusText','PdfConversionOutputText','PdfOpenOutputButton')) {
     if ($null -eq $pdfConverterPage -or -not $pdfConverterPage.Contains($pdfControl)) {
@@ -145,8 +145,9 @@ foreach ($pdfControl in @('PdfChooseFileButton','PdfSelectedFileText','PdfChoose
     }
 }
 foreach ($required in @('RunCustomScanAsync(','disableRemediation: true','MaximumInputBytes','MaximumPages',
-    'PdfDocument.Open(','GetWords()','GetPageAsPng(','WordprocessingDocument.Create(',
-    'SpreadsheetDocument.Create(','ValidateOfficeFile(','File.Move(temporaryPath, outputPath, overwrite: false)')) {
+    'PdfDocument.Open(','page.Letters','TextOrientation.Horizontal','FontSize','FontName',
+    'WordprocessingDocument.Create(','SpreadsheetDocument.Create(','BuildColumnAnchors(',
+    'ValidateOfficeFile(','File.Move(temporaryPath, outputPath, overwrite: false)')) {
     if (-not $pdfConverterService.Contains($required)) {
         throw "PDF converter secure-processing/export requirement is missing: $required"
     }
@@ -175,7 +176,7 @@ if ($pdfConverterService.Contains('TesseractOCR') -or $pdfConverterService.Conta
     throw 'Lightweight PDF conversion must not ship bundled OCR or a native page renderer.'
 }
 if (-not $buildScript.Contains('Remove-Item -Force') -or
-    -not $buildScript.Contains('''*.pdb''') -or
+    -not $buildScript.Contains('*.pdb') -or
     -not $premiumScript.Contains('Removed {0} debug-symbol files')) {
     throw 'Development PDB files must be excluded from the installed and portable release packages.'
 }
